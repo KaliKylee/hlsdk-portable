@@ -43,6 +43,7 @@ public:
 	int m_iBodyGibs;
 	float m_flTestEnd;
 	float m_flAutoStart;
+	float m_flNextDmgLog;
 	void StartTestFlight( void );
 	Vector m_vecTestDir;
 	EHANDLE m_hProxy;
@@ -77,11 +78,16 @@ void CStealth::Spawn( void )
 		pev->health = 100;
 	}
 	else
-		pev->health = 500;
+	{
+		// original: 500. In test mode (no path) 100, like the path version, because
+		// bullets only do 40% damage and 500 hp looks like "my gun does nothing"
+		pev->health = ( CVAR_GET_FLOAT( "thrill_stealth_test" ) != 0 ) ? 100 : 500;
+	}
 
 	m_flSpeed = ( pev->speed == 0 ) ? 1000 : pev->speed;
 	m_iSoundState = 0;
 	m_flTestEnd = 0;
+	m_flNextDmgLog = 0;
 	m_flAutoStart = ( FStringNull( pev->target ) && CVAR_GET_FLOAT( "thrill_stealth_test" ) != 0 ) ? gpGlobals->time + 3.0 : 0;
 	m_pGoalEnt = NULL;
 
@@ -172,6 +178,18 @@ void CStealth::StealthThink( void )
 			return;
 		}
 		vecDir = m_vecTestDir;
+
+		// not in the original: stop before a wall so the (big) model does not sink into it
+		TraceResult trWall;
+		UTIL_TraceLine( pev->origin, pev->origin + vecDir * 300, ignore_monsters, edict(), &trWall );
+		if( trWall.flFraction < 1.0 )
+		{
+			TREX_Log( "stealth: wall ahead (%.0f units), test flight ends", trWall.flFraction * 300 );
+			m_flTestEnd = gpGlobals->time - 1;	// next think ends the flight
+			pev->velocity = g_vecZero;
+			pev->nextthink = gpGlobals->time + 0.1;
+			return;
+		}
 	}
 	else
 	{
@@ -240,9 +258,16 @@ int CStealth::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float
 {
 	if( bitsDamageType & ( DMG_CLUB | DMG_NERVEGAS | DMG_POISON | DMG_RADIATION ) )
 		flDamage = 0;
+	float flIn = flDamage;
 	if( bitsDamageType & DMG_BULLET )
 		flDamage *= 0.4;
-	return CBaseMonster::TakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
+	int iRet = CBaseMonster::TakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
+	if( gpGlobals->time >= m_flNextDmgLog )
+	{
+		m_flNextDmgLog = gpGlobals->time + 0.3;
+		TREX_Log( "stealth: damage in=%.1f applied=%.1f bits=0x%x health left=%.1f", flIn, flDamage, bitsDamageType, pev->health );
+	}
+	return iRet;
 }
 
 void CStealth::Killed( entvars_t *pevAttacker, int iGib )
