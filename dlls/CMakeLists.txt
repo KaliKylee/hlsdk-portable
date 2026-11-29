@@ -147,6 +147,7 @@ set (SVDLL_SOURCES
 	hitproxy.cpp
 	chub.cpp
 	stukabat.cpp
+	fly.cpp
 	alien_sphere.cpp
 	hassault.cpp
 	friendly.cpp
