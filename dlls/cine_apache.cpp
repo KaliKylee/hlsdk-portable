@@ -37,6 +37,8 @@ void CCineApache::Spawn( void )
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_STATIC, "apache/ap_rotor1.wav", 1.0, 0.3, 0, 110 );
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_STEP;
+	// not in the original: FL_FLY so step physics does not apply gravity (it fell when placed in the air)
+	pev->flags |= FL_FLY;
 	pev->effects = 0;
 	pev->health = -1;
 	pev->yaw_speed = 0;
