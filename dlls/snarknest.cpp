@@ -13,6 +13,7 @@
 #include	"player.h"
 #include	"gamerules.h"
 #include	"decals.h"
+#include	"hitproxy.h"
 #include	"trex_log.h"
 
 class CSqueakNest : public CBaseMonster
@@ -26,6 +27,9 @@ public:
 	void Killed( entvars_t *pevAttacker, int iGib );
 	void EXPORT PickupUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	void SpawnSnark( const Vector &vecOffset );
+	void EXPORT NestThink( void );
+	void UpdateOnRemove( void );
+	EHANDLE m_hProxy;
 };
 
 LINK_ENTITY_TO_CLASS( monster_snarknest, CSqueakNest )
@@ -44,7 +48,8 @@ void CSqueakNest::Spawn( void )
 	pev->movetype = MOVETYPE_STEP;
 	pev->solid = SOLID_SLIDEBOX;
 	SET_MODEL( ENT( pev ), "models/w_sqknest.mdl" );
-	UTIL_SetSize( pev, Vector( -16, -16, 0 ), Vector( 16, 16, 8 ) );
+	// a little taller than the original (8) so bullets/the crosshair can hit it
+	UTIL_SetSize( pev, Vector( -16, -16, 0 ), Vector( 16, 16, 14 ) );
 	UTIL_SetOrigin( pev, pev->origin );
 	pev->flags |= FL_MONSTER;
 	pev->takedamage = DAMAGE_YES;
@@ -56,8 +61,22 @@ void CSqueakNest::Spawn( void )
 	ResetSequenceInfo();
 	DROP_TO_FLOOR( ENT( pev ) );
 	SetUse( &CSqueakNest::PickupUse );
-	SetThink( NULL );
+	SetThink( &CSqueakNest::NestThink );
+	pev->nextthink = gpGlobals->time + 0.1;
 	TREX_Log( "snarknest: spawned at (%.0f %.0f %.0f)", pev->origin.x, pev->origin.y, pev->origin.z );
+}
+
+void CSqueakNest::NestThink( void )
+{
+	// hit proxy: makes the nest solid for the player and shootable
+	HitProxy_Sync( this, m_hProxy );
+	pev->nextthink = gpGlobals->time + 0.5;
+}
+
+void CSqueakNest::UpdateOnRemove( void )
+{
+	HitProxy_Remove( m_hProxy );
+	CBaseMonster::UpdateOnRemove();
 }
 
 void CSqueakNest::PickupUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
@@ -92,10 +111,11 @@ void CSqueakNest::SpawnSnark( const Vector &vecOffset )
 
 void CSqueakNest::Killed( entvars_t *pevAttacker, int iGib )
 {
+	HitProxy_Remove( m_hProxy );
 	pev->solid = SOLID_NOT;
 	pev->effects |= EF_NODRAW;
 	pev->deadflag = DEAD_DEAD;
-	TREX_Log( "snarknest: killed (gib=%d)", iGib );
+	TREX_Log( "snarknest: killed (gib=%d) attacker=%s", iGib, pevAttacker ? STRING( pevAttacker->classname ) : "none" );
 
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, "squeek/sqk_blast1.wav", 0.7, 0.8, 0, 80 + RANDOM_LONG( 0, 39 ) );
 
