@@ -99,6 +99,8 @@ public:
 	Schedule_t *GetScheduleOfType( int Type );
 
 	void Shoot( void );
+	void Move( float flInterval = 0.1 );
+	void MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval );
 	void Punch( float flDamage );
 	void SpinDown( void );
 
@@ -464,6 +466,40 @@ void CHAssault::RunTask( Task_t *pTask )
 }
 
 //=========================================================
+// Movement: the walk sequence of the model only stores ~22 units/s,
+// so the speed comes from the cvar thrill_hassault_speed (default 70)
+// and can be tuned live in the console.
+//=========================================================
+extern cvar_t thrill_hassault_speed;
+
+void CHAssault::Move( float flInterval )
+{
+	if( m_movementActivity == ACT_WALK || m_movementActivity == ACT_RUN )
+	{
+		float flSpeed = thrill_hassault_speed.value;
+		if( flSpeed > 0 )
+			m_flGroundSpeed = flSpeed;
+	}
+	CSquadMonster::Move( flInterval );
+}
+
+void CHAssault::MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval )
+{
+	if( m_IdealActivity != m_movementActivity )
+		m_IdealActivity = m_movementActivity;
+
+	float flTotal = m_flGroundSpeed * flInterval;
+	float flStep;
+	while( flTotal > 0.001f )
+	{
+		// don't walk more than 16 units or stairs stop working
+		flStep = Q_min( 16.0f, flTotal );
+		UTIL_MoveToOrigin( ENT( pev ), m_Route[m_iRouteIndex].vecLocation, flStep, MOVE_NORMAL );
+		flTotal -= flStep;
+	}
+}
+
+//=========================================================
 // Attack checks
 //=========================================================
 BOOL CHAssault::CheckMeleeAttack1( float flDot, float flDist )
@@ -559,9 +595,7 @@ void CHAssault::Shoot( void )
 		break;
 	}
 
-	float flDmg = gSkillData.hassaultDmgCannon;
-	if( flDmg <= 0 )
-		flDmg = 8;
+	float flDmg = 6;	// fixed (ThrillEX port); sk_hassault_dmg_cannon is ignored
 
 	// own bullet trace: the stock FireBullets did not reach the player in this port
 	Vector vecDir = vecShootDir + RANDOM_FLOAT( -1, 1 ) * vecSpread.x * gpGlobals->v_right + RANDOM_FLOAT( -1, 1 ) * vecSpread.y * gpGlobals->v_up;

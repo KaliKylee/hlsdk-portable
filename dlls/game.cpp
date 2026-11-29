@@ -514,6 +514,7 @@ cvar_t	sk_hassault_health3 = {"sk_hassault_health3","0"};
 cvar_t	sk_hassault_spinup_delay1 = {"sk_hassault_spinup_delay1","0"};
 cvar_t	sk_hassault_spinup_delay2 = {"sk_hassault_spinup_delay2","0"};
 cvar_t	sk_hassault_spinup_delay3 = {"sk_hassault_spinup_delay3","0"};
+cvar_t	thrill_hassault_speed = {"thrill_hassault_speed","70"};
 cvar_t	sk_kingpin_dmg_claw1 = {"sk_kingpin_dmg_claw1","0"};
 cvar_t	sk_kingpin_dmg_claw2 = {"sk_kingpin_dmg_claw2","0"};
 cvar_t	sk_kingpin_dmg_claw3 = {"sk_kingpin_dmg_claw3","0"};
@@ -886,6 +887,7 @@ void GameDLLInit( void )
 	CVAR_REGISTER( &sk_hassault_spinup_delay1 );
 	CVAR_REGISTER( &sk_hassault_spinup_delay2 );
 	CVAR_REGISTER( &sk_hassault_spinup_delay3 );
+	CVAR_REGISTER( &thrill_hassault_speed );
 	CVAR_REGISTER( &sk_kingpin_dmg_claw1 );
 	CVAR_REGISTER( &sk_kingpin_dmg_claw2 );
 	CVAR_REGISTER( &sk_kingpin_dmg_claw3 );
