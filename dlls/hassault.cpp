@@ -467,7 +467,7 @@ void CHAssault::RunTask( Task_t *pTask )
 
 //=========================================================
 // Movement: the walk sequence of the model only stores ~22 units/s,
-// so the speed comes from the cvar thrill_hassault_speed (default 70)
+// so the speed comes from the cvar thrill_hassault_speed (default 25)
 // and can be tuned live in the console.
 //=========================================================
 extern cvar_t thrill_hassault_speed;
