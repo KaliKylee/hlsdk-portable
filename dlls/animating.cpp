@@ -349,12 +349,41 @@ static int HlextRemapBodygroup( void *pmodel, entvars_t *pev, int iGroup )
 	return iGroup;
 }
 
+int CBaseAnimating :: FindBodygroup( const char *pszName )
+{
+	void *pmodel = GET_MODEL_PTR( ENT(pev) );
+	if ( !pmodel || !pszName )
+		return -1;
+	studiohdr_t *pstudiohdr = (studiohdr_t *)pmodel;
+	if ( pstudiohdr->numbodyparts <= 0 )
+		return -1;
+	mstudiobodyparts_t *pbodypart = (mstudiobodyparts_t *)( (byte *)pstudiohdr + pstudiohdr->bodypartindex );
+	for ( int i = 0; i < pstudiohdr->numbodyparts; i++ )
+		if ( !stricmp( pbodypart[i].name, pszName ) )
+			return i;
+	return -1;
+}
+
 void CBaseAnimating :: SetBodygroup( int iGroup, int iValue )
 {
 	void *pmodel = GET_MODEL_PTR( ENT(pev) );
 	iGroup = HlextRemapBodygroup( pmodel, pev, iGroup );
 	if ( iGroup < 0 )
 		return;
+
+	// Modelos novos tem menos cabecas que o codigo/mapas esperam (ex.: sorteio de 0..16 com 13
+	// cabecas). Valor fora da faixa deixava a cabeca padrao (todos iguais): usa o resto da divisao.
+	if ( pmodel && iValue >= 0 )
+	{
+		studiohdr_t *pstudiohdr = (studiohdr_t *)pmodel;
+		if ( iGroup < pstudiohdr->numbodyparts )
+		{
+			mstudiobodyparts_t *pbodypart = (mstudiobodyparts_t *)( (byte *)pstudiohdr + pstudiohdr->bodypartindex ) + iGroup;
+			if ( pbodypart->nummodels > 0 && iValue >= pbodypart->nummodels &&
+				 ( !stricmp( pbodypart->name, "head" ) || !stricmp( pbodypart->name, "heads" ) ) )
+				iValue %= pbodypart->nummodels;
+		}
+	}
 	::SetBodygroup( pmodel, pev, iGroup, iValue );
 }
 

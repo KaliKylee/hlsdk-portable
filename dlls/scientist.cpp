@@ -2316,6 +2316,8 @@ public:
 
 	void KeyValue(KeyValueData* pkvd) override;
 
+	void UpdateProps(); // itens na mao do modelo novo (spray + pano, vassoura)
+
 	int iHead;
 	int iArms;
 
@@ -2400,6 +2402,28 @@ void CJanitor::Heal()
 void CJanitor::HandleAnimEvent(MonsterEvent_t* pEvent)
 {
 	CTalkMonster::HandleAnimEvent(pEvent);
+	UpdateProps();
+}
+
+// No modelo novo os itens de mao do faxineiro sao bodygroups ("accesories": cinto / spray+pano na
+// mao; "broom": vassoura) e dependem da animacao: sprayclean usa spray+pano, sweep usa a vassoura.
+// O codigo antigo so ajustava cabeca e bracos, por isso ele limpava a placa de maos vazias.
+void CJanitor::UpdateProps()
+{
+	int iAcc = FindBodygroup("accesories");
+	int iBroom = FindBodygroup("broom");
+	if (iAcc < 0 && iBroom < 0)
+		return; // modelo antigo (SDK): nao tem esses grupos
+
+	int iSpray = LookupSequence("sprayclean");
+	int iSweep = LookupSequence("sweep");
+	bool fSpray = iSpray >= 0 && pev->sequence == iSpray;
+	bool fSweep = iSweep >= 0 && pev->sequence == iSweep;
+
+	if (iAcc >= 0)
+		SetBodygroup(iAcc, fSpray ? 1 : 0);
+	if (iBroom >= 0)
+		SetBodygroup(iBroom, fSweep ? 1 : 0);
 }
 //==================================
 // Spawn
@@ -2450,6 +2474,7 @@ void CJanitor::Spawn(void)
 	
 
 	MonsterInit();
+	UpdateProps();
 	SetUse(&CJanitor::FollowerUse);
 }
 
