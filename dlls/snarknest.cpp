@@ -63,7 +63,6 @@ void CSqueakNest::Spawn( void )
 	SetUse( &CSqueakNest::PickupUse );
 	SetThink( &CSqueakNest::NestThink );
 	pev->nextthink = gpGlobals->time + 0.1;
-	TREX_Log( "snarknest: spawned at (%.0f %.0f %.0f)", pev->origin.x, pev->origin.y, pev->origin.z );
 }
 
 void CSqueakNest::NestThink( void )
@@ -89,15 +88,12 @@ void CSqueakNest::PickupUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_
 	{
 		pPlayer->GiveNamedItem( "weapon_snark" );
 		EMIT_SOUND_DYN( ENT( pPlayer->pev ), CHAN_ITEM, "items/gunpickup2.wav", 1.0, 0.8, 0, 100 );
-		TREX_Log( "snarknest: picked up by player" );
 
 		CBaseEntity *pOwner = CBaseEntity::Instance( pev->owner );
 		if( pOwner )
 			pOwner->DeathNotice( pev );
 		UTIL_Remove( this );
 	}
-	else
-		TREX_Log( "snarknest: use ignored (player cannot carry more snarks)" );
 }
 
 void CSqueakNest::SpawnSnark( const Vector &vecOffset )
@@ -106,7 +102,6 @@ void CSqueakNest::SpawnSnark( const Vector &vecOffset )
 	CBaseEntity *pSnark = CBaseEntity::Create( "monster_snark", vecOrg, pev->v_angle, edict() );
 	if( pSnark )
 		pSnark->pev->velocity = ( vecOrg - pev->origin ) * 4;
-	TREX_Log( "snarknest: released snark %s", pSnark ? "ok" : "FAILED" );
 }
 
 void CSqueakNest::Killed( entvars_t *pevAttacker, int iGib )
@@ -115,7 +110,6 @@ void CSqueakNest::Killed( entvars_t *pevAttacker, int iGib )
 	pev->solid = SOLID_NOT;
 	pev->effects |= EF_NODRAW;
 	pev->deadflag = DEAD_DEAD;
-	TREX_Log( "snarknest: killed (gib=%d) attacker=%s", iGib, pevAttacker ? STRING( pevAttacker->classname ) : "none" );
 
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, "squeek/sqk_blast1.wav", 0.7, 0.8, 0, 80 + RANDOM_LONG( 0, 39 ) );
 
@@ -130,7 +124,6 @@ void CSqueakNest::Killed( entvars_t *pevAttacker, int iGib )
 
 	if( ShouldGibMonster( iGib ) )
 	{
-		TREX_Log( "snarknest: gibbed, no snarks released" );
 		SetThink( &CBaseEntity::SUB_Remove );
 		pev->nextthink = gpGlobals->time + 0.1;
 	}

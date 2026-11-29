@@ -99,8 +99,6 @@ void CStealth::Spawn( void )
 	SetTouch( NULL );
 	SetThink( &CStealth::IdleThink );
 	pev->nextthink = gpGlobals->time + 0.2;
-	TREX_Log( "stealth: spawned at (%.0f %.0f %.0f) target=%s health=%.0f speed=%.0f", pev->origin.x, pev->origin.y, pev->origin.z,
-		FStringNull( pev->target ) ? "(none)" : STRING( pev->target ), pev->health, m_flSpeed );
 }
 
 void CStealth::UpdateOnRemove( void )
@@ -128,13 +126,11 @@ void CStealth::StartTestFlight( void )
 	m_flTestEnd = gpGlobals->time + 6.0;
 	SetThink( &CStealth::StealthThink );
 	pev->nextthink = gpGlobals->time;
-	TREX_Log( "stealth: no path, test flight forward for 6 s" );
 }
 
 void CStealth::MonsterUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	ALERT( at_console, "Stealth: Use!\n" );
-	TREX_Log( "stealth: used (type %d)", (int)useType );
 
 	if( useType != USE_ON )
 		return;
@@ -147,10 +143,7 @@ void CStealth::MonsterUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 			m_pGoalEnt = pGoal;
 			SetThink( &CStealth::StealthThink );
 			pev->nextthink = gpGlobals->time;
-			TREX_Log( "stealth: following path, first goal %s at (%.0f %.0f %.0f)", STRING( pGoal->pev->classname ), pGoal->pev->origin.x, pGoal->pev->origin.y, pGoal->pev->origin.z );
 		}
-		else
-			TREX_Log( "stealth: target '%s' not found", STRING( pev->target ) );
 	}
 	else if( CVAR_GET_FLOAT( "thrill_stealth_test" ) != 0 )
 		StartTestFlight();
@@ -174,7 +167,6 @@ void CStealth::StealthThink( void )
 			m_iSoundState = 0;
 			SetThink( &CStealth::IdleThink );
 			pev->nextthink = gpGlobals->time + 0.5;
-			TREX_Log( "stealth: test flight over" );
 			return;
 		}
 		vecDir = m_vecTestDir;
@@ -184,7 +176,6 @@ void CStealth::StealthThink( void )
 		UTIL_TraceLine( pev->origin, pev->origin + vecDir * 300, ignore_monsters, edict(), &trWall );
 		if( trWall.flFraction < 1.0 )
 		{
-			TREX_Log( "stealth: wall ahead (%.0f units), test flight ends", trWall.flFraction * 300 );
 			m_flTestEnd = gpGlobals->time - 1;	// next think ends the flight
 			pev->velocity = g_vecZero;
 			pev->nextthink = gpGlobals->time + 0.1;
@@ -206,7 +197,6 @@ void CStealth::StealthThink( void )
 			if( !pNext )
 			{
 				ALERT( at_console, "Stealth: Reached a dead end!\n" );
-				TREX_Log( "stealth: reached the end of the path, removing" );
 				EMIT_SOUND_DYN( ENT( pev ), CHAN_STATIC, "apache/ap_whine1.wav", 0, 0, SND_STOP, 100 );
 				m_pGoalEnt = NULL;
 				SetThink( NULL );
@@ -214,7 +204,6 @@ void CStealth::StealthThink( void )
 				return;
 			}
 			m_pGoalEnt = pNext;
-			TREX_Log( "stealth: next goal %s at (%.0f %.0f %.0f)", STRING( pNext->pev->classname ), pNext->pev->origin.x, pNext->pev->origin.y, pNext->pev->origin.z );
 		}
 
 		vecDir = ( m_pGoalEnt->pev->origin - pev->origin ).Normalize();
@@ -265,14 +254,12 @@ int CStealth::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float
 	if( gpGlobals->time >= m_flNextDmgLog )
 	{
 		m_flNextDmgLog = gpGlobals->time + 0.3;
-		TREX_Log( "stealth: damage in=%.1f applied=%.1f bits=0x%x health left=%.1f", flIn, flDamage, bitsDamageType, pev->health );
 	}
 	return iRet;
 }
 
 void CStealth::Killed( entvars_t *pevAttacker, int iGib )
 {
-	TREX_Log( "stealth: shot down (attacker %s), falling", pevAttacker ? STRING( pevAttacker->classname ) : "none" );
 	HitProxy_Remove( m_hProxy );
 	pev->movetype = MOVETYPE_TOSS;
 	SetThink( &CStealth::DyingThink );
@@ -315,7 +302,6 @@ void CStealth::CrashTouch( CBaseEntity *pOther )
 
 void CStealth::Crash( void )
 {
-	TREX_Log( "stealth: crashed at (%.0f %.0f %.0f)", pev->origin.x, pev->origin.y, pev->origin.z );
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_STATIC, "apache/ap_whine1.wav", 0, 0, SND_STOP, 100 );
 
 	Vector vecCenter = pev->origin;

@@ -287,7 +287,6 @@ void CHAssault::SpinDown( void )
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, "hassault/hw_gun4.wav", 0, 0, SND_STOP, 100 );
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_ITEM, "hassault/hw_spin.wav", 0, 0, SND_STOP, 100 );
 	ALERT( at_aiconsole, "HSarge: Spin down!\n" );
-	TREX_Log( "hassault: spin down" );
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_ITEM, "common/null.wav", 1.0, ATTN_NORM, 0, 100 );
 	m_iSpinState = HASSAULT_SPIN_OFF;
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_ITEM, "hassault/hw_spindown.wav", 1.0, ATTN_NORM, 0, 100 );
@@ -300,7 +299,6 @@ void CHAssault::MonsterThink( void )
 	{
 		m_flSpinUpTime = 0;
 		m_iSpinState = HASSAULT_SPIN_READY;
-		TREX_Log( "hassault: spun up, ready to fire" );
 	}
 
 	CSquadMonster::MonsterThink();
@@ -309,8 +307,6 @@ void CHAssault::MonsterThink( void )
 	if( IsMoving() && gpGlobals->time >= m_flNextMoveLog )
 	{
 		m_flNextMoveLog = gpGlobals->time + 1.0f;
-		TREX_Log( "hassault: move act=%d seq=%d groundspeed=%.1f framerate=%.2f realspeed=%.1f",
-			(int)m_movementActivity, pev->sequence, m_flGroundSpeed, pev->framerate, pev->velocity.Length2D() );
 	}
 
 	HitProxy_Sync( this, m_hProxy );
@@ -360,14 +356,12 @@ Schedule_t *CHAssault::GetSchedule( void )
 
 			if( m_iSpinState < HASSAULT_SPIN_UP )
 			{
-				TREX_Log( "hassault: spin up" );
 				return GetScheduleOfType( SCHED_HASSAULT_SPINUP );
 			}
 
 			if( HasConditions( bits_COND_CAN_MELEE_ATTACK1 ) )
 			{
 				ALERT( at_aiconsole, "HSarge: Melee Attack!\n" );
-				TREX_Log( "hassault: melee attack" );
 				return GetScheduleOfType( SCHED_MELEE_ATTACK1 );
 			}
 
@@ -382,12 +376,10 @@ Schedule_t *CHAssault::GetSchedule( void )
 			if( m_iSpinState > HASSAULT_SPIN_UP && m_flNextSuppress < gpGlobals->time )
 			{
 				ALERT( at_aiconsole, "HSarge: Supressing!\n" );
-				TREX_Log( "hassault: suppressing" );
 				m_flNextSuppress = gpGlobals->time + 8.0f;
 				return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
 			}
 		}
-		TREX_Log( "hassault: chase" );
 		return GetScheduleOfType( SCHED_CHASE_ENEMY );
 
 	default:
@@ -642,13 +634,6 @@ void CHAssault::Shoot( void )
 	if( ++m_iShotLog <= 8 || ( m_iShotLog % 25 ) == 0 )
 	{
 		float flEnemyDist = ( m_hEnemy->pev->origin - vecShootOrigin ).Length();
-		TREX_Log( "hassault: shot #%d hit=%s end=%.0f dist_to_enemy=%.0f me=(%.0f %.0f %.0f) enemy=(%.0f %.0f %.0f) takedamage=%d",
-			m_iShotLog,
-			pHit ? ( fRayHit ? "player(box)" : STRING( pHit->pev->classname ) ) : ( tr.flFraction != 1.0f ? "world" : "nothing" ),
-			tr.flFraction * 4096.0f, flEnemyDist,
-			pev->origin.x, pev->origin.y, pev->origin.z,
-			m_hEnemy->pev->origin.x, m_hEnemy->pev->origin.y, m_hEnemy->pev->origin.z,
-			pHit ? (int)pHit->pev->takedamage : -1 );
 	}
 
 	pev->effects |= EF_MUZZLEFLASH;
@@ -678,8 +663,6 @@ void CHAssault::Punch( float flDamage )
 		TraceResult tr;
 		UTIL_TraceLine( pev->origin + Vector( 0, 0, 32 ), pEnemy->BodyTarget( pev->origin ), ignore_monsters, ENT( pev ), &tr );
 
-		TREX_Log( "hassault: punch fallback dist=%.0f dot=%.2f los=%.2f hull=%s", flDist, flDot, tr.flFraction,
-			pHurt ? STRING( pHurt->pev->classname ) : "nothing" );
 
 		if( flDist <= 100 && flDot > 0.3f && tr.flFraction >= 0.95f )
 		{
@@ -697,12 +680,10 @@ void CHAssault::Punch( float flDamage )
 			pHurt->pev->punchangle.x = 5;
 			pHurt->pev->velocity = pHurt->pev->velocity + gpGlobals->v_forward * 100;
 		}
-		TREX_Log( "hassault: punch hit %s dmg=%.0f", STRING( pHurt->pev->classname ), flDamage );
 	}
 	else
 	{
 		EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, pHAssaultMissSounds[RANDOM_LONG( 0, 1 )], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
-		TREX_Log( "hassault: punch missed" );
 	}
 }
 
@@ -729,7 +710,6 @@ void CHAssault::HandleAnimEvent( MonsterEvent_t *pEvent )
 		EMIT_SOUND( ENT( pev ), CHAN_ITEM, pHAssaultStepSounds[RANDOM_LONG( 0, 3 )], 1.0, ATTN_NORM );
 		break;
 	default:
-		TREX_Log( "hassault: anim event %d", pEvent->event );
 		CSquadMonster::HandleAnimEvent( pEvent );
 		break;
 	}
@@ -827,7 +807,6 @@ int CHAssault::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, floa
 
 void CHAssault::Killed( entvars_t *pevAttacker, int iGib )
 {
-	TREX_Log( "hassault: killed" );
 	if( m_iSpinState > HASSAULT_SPIN_OFF )
 		SpinDown();
 	HitProxy_Remove( m_hProxy );
@@ -878,13 +857,10 @@ void CHAssault::Spawn( void )
 			float flRate = 0, flGround = 0;
 			pev->sequence = seq;
 			GetSequenceInfo( GET_MODEL_PTR( ENT( pev ) ), pev, &flRate, &flGround );
-			TREX_Log( "hassault: model %s seq=%d framerate=%.2f groundspeed=%.1f", i ? "run" : "walk", seq, flRate, flGround );
 		}
 		pev->sequence = iOldSeq;
 	}
 
-	TREX_Log( "hassault: spawned at %.0f %.0f %.0f health=%.0f spinup=%.2f(x2) dmg=%.1f skill=%d",
-		pev->origin.x, pev->origin.y, pev->origin.z, pev->health, gSkillData.hassaultSpinupDelay, gSkillData.hassaultDmgCannon, g_iSkillLevel );
 }
 
 void CHAssault::Precache( void )

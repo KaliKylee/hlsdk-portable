@@ -98,7 +98,6 @@ void CFriendlySpit::Explode( void )
 	entvars_t *pevOwner = pev->owner ? VARS( pev->owner ) : pev;
 	float flDmg = gSkillData.friendlyDmgSpit > 0 ? gSkillData.friendlyDmgSpit : 15.0f;
 
-	TREX_Log( "friendlyspit: explode at %.0f %.0f %.0f dmg=%.0f", pev->origin.x, pev->origin.y, pev->origin.z, flDmg );
 	RadiusDamage( pev->origin, pev, pevOwner, flDmg, 32, CLASS_NONE, DMG_PARALYZE | DMG_NEVERGIB );
 }
 
@@ -311,7 +310,6 @@ Schedule_t *CFriendly::GetSchedule( void )
 					return GetScheduleOfType( SCHED_COMBAT_FACE );
 				if( HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) )
 				{
-					TREX_Log( "friendly: sched range attack2 (occluded)" );
 					return GetScheduleOfType( SCHED_RANGE_ATTACK2 );
 				}
 				return GetScheduleOfType( SCHED_CHASE_ENEMY );
@@ -321,12 +319,10 @@ Schedule_t *CFriendly::GetSchedule( void )
 			{
 				if( HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) )
 				{
-					TREX_Log( "friendly: sched range attack2" );
 					return GetScheduleOfType( SCHED_RANGE_ATTACK2 );
 				}
 				return GetScheduleOfType( SCHED_CHASE_ENEMY );
 			}
-			TREX_Log( "friendly: sched %s", HasConditions( bits_COND_CAN_RANGE_ATTACK1 ) ? "spit" : "bite" );
 		}
 	}
 	return CBaseMonster::GetSchedule();
@@ -367,7 +363,6 @@ void CFriendly::StartTask( Task_t *pTask )
 	{
 		m_iTaskStatus = TASKSTATUS_RUNNING;
 		int iSeq = LookupSequence( "attack" );
-		TREX_Log( "friendly: attack sequence=%d", iSeq );
 		if( iSeq != ACTIVITY_NOT_AVAILABLE )
 		{
 			pev->sequence = iSeq;
@@ -420,8 +415,6 @@ CBaseEntity *CFriendly::HullAttack( float flDamage, int iDmgType )
 		TraceResult tr;
 		UTIL_TraceLine( pev->origin + Vector( 0, 0, 32 ), pEnemy->BodyTarget( pev->origin ), ignore_monsters, ENT( pev ), &tr );
 
-		TREX_Log( "friendly: hull fallback dist=%.0f dot=%.2f los=%.2f hull=%s", flDist, flDot, tr.flFraction,
-			pHurt ? STRING( pHurt->pev->classname ) : "nothing" );
 
 		if( flDist <= 160 && flDot > 0.3f && tr.flFraction >= 0.95f )
 		{
@@ -454,7 +447,6 @@ void CFriendly::HandleAnimEvent( MonsterEvent_t *pEvent )
 			Vector vecVel = vecDelta * ( 1.0f / flTime );
 			vecVel.z += flTime * CVAR_GET_FLOAT( "sv_gravity" ) * 0.5f;
 
-			TREX_Log( "friendly: spit event dist=%.0f vel=%.0f", flLen, vecVel.Length() );
 			CFriendlySpit::Shoot( pev, vecStart, vecVel );
 
 			// spray of "blood" from the mouth
@@ -475,12 +467,10 @@ void CFriendly::HandleAnimEvent( MonsterEvent_t *pEvent )
 			CBaseEntity *pHurt = HullAttack( flDmg, DMG_SLASH );
 			if( pHurt )
 			{
-				TREX_Log( "friendly: bite hit %s dmg=%.0f", STRING( pHurt->pev->classname ), flDmg );
 				EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, pFriendlyHitSounds[RANDOM_LONG( 0, 2 )], 1.0, 0.8, 0, 100 + RANDOM_LONG( -5, 5 ) );
 			}
 			else
 			{
-				TREX_Log( "friendly: bite missed" );
 				EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, pFriendlyMissSounds[RANDOM_LONG( 0, 1 )], 1.0, 0.8, 0, 100 + RANDOM_LONG( -5, 5 ) );
 			}
 		}
@@ -489,13 +479,11 @@ void CFriendly::HandleAnimEvent( MonsterEvent_t *pEvent )
 	case FRIENDLY_AE_KILLBITE:
 		{
 			CBaseEntity *pHurt = HullAttack( 5, DMG_SLASH );
-			TREX_Log( "friendly: kill-bite event, target=%s", pHurt ? STRING( pHurt->pev->classname ) : "nothing" );
 
 			if( pHurt && pHurt->pev->takedamage != DAMAGE_NO && pHurt->IsAlive() && thrill_friendly_instakill.value != 0 )
 			{
 				if( !( pHurt->pev->flags & FL_GODMODE ) )
 				{
-					TREX_Log( "friendly: instant kill on %s", STRING( pHurt->pev->classname ) );
 					pHurt->pev->health = 0;
 					pHurt->Killed( pev, GIB_NEVER );
 				}
@@ -505,7 +493,6 @@ void CFriendly::HandleAnimEvent( MonsterEvent_t *pEvent )
 		break;
 
 	default:
-		TREX_Log( "friendly: anim event %d", pEvent->event );
 		CBaseMonster::HandleAnimEvent( pEvent );
 		break;
 	}
@@ -556,7 +543,6 @@ int CFriendly::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, floa
 
 void CFriendly::Killed( entvars_t *pevAttacker, int iGib )
 {
-	TREX_Log( "friendly: killed" );
 	HitProxy_Remove( m_hProxy );
 	CBaseMonster::Killed( pevAttacker, iGib );
 }
@@ -609,8 +595,6 @@ void CFriendly::MonsterThink( void )
 		float flReal = flDt > 0 ? ( pev->origin - m_vecLastLogOrigin ).Length2D() / flDt : 0;
 		m_flNextMoveLog = gpGlobals->time + 1.0f;
 		m_vecLastLogOrigin = pev->origin;
-		TREX_Log( "friendly: move act=%d seq=%d groundspeed=%.1f framerate=%.2f realspeed~%.1f",
-			(int)m_movementActivity, pev->sequence, m_flGroundSpeed, pev->framerate, flReal );
 	}
 
 	HitProxy_Sync( this, m_hProxy );
@@ -650,15 +634,10 @@ void CFriendly::Spawn( void )
 			float flRate = 0, flGround = 0;
 			pev->sequence = seq;
 			GetSequenceInfo( GET_MODEL_PTR( ENT( pev ) ), pev, &flRate, &flGround );
-			TREX_Log( "friendly: model %s seq=%d framerate=%.2f groundspeed=%.1f", i ? "run" : "walk", seq, flRate, flGround );
 		}
 		pev->sequence = iOldSeq;
-		TREX_Log( "friendly: attack sequence=%d", LookupSequence( "attack" ) );
 	}
 
-	TREX_Log( "friendly: spawned (%s) at %.0f %.0f %.0f health=%.0f spit=%.0f slash=%.0f",
-		STRING( pev->classname ), pev->origin.x, pev->origin.y, pev->origin.z, pev->health,
-		gSkillData.friendlyDmgSpit, gSkillData.friendlyDmgSlash );
 }
 
 void CFriendly::Precache( void )

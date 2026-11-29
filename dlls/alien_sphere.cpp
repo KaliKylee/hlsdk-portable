@@ -298,7 +298,6 @@ Schedule_t *CXenSphere::GetSchedule( void )
 	case MONSTERSTATE_IDLE:
 		if( m_fDeployed )
 		{
-			TREX_Log( "Sphere: retire" );
 			m_fDeployed = 0;
 			return GetScheduleOfType( SCHED_SPHERE_RETIRE );
 		}
@@ -314,18 +313,15 @@ Schedule_t *CXenSphere::GetSchedule( void )
 				return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
 			return GetScheduleOfType( SCHED_COMBAT_FACE );
 		}
-		TREX_Log( "Sphere: angry idle" );
 		return GetScheduleOfType( SCHED_SPHERE_ANGRY_IDLE );
 
 	case MONSTERSTATE_ALERT:
-		TREX_Log( "Sphere: alert (deployed=%d hear=%d)", m_fDeployed, HasConditions( bits_COND_HEAR_SOUND ) ? 1 : 0 );
 		if( m_fDeployed )
 		{
 			if( HasConditions( bits_COND_HEAR_SOUND ) )
 				return GetScheduleOfType( SCHED_ALERT_FACE );
 			return GetScheduleOfType( SCHED_SPHERE_ANGRY_IDLE );
 		}
-		TREX_Log( "Sphere: deploy" );
 		m_fDeployed = 1;
 		return GetScheduleOfType( SCHED_SPHERE_DEPLOY );
 
@@ -364,7 +360,6 @@ void CXenSphere::Spawn( void )
 
 	MonsterInit();
 
-	TREX_Log( "sphere: spawned at %.0f %.0f %.0f health=%.0f", pev->origin.x, pev->origin.y, pev->origin.z, pev->health );
 }
 
 void CXenSphere::Precache( void )
@@ -458,11 +453,9 @@ void CXenSphere::HandleAnimEvent( MonsterEvent_t *pEvent )
 	switch( pEvent->event )
 	{
 	case SPHERE_AE_FIRE:
-		TREX_Log( "sphere: fire event (enemy=%s)", m_hEnemy != 0 ? STRING( m_hEnemy->pev->classname ) : "none" );
 		FireLaser();
 		break;
 	default:
-		TREX_Log( "sphere: anim event %d", pEvent->event );
 		CBaseMonster::HandleAnimEvent( pEvent );
 		break;
 	}
@@ -481,7 +474,6 @@ int CXenSphere::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, flo
 
 void CXenSphere::Killed( entvars_t *pevAttacker, int iGib )
 {
-	TREX_Log( "sphere: killed" );
 
 	HitProxy_Remove( m_hProxy );
 
@@ -547,7 +539,6 @@ void CXenSphere::SphereUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_T
 		return;
 	}
 
-	TREX_Log( "sphere: use, deployed %d -> %d", m_fDeployed, fWant );
 
 	if( fWant == m_fDeployed )
 		return;
@@ -578,7 +569,6 @@ void CXenSphere::MonsterThink( void )
 		}
 		else if( !m_fFiredThisAnim && gpGlobals->time - m_flAtkStart > SPHERE_LOOK_FALLBACK )
 		{
-			TREX_Log( "sphere: fire fallback (no anim event)" );
 			FireLaser();
 		}
 	}

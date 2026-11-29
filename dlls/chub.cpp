@@ -462,7 +462,6 @@ void CChub::StartTask( Task_t *pTask )
 				}
 			}
 
-			TREX_Log( "chub: hop type=%.0f ok=%d groundspeed=%.1f act=%d", pTask->flData, fOk, m_flGroundSpeed, m_Activity );
 			if( fOk )
 				TaskComplete();
 			else

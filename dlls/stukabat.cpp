@@ -567,12 +567,10 @@ Schedule_t *CStukaBat::GetSchedule( void )
 			return GetScheduleOfType( SCHED_CHASE_ENEMY );
 		}
 
-		TREX_Log( "Stukabat: I can see the enemy!" );
 
 		if( HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) )
 		{
 			// claw: stop in the air
-			TREX_Log( "Stukabat: claw!" );
 			pev->velocity.z = 0;
 			return GetScheduleOfType( SCHED_RANGE_ATTACK2 );
 		}
@@ -581,7 +579,6 @@ Schedule_t *CStukaBat::GetSchedule( void )
 		{
 			if( FacingIdeal() )
 			{
-				TREX_Log( "Stukabat: bomb!" );
 				return GetScheduleOfType( SCHED_RANGE_ATTACK1 );
 			}
 			return GetScheduleOfType( SCHED_COMBAT_FACE );
@@ -599,7 +596,6 @@ Schedule_t *CStukaBat::GetSchedule( void )
 					UTIL_TraceLine( pev->origin, m_hEnemy->pev->origin, ignore_monsters, edict(), &tr );
 					if( tr.flFraction >= 0.99f )
 					{
-						TREX_Log( "Stukabat: Diving!" );
 						m_flLastDive = gpGlobals->time;
 						return GetScheduleOfType( SCHED_STUKA_DIVE );
 					}
@@ -628,7 +624,6 @@ Schedule_t *CStukaBat::GetSchedule( void )
 		}
 		if( HasConditions( bits_COND_SMELL_FOOD ) && FShouldEat() )
 		{
-			TREX_Log( "Stukabat: Found food!" );
 			return GetScheduleOfType( SCHED_STUKA_EAT );
 		}
 		return GetScheduleOfType( SCHED_ALERT_STAND );
@@ -680,7 +675,6 @@ void CStukaBat::Spawn( void )
 
 	MonsterInit();
 
-	TREX_Log( "stukabat: spawned at %.0f %.0f %.0f health=%.0f", pev->origin.x, pev->origin.y, pev->origin.z, pev->health );
 }
 
 void CStukaBat::Precache( void )
@@ -753,7 +747,6 @@ void CStukaBat::HandleAnimEvent( MonsterEvent_t *pEvent )
 	{
 	case STUKA_AE_BOMB:
 		{
-			TREX_Log( "stukabat: bomb event" );
 			EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, "bullchicken/bc_attack1.wav", 1.0, ATTN_NORM, 0, 100 );
 			CSoundEnt::InsertSound( bits_SOUND_COMBAT, pev->origin, 384, 0.3f );
 
@@ -791,7 +784,6 @@ void CStukaBat::HandleAnimEvent( MonsterEvent_t *pEvent )
 			UTIL_MakeVectors( vecAngles );
 
 			CBaseEntity *pHurt = CheckTraceHullAttack( 96, (int)flDmg, DMG_SLASH );
-			TREX_Log( "stukabat: claw event, hit=%s", pHurt ? STRING( pHurt->pev->classname ) : "nothing" );
 
 			// the hull can end up on the world (floor/wall): that is a miss
 			if( pHurt && pHurt->pev->takedamage == DAMAGE_NO )
@@ -805,7 +797,6 @@ void CStukaBat::HandleAnimEvent( MonsterEvent_t *pEvent )
 				Vector vecFlat = vecToEnemy;
 				vecFlat.z = 0;
 				float flDot = DotProduct( vecFlat.Normalize(), gpGlobals->v_forward );
-				TREX_Log( "stukabat: claw fallback dist=%.0f dot=%.2f", flDistEnemy, flDot );
 				TraceResult trLos;
 				UTIL_TraceLine( Center(), m_hEnemy->Center(), ignore_monsters, edict(), &trLos );
 				if( flDistEnemy <= 96 && flDot > 0.3f && trLos.flFraction >= 0.95f )
@@ -836,7 +827,6 @@ void CStukaBat::HandleAnimEvent( MonsterEvent_t *pEvent )
 		}
 		break;
 	default:
-		TREX_Log( "stukabat: anim event %d", pEvent->event );
 		CFlyingMonster::HandleAnimEvent( pEvent );
 		break;
 	}
@@ -881,7 +871,6 @@ void CStukaBat::Wake( void )
 
 void CStukaBat::HelpCall( float flRadius )
 {
-	TREX_Log( "Stukabat: Help!" );
 
 	CBaseEntity *pEnt = NULL;
 	while( ( pEnt = UTIL_FindEntityByClassname( pEnt, "monster_stukabat" ) ) != NULL )
@@ -892,7 +881,6 @@ void CStukaBat::HelpCall( float flRadius )
 			continue;
 
 		CStukaBat *pBuddy = (CStukaBat *)pEnt;
-		TREX_Log( "Stukabat: grabbed a buddie" );
 		if( pBuddy->m_iAwake == 0 )
 			pBuddy->Wake();
 	}
@@ -910,7 +898,6 @@ void CStukaBat::StartTask( Task_t *pTask )
 		pev->frame = 0;
 		if( m_fFallDeath )
 		{
-			TREX_Log( "Stukabat: Fall death" );
 			if( RANDOM_LONG( 1, 10 ) > 5 )
 				pev->sequence = LookupSequence( "Death_fall_simple" );
 			else
@@ -918,7 +905,6 @@ void CStukaBat::StartTask( Task_t *pTask )
 		}
 		else
 		{
-			TREX_Log( "Stukabat: Ground death" );
 			pev->sequence = LookupSequence( "Die_on_ground" );
 		}
 		if( pev->sequence < 0 )
@@ -941,7 +927,6 @@ void CStukaBat::StartTask( Task_t *pTask )
 		break;
 
 	case TASK_STUKA_TAKEOFF:
-		TREX_Log( "Stukabat: Taking off!" );
 		RouteClear();
 		m_IdealActivity = STUKA_ACT_LEAP;
 		break;
@@ -952,7 +937,6 @@ void CStukaBat::StartTask( Task_t *pTask )
 		break;
 
 	case TASK_STUKA_WAKE:
-		TREX_Log( "Stukabat: Wake" );
 		m_IdealActivity = STUKA_ACT_WAKE;
 		break;
 
@@ -1026,7 +1010,6 @@ void CStukaBat::RunTask( Task_t *pTask )
 		ChangeYaw( pev->yaw_speed );
 		if( HasConditions( bits_COND_CAN_RANGE_ATTACK2 ) || m_flLastDive + 4.0f < gpGlobals->time )
 		{
-			TREX_Log( "Stukabat: Stopped diving!" );
 			m_fDiving = FALSE;
 			m_Activity = ACT_RESET;
 			TaskComplete();

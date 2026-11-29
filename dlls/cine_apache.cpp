@@ -47,5 +47,4 @@ void CCineApache::Spawn( void )
 	ResetSequenceInfo();
 	pev->framerate = 1.0;
 	m_bloodColor = DONT_BLEED;
-	TREX_Log( "cine_apache: spawned at (%.0f %.0f %.0f) seq0 frames, rotor sound started", pev->origin.x, pev->origin.y, pev->origin.z );
 }

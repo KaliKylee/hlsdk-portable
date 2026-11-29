@@ -141,7 +141,6 @@ void CSnapBug::Spawn( void )
 	m_fTrapActivated = FALSE;
 
 	MonsterInit();
-	TREX_Log( "snapbug: spawned health=%.1f takedamage=%.0f solid=%d", pev->health, pev->takedamage, pev->solid );
 
 	pev->nextthink = gpGlobals->time + 0.5f;
 	UTIL_SetOrigin( pev, pev->origin );
@@ -190,13 +189,11 @@ int CSnapBug::IRelationship( CBaseEntity *pTarget )
 
 void CSnapBug::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
-	TREX_Log( "snapbug: TraceAttack dmg=%.1f type=0x%x hitgroup=%d health=%.1f takedamage=%.0f", flDamage, bitsDamageType, ptr->iHitgroup, pev->health, pev->takedamage );
 	CBaseMonster::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
 }
 
 int CSnapBug::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	TREX_Log( "snapbug: TakeDamage dmg=%.1f type=0x%x health=%.1f", flDamage, bitsDamageType, pev->health );
 	m_afMemory |= bits_MEMORY_PROVOKED;
 	if( m_fCatchPlayer )
 		ReleaseVictim();
@@ -224,7 +221,6 @@ void CSnapBug::SyncProxy( void )
 			return;
 		( (CSnapBugProxy *)pProxy )->m_hOwner = this;
 		m_hProxy = pProxy;
-		TREX_Log( "snapbug: hit proxy created" );
 	}
 	if( ( pProxy->pev->origin - pev->origin ).Length() > 0.1f )
 		UTIL_SetOrigin( pProxy->pev, pev->origin );
@@ -257,20 +253,12 @@ void CSnapBug::ReleaseVictim( void )
 //=========================================================
 void CSnapBug::LeapTouch( CBaseEntity *pOther )
 {
-	static float s_flLog = 0;
-	BOOL fLog = ( gpGlobals->time > s_flLog );
-	if( fLog )
-		s_flLog = gpGlobals->time + 1.0f;
-
 	if( pev->movetype == MOVETYPE_NOCLIP )	// still buried
 		return;
 	if( !pOther->pev->takedamage )
 		return;
 	if( pOther->pev->origin.z < pev->origin.z )	// target must be above us
 		return;
-	if( fLog )
-		TREX_Log( "snapbug: touch %s onground=%d dz=%.1f", STRING( pOther->pev->classname ), ( pev->flags & FL_ONGROUND ) ? 1 : 0, pOther->pev->origin.z - pev->origin.z );
-
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, "snapbug/catch.wav", 1.0, ATTN_NORM, 0, 100 );
 	MakeIdealYaw( pOther->pev->origin );
 	ChangeYaw( (int)pev->yaw_speed );
@@ -291,12 +279,10 @@ void CSnapBug::LeapTouch( CBaseEntity *pOther )
 			m_fCatchPlayer = TRUE;
 			SetTouch( NULL );
 			m_vecHold = pOther->pev->origin;	// held in place, but can still look and shoot
-			TREX_Log( "snapbug: captured player" );
 		}
 		else
 		{
 			ALERT( at_aiconsole, "CSnapbug: Can't capture target as it will get stuck!\n" );
-			TREX_Log( "snapbug: capture blocked (trace fraction %.2f)", tr.flFraction );
 			SetTouch( NULL );
 			m_flNextCapture = gpGlobals->time + 1.0f;
 		}
@@ -353,7 +339,6 @@ void CSnapBug::MonsterThink( void )
 		|| sqrt( flDx * flDx + flDy * flDy ) > 48.0f )
 	{
 		ALERT( at_aiconsole, "CSnapBug: Target's too far!\n" );
-		TREX_Log( "snapbug: released, target out of range (dz=%.1f dxy=%.1f)", pevV->origin.z - pev->origin.z, (float)sqrt( flDx * flDx + flDy * flDy ) );
 		ReleaseVictim();
 		m_flNextCapture = gpGlobals->time + 1.5f;
 		return;

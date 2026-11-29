@@ -87,7 +87,6 @@ void CFly::Spawn( void )
 	SetUse( &CFly::KillUse );
 	pev->nextthink = gpGlobals->time + RANDOM_FLOAT( 0.1, 0.5 );
 	pev->velocity = g_vecZero;
-	TREX_Log( "monster_fly: spawned at (%.0f %.0f %.0f)", pev->origin.x, pev->origin.y, pev->origin.z );
 }
 
 void CFly::PlayBuzz( void )
@@ -110,7 +109,6 @@ void CFly::FindHeights( void )
 	float hi = m_flFloorZ * 0.2 + m_flCeilZ * 0.8;
 	m_flTargetZ = RANDOM_FLOAT( lo, hi );
 	m_flNextHeights = gpGlobals->time + RANDOM_FLOAT( 3, 6 );
-	TREX_Log( "monster_fly: heights floor %.0f ceil %.0f target %.0f", m_flFloorZ, m_flCeilZ, m_flTargetZ );
 }
 
 // returns 1.0 when the way ahead is free, otherwise the trace fraction (smaller = closer wall)
@@ -196,7 +194,6 @@ void CFly::FlyThink( void )
 					m_flTurn = -90;
 				else
 					m_flTurn = 90;
-				TREX_Log( "monster_fly: obstacle ahead (frac %.2f), turning %.0f", flFrac, m_flTurn );
 			}
 			m_flSpeed = UTIL_Approach( -175, m_flSpeed, m_flBlockedFrac );
 			Vector vecAng = pev->angles;
@@ -237,8 +234,6 @@ void CFly::FlyThink( void )
 		}
 		StudioFrameAdvance( 0 );
 
-		if( ( m_iThinks % 100 ) == 1 )
-			TREX_Log( "monster_fly: alive pos (%.0f %.0f %.0f) speed %.0f turn %.0f seq %d", pev->origin.x, pev->origin.y, pev->origin.z, m_flSpeed, m_flTurn, m_iActivity );
 	}
 	else
 	{
@@ -260,7 +255,6 @@ void CFly::KillUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useT
 {
 	if( pActivator && pActivator->IsPlayer() && RANDOM_LONG( 0, 1 ) )
 	{
-		TREX_Log( "monster_fly: smashed by player" );
 		Smash();
 	}
 }
