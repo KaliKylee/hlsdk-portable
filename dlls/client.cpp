@@ -904,6 +904,10 @@ void ClientPrecache( void )
 	PRECACHE_SOUND( "weapons/electro4.wav" );
 	PRECACHE_SOUND( "common/bodysplat.wav" );
 
+	// ThrillEX snark nest
+	PRECACHE_MODEL( "models/w_sqknest.mdl" );
+	PRECACHE_SOUND( "squeek/sqk_blast1.wav" );
+
 	// ThrillEX fly
 	PRECACHE_MODEL( "models/fly.mdl" );
 	PRECACHE_SOUND( "roach/rch_smash.wav" );

@@ -148,6 +148,7 @@ set (SVDLL_SOURCES
 	chub.cpp
 	stukabat.cpp
 	fly.cpp
+	snarknest.cpp
 	alien_sphere.cpp
 	hassault.cpp
 	friendly.cpp
