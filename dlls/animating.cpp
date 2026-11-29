@@ -262,7 +262,9 @@ static const HlextBodyLayout_t g_HlextBodyLayouts[] =
 	{ "models/cleansuit_scientist.mdl",  { "studio", "heads", "needle", NULL } },
 	{ "models/barney.mdl",               { "heads", "helmet", "body", "glasses", "gun", NULL } },
 	{ "models/barney_hev.mdl",           { "studio", "heads", "helmet", "gun", "glasses", NULL } },
-	{ "models/otis.mdl",                 { "heads", "gun", "body", "helmet", "glasses", NULL } },
+	// Otis: no codigo, Arms=0 (cabeca+manga), Vest=2 (8 corpos) e Gun com os valores do modelo antigo.
+	// No modelo novo: heads, body(2), sleeves(2), gun(13), helmet, glasses (ver HlextRemapBodyValue).
+	{ "models/otis.mdl",                 { "arms", "gun", "vest", "helmet", "glasses", NULL } },
 	// operarios: Head=0 Hat=2 Hands=3 no codigo (SDK 1.1.3). No modelo novo: body/heads/hand_items/hat.
 	{ "models/worker.mdl",               { "heads", "clothing", "helmet", "items", NULL } },
 	// Head=1 Hands=2 Helm=3 Gloves=4 no codigo. O modelo novo nao tem luvas (grupo some).
@@ -285,14 +287,39 @@ static bool HlextNamesMatch( const char *pszOld, const char *pszNew )
 		 ( !stricmp( pszOld, "studio" ) && !stricmp( pszNew, "body" ) ) ||
 		 ( !stricmp( pszOld, "needle" ) && !stricmp( pszNew, "hand_items" ) ) ||
 		 ( !stricmp( pszOld, "items" ) && !stricmp( pszNew, "hand_items" ) ) ||
+		 ( !stricmp( pszOld, "arms" ) && !stricmp( pszNew, "sleeves" ) ) ||
+		 ( !stricmp( pszOld, "vest" ) && !stricmp( pszNew, "body" ) ) ||
 		 ( !stricmp( pszOld, "helmet" ) && !stricmp( pszNew, "hat" ) ) )
 		return true;
 	return false;
 }
 
+// Converte o VALOR de um grupo do Otis (enums do modelo antigo) para o indice do modelo novo.
+static int HlextRemapBodyValue( const char *pszModel, const char *pszOldGroup, int iValue )
+{
+	if ( stricmp( pszModel, "models/otis.mdl" ) || iValue < 0 )
+		return iValue;
+
+	if ( !stricmp( pszOldGroup, "arms" ) )
+		return iValue % 2; // Default/RolledUp (+ variantes escuras) -> long_sleeves/short_sleeves
+
+	if ( !stricmp( pszOldGroup, "vest" ) )
+		return ( iValue % 4 ) >= 2 ? 1 : 0; // 0,1 = camisa civil; 2,3 = colete (o tom escuro vem da skin)
+
+	if ( !stricmp( pszOldGroup, "gun" ) )
+	{
+		// antigo: glock h/d, 357 h/d, deagle h/d, DONUT, mp5 h/d, shotgun h/d, none
+		// novo:   glock h/d, 357 h/d, deagle h/d, mp5 h/d, shotgun h/d, clipboard, DONUT, blank
+		// 12 = valor "prancheta" criado pelo codigo (o modelo antigo nao tinha) -> otis_clipboard (10)
+		static const int map[13] = { 0, 1, 2, 3, 4, 5, 11, 6, 7, 8, 9, 12, 10 };
+		return iValue < 13 ? map[iValue] : iValue;
+	}
+	return iValue;
+}
+
 // Retorna o indice real do grupo; -1 = esse grupo nao existe no modelo novo (ignorar);
 // iGroup sem mudanca quando nao ha o que converter.
-static int HlextRemapBodygroup( void *pmodel, entvars_t *pev, int iGroup )
+static int HlextRemapBodygroup( void *pmodel, entvars_t *pev, int iGroup, int *piValue = NULL )
 {
 	extern cvar_t hlext_bodyfix;
 	if ( !pmodel || !pev || hlext_bodyfix.value == 0 )
@@ -322,8 +349,12 @@ static int HlextRemapBodygroup( void *pmodel, entvars_t *pev, int iGroup )
 		// se o modelo ja esta na ordem antiga (SDK 1.1.3), nao mexe em nada
 		bool fSameOrder = pstudiohdr->numbodyparts == nOld;
 		for ( int g = 0; fSameOrder && g < nOld; g++ )
-			if ( !HlextNamesMatch( layout.rgpszOldGroups[g], pbodypart[g].name ) )
+		{
+			// Otis antigo: o grupo 0 (codigo "arms") e o grupo "heads" do modelo
+			bool fOtisOld = !stricmp( layout.rgpszOldGroups[g], "arms" ) && !stricmp( pbodypart[g].name, "heads" );
+			if ( !fOtisOld && !HlextNamesMatch( layout.rgpszOldGroups[g], pbodypart[g].name ) )
 				fSameOrder = false;
+		}
 		if ( fSameOrder )
 			return iGroup;
 
@@ -338,6 +369,8 @@ static int HlextRemapBodygroup( void *pmodel, entvars_t *pev, int iGroup )
 					static int s_iLogged = 0;
 					if ( s_iLogged++ < 40 )
 						HLEXT_Log( "bodygroups: %s grupo %d (%s) -> %d (%s)", pszModel, iGroup, layout.rgpszOldGroups[iGroup], p, pbodypart[p].name );
+					if ( piValue )
+						*piValue = HlextRemapBodyValue( pszModel, layout.rgpszOldGroups[iGroup], *piValue );
 					return p;
 				}
 			}
@@ -367,7 +400,7 @@ int CBaseAnimating :: FindBodygroup( const char *pszName )
 void CBaseAnimating :: SetBodygroup( int iGroup, int iValue )
 {
 	void *pmodel = GET_MODEL_PTR( ENT(pev) );
-	iGroup = HlextRemapBodygroup( pmodel, pev, iGroup );
+	iGroup = HlextRemapBodygroup( pmodel, pev, iGroup, &iValue );
 	if ( iGroup < 0 )
 		return;
 

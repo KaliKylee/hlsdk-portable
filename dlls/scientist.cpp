@@ -172,6 +172,7 @@ public:
 	int m_Head;
 	int m_Clothing;
 	int m_Hands;
+	bool m_fHandsSet; // o mapa definiu "hands" (0 = vazio de proposito)
 
 	CUSTOM_SCHEDULES;
 
@@ -1310,6 +1311,7 @@ void CScientist::KeyValue(KeyValueData* pkvd)
 	if (FStrEq("hands", pkvd->szKeyName))
 	{
 		m_Hands = atoi(pkvd->szValue);
+		m_fHandsSet = true;
 		pkvd->fHandled = true;
 	}
 	else
@@ -1518,6 +1520,11 @@ void CSittingScientist :: Spawn( )
 	m_baseSequence = LookupSequence( "sitlookleft" );
 	pev->sequence = m_baseSequence + RANDOM_LONG(0,4);
 	ResetSequenceInfo( );
+
+	// Pose "sitting3" (punhos erguidos): lendo jornal. O modelo novo traz o jornal como item de mao (4);
+	// o codigo antigo deixava as maos vazias quando o mapa nao definia "hands".
+	if (!m_fHandsSet && pev->sequence == LookupSequence("sitting3") && FindBodygroup("hand_items") >= 0)
+		SetBodygroup(SciBodygroup::Hands, SciHands::Newspaper);
 	
 	SetThink (&CSittingScientist::SittingThink);
 	pev->nextthink = gpGlobals->time + 0.1;

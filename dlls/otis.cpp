@@ -49,6 +49,7 @@
 #define OTIS_DONUT		4
 #define OTIS_MP5		6
 #define OTIS_SHOTGUN	7
+#define OTIS_CLIPBOARD	8// novo modelo: Otis com prancheta, sem arma (os mapas novos usam weapons 8)
 
 #define SF_DONTDROPGUN (1024)
 
@@ -193,6 +194,7 @@ public:
 	//but state is now tracked by calling GetBodygroup
 	int m_iOtisGun;
 	int m_iOtisHead;
+	int m_iOtisHelm; // modelo novo: "helmet" do mapa (a chave "head" e o rosto)
 	int m_iOtisArms;
 	int m_iOtisVest;
 	int m_iOtisGlasses;
@@ -786,9 +788,27 @@ void COtis :: Spawn()
 
 	m_afCapability = bits_CAP_HEAR | bits_CAP_TURN_HEAD | bits_CAP_DOORS_GROUP | bits_CAP_MELEE_ATTACK1;
 
-	//Note: This originally didn't use SetBodygroup
-	if( m_iOtisHead == OtisHelm::Random )// pick random helmet
-		m_iOtisHead = RANDOM_LONG( 0, 4 );
+	// Modelo novo do Otis (grupos heads/body/sleeves/gun/helmet/glasses): "head" do mapa = rosto (0..5)
+	// e "helmet" = capacete (0..4). No modelo antigo "head" era o capacete.
+	const int iHeadsGroup = FindBodygroup( "heads" );
+	const bool fNewModel = FindBodygroup( "sleeves" ) >= 0 && iHeadsGroup >= 0;
+	int iHelmet;
+	if( fNewModel )
+	{
+		if( m_iOtisHead == OtisHelm::Random )
+			m_iOtisHead = RANDOM_LONG( 0, 5 );
+		if( m_iOtisHelm == OtisHelm::Random )
+			m_iOtisHelm = 0;
+		iHelmet = m_iOtisHelm;
+		SetBodygroup( iHeadsGroup, m_iOtisHead );
+	}
+	else
+	{
+		//Note: This originally didn't use SetBodygroup
+		if( m_iOtisHead == OtisHelm::Random )// pick random helmet
+			m_iOtisHead = RANDOM_LONG( 0, 4 );
+		iHelmet = m_iOtisHead;
+	}
 
 	if (m_iOtisGlasses == OtisGlasses::Random)// pick random glasses
 		m_iOtisGlasses = RANDOM_LONG(0, 2);
@@ -824,7 +844,7 @@ void COtis :: Spawn()
 
 	SetBodygroup( OtisBodyGroup::Gun, m_iOtisGun );
 	SetBodygroup( OtisBodyGroup::Glasses, m_iOtisGlasses);
-	SetBodygroup( OtisBodyGroup::Helmet, m_iOtisHead );
+	SetBodygroup( OtisBodyGroup::Helmet, iHelmet );
 	SetBodygroup(OtisBodyGroup::Arms, m_iOtisArms);
 	SetBodygroup(OtisBodyGroup::Vest, m_iOtisVest);
 
@@ -854,6 +874,12 @@ void COtis :: Spawn()
 		m_iOtisGun = OtisWeapon::MP5_holstered;
 		m_fGunDrawn = false;
 		m_iClipSize = 30;
+		break;
+	case OTIS_CLIPBOARD:
+		SetBodygroup(OtisBodyGroup::Gun, 12); // 12 = prancheta (convertida em animating.cpp)
+		m_iOtisGun = OtisWeapon::None;
+		m_fGunDrawn = false;
+		m_iClipSize = 0;
 		break;
 	case OTIS_NOGUN:
 		SetBodygroup(OtisBodyGroup::Gun, OtisWeapon::None);
@@ -1027,7 +1053,7 @@ void COtis::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, 
 		}
 		
 	case 10:
-		if (m_iOtisHead == OtisHelm::Helmet || m_iOtisHead == OtisHelm::Helmet_glass)
+		if ((FindBodygroup("sleeves") >= 0 ? m_iOtisHelm : m_iOtisHead) == OtisHelm::Helmet || (FindBodygroup("sleeves") >= 0 ? m_iOtisHelm : m_iOtisHead) == OtisHelm::Helmet_glass)
 		{
 			if (bitsDamageType & (DMG_BULLET | DMG_SLASH | DMG_CLUB))
 			{
@@ -1411,6 +1437,11 @@ void COtis::KeyValue( KeyValueData* pkvd )
 	if( FStrEq( "head", pkvd->szKeyName ) )
 	{
 		m_iOtisHead = atoi( pkvd->szValue );
+		pkvd->fHandled = true;
+	}
+	if( FStrEq( "helmet", pkvd->szKeyName ) )
+	{
+		m_iOtisHelm = atoi( pkvd->szValue );
 		pkvd->fHandled = true;
 	}
 	if( FStrEq( "vest", pkvd->szKeyName ) )
