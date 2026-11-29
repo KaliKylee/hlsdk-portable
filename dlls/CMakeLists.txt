@@ -149,6 +149,7 @@ set (SVDLL_SOURCES
 	stukabat.cpp
 	fly.cpp
 	snarknest.cpp
+	cine_apache.cpp
 	alien_sphere.cpp
 	hassault.cpp
 	friendly.cpp

@@ -908,6 +908,10 @@ void ClientPrecache( void )
 	PRECACHE_MODEL( "models/w_sqknest.mdl" );
 	PRECACHE_SOUND( "squeek/sqk_blast1.wav" );
 
+	// ThrillEX cine apache
+	PRECACHE_MODEL( "models/apache_bay.mdl" );
+	PRECACHE_SOUND( "apache/ap_rotor1.wav" );
+
 	// ThrillEX fly
 	PRECACHE_MODEL( "models/fly.mdl" );
 	PRECACHE_SOUND( "roach/rch_smash.wav" );
