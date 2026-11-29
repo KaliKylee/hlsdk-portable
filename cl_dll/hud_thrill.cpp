@@ -8,6 +8,7 @@
 extern WeaponsResource gWR;
 
 static cvar_t *g_pThrillViewSize = NULL;
+static cvar_t *g_pThrillCrosshair = NULL;
 
 int CHudThrill::Init( void )
 {
@@ -16,6 +17,7 @@ int CHudThrill::Init( void )
 	m_iLastHealth = -1;
 	m_pStyle = CVAR_CREATE( "hud_style", "3", FCVAR_ARCHIVE );
 	g_pThrillViewSize = CVAR_CREATE( "scr_viewsize", "120", FCVAR_ARCHIVE );
+	g_pThrillCrosshair = CVAR_CREATE( "thrill_crosshair", "1", FCVAR_ARCHIVE );
 	m_iFlags |= HUD_ACTIVE;
 	gHUD.AddHudElem( this );
 	return 1;
@@ -113,7 +115,21 @@ int CHudThrill::Draw( float flTime )
 		!( gHUD.m_iHideHUDDisplay & ( HIDEHUD_WEAPONS | HIDEHUD_ALL ) ) )
 	{
 		WEAPON *pw = gHUD.m_Ammo.GetCurrentWeapon();
-		if( pw && pw->hCrosshair )
+		if( pw && g_pThrillCrosshair && g_pThrillCrosshair->value != 0 )
+		{
+			// Absolute Zero style crosshair: a small gold cross (thrill_crosshair 0 = weapon's own crosshair)
+			int len = ScreenHeight / 64;	// total length of the vertical bar
+			int th = ScreenHeight / 540;	// bar thickness
+			int hl = ( len * 2 ) / 3;	// horizontal bar a bit shorter
+			if( len < 7 ) len = 7;
+			if( th < 1 ) th = 1;
+			if( hl < 5 ) hl = 5;
+			int cx = ScreenWidth / 2;
+			int cy = ScreenHeight / 2;
+			FillRGBA( cx - th / 2, cy - len / 2, th, len, 255, 200, 40, 255 );
+			FillRGBA( cx - hl / 2, cy - th / 2, hl, th, 255, 200, 40, 255 );
+		}
+		else if( pw && pw->hCrosshair )
 		{
 			int cw = pw->rcCrosshair.right - pw->rcCrosshair.left;
 			int ch = pw->rcCrosshair.bottom - pw->rcCrosshair.top;

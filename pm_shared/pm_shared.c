@@ -638,6 +638,10 @@ void PM_UpdateStepSound( void )
 	// determine if we are on a ladder
 	fLadder = ( pmove->movetype == MOVETYPE_FLY );// IsOnLadder();
 
+	// ladder sounds are played by the climbing rhythm in PM_LadderMove
+	if( fLadder )
+		return;
+
 	// UNDONE: need defined numbers for run, walk, crouch, crouch run velocities!!!!	
 	if( ( pmove->flags & FL_DUCKING) || fLadder )
 	{
@@ -2152,6 +2156,37 @@ void PM_Duck( void )
 	}
 }
 
+// Ladder climbing "steps" (ported from Half-Life: Absolute Zero, "alpha" ladder):
+// climbing is done in a rhythm - speed pulses like a sine wave and every step plays
+// a ladder sound and tilts the view left/right alternately.
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+#define LADDER_CYCLE_TIME	0.4f	// seconds per step
+#define LADDER_PEAK_SPEED	307.0f	// fastest speed inside a step (AZ: 240 * 1.28)
+#define LADDER_STEP_ROLL	5.6f	// view roll punch per step, degrees
+
+static float rgLadderCycle[MAX_CLIENTS];	// time into the current step
+static int rgLadderFoot[MAX_CLIENTS];		// which foot is next
+
+static void PM_LadderStepEvent( void )
+{
+	int foot = rgLadderFoot[pmove->player_index & ( MAX_CLIENTS - 1 )];
+	float fvol = ( pmove->flags & FL_DUCKING ) ? 0.30f : 0.60f;
+	int irand = pmove->RandomLong( 0, 1 ) + foot * 2;
+
+	switch( irand )
+	{
+	case 0: pmove->PM_PlaySound( CHAN_BODY, "player/pl_ladder1.wav", fvol, ATTN_NORM, 0, PITCH_NORM ); break;
+	case 1: pmove->PM_PlaySound( CHAN_BODY, "player/pl_ladder3.wav", fvol, ATTN_NORM, 0, PITCH_NORM ); break;
+	case 2: pmove->PM_PlaySound( CHAN_BODY, "player/pl_ladder2.wav", fvol, ATTN_NORM, 0, PITCH_NORM ); break;
+	default: pmove->PM_PlaySound( CHAN_BODY, "player/pl_ladder4.wav", fvol, ATTN_NORM, 0, PITCH_NORM ); break;
+	}
+
+	pmove->punchangle[2] = foot ? -LADDER_STEP_ROLL : LADDER_STEP_ROLL;
+	rgLadderFoot[pmove->player_index & ( MAX_CLIENTS - 1 )] = !foot;
+}
+
 void PM_LadderMove( physent_t *pLadder )
 {
 	vec3_t ladderCenter;
@@ -2186,23 +2221,35 @@ void PM_LadderMove( physent_t *pLadder )
 		float forward = 0, right = 0;
 		vec3_t vpn, v_right;
 		float flSpeed = MAX_CLIMB_SPEED;
+		int iPlayer = pmove->player_index & ( MAX_CLIENTS - 1 );
+		qboolean trying;
+		float flCycle = rgLadderCycle[iPlayer];
+		float flPulse;
 
 		// they shouldn't be able to move faster than their maxspeed
 		if( flSpeed > pmove->maxspeed )
 			flSpeed = pmove->maxspeed;
+
+		// step rhythm: speed follows |sin| over each step
+		flSpeed = LADDER_PEAK_SPEED;
+		flPulse = (float)sin( flCycle / LADDER_CYCLE_TIME * M_PI );
+		if( flPulse < 0 )
+			flPulse = -flPulse;
 
 		AngleVectors( pmove->angles, vpn, v_right, NULL );
 
 		if( pmove->flags & FL_DUCKING )
 			flSpeed *= PLAYER_DUCKING_MULTIPLIER;
 		if( pmove->cmd.buttons & IN_BACK )
-			forward -= flSpeed;
+			forward -= flSpeed * flPulse;
 		if( pmove->cmd.buttons & IN_FORWARD )
-			forward += flSpeed;
+			forward += flSpeed * flPulse;
 		if( pmove->cmd.buttons & IN_MOVELEFT )
-			right -= flSpeed;
+			right -= flSpeed * flPulse;
 		if( pmove->cmd.buttons & IN_MOVERIGHT )
-			right += flSpeed;
+			right += flSpeed * flPulse;
+		// at the low point of a step the speed is 0 but we still are trying to climb
+		trying = ( pmove->cmd.buttons & ( IN_BACK | IN_FORWARD | IN_MOVELEFT | IN_MOVERIGHT ) ) != 0;
 
 		if( pmove->cmd.buttons & IN_JUMP )
 		{
@@ -2211,9 +2258,10 @@ void PM_LadderMove( physent_t *pLadder )
 		}
 		else
 		{
-			if( forward != 0 || right != 0 )
+			if( trying )
 			{
 				vec3_t velocity, perp, cross, lateral, tmp;
+				float velLength;
 				float normal;
 
 				//ALERT( at_console, "pev %.2f %.2f %.2f - ",
@@ -2246,8 +2294,27 @@ void PM_LadderMove( physent_t *pLadder )
 				// velocity through the face of the ladder -- by design.
 				CrossProduct( trace.plane.normal, perp, tmp );
 				VectorMA( lateral, -normal, tmp, pmove->velocity );
+
+				// looking diagonally must not make the climb faster than straight up
+				velLength = Length( pmove->velocity );
+				if( velLength > LADDER_PEAK_SPEED )
+					VectorScale( pmove->velocity, LADDER_PEAK_SPEED / velLength, pmove->velocity );
+
+				// advance the step rhythm (only on the real run, not on prediction replays)
+				if( pmove->runfuncs )
+				{
+					flCycle += pmove->frametime;
+					if( flCycle >= LADDER_CYCLE_TIME )
+					{
+						flCycle -= LADDER_CYCLE_TIME;
+						PM_LadderStepEvent();
+					}
+					rgLadderCycle[iPlayer] = flCycle;
+				}
+
 				if( onFloor && normal > 0 )	// On ground moving away from the ladder
 				{
+					rgLadderCycle[iPlayer] = 0;
 					VectorMA( pmove->velocity, MAX_CLIMB_SPEED, trace.plane.normal, pmove->velocity );
 				}
 				//pev->velocity = lateral - ( CrossProduct( trace.vecPlaneNormal, perp ) * normal );
