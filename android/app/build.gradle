@@ -6,11 +6,11 @@ apply plugin: 'com.android.application'
 
 android {
     ndkVersion '26.1.10909125'
-    namespace 'com.example.hlsdk'
+    namespace 'su.xash.cad'
 
     defaultConfig {
-        applicationId 'com.example.hlsdk'
-        versionName '1.0'
+        applicationId 'su.xash.cad'
+        versionName '1.0.3'
         versionCode getBuildNum()
         minSdkVersion 3
         targetSdk 34
