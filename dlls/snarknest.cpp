@@ -126,7 +126,7 @@ void CSqueakNest::Killed( entvars_t *pevAttacker, int iGib )
 	for( int i = 0; i < 6; i++ )
 		UTIL_BloodDrips( pev->origin + Vector( 0, 0, 48 ), UTIL_RandomBloodVector(), BloodColor(), RANDOM_LONG( 80, 150 ) );
 
-	::RadiusDamage( pev->origin + Vector( 0, 0, 24 ), pev, pev, 36.0, 64.0, CLASS_NONE, DMG_ACID );
+	::RadiusDamage( pev->origin + Vector( 0, 0, 24 ), pev, pev, 36.0, 90.0, CLASS_ALIEN_BIOWEAPON, DMG_ACID );
 
 	if( ShouldGibMonster( iGib ) )
 	{

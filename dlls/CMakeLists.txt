@@ -150,6 +150,7 @@ set (SVDLL_SOURCES
 	fly.cpp
 	snarknest.cpp
 	cine_apache.cpp
+	stealth.cpp
 	alien_sphere.cpp
 	hassault.cpp
 	friendly.cpp

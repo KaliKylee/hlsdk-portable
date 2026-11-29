@@ -912,6 +912,14 @@ void ClientPrecache( void )
 	PRECACHE_MODEL( "models/apache_bay.mdl" );
 	PRECACHE_SOUND( "apache/ap_rotor1.wav" );
 
+	// ThrillEX stealth
+	PRECACHE_MODEL( "models/stealth.mdl" );
+	PRECACHE_MODEL( "sprites/explode1.spr" );
+	PRECACHE_MODEL( "sprites/white.spr" );
+	PRECACHE_MODEL( "models/shrapnel.mdl" );
+	PRECACHE_SOUND( "apache/ap_whine1.wav" );
+	PRECACHE_SOUND( "weapons/mortarhit.wav" );
+
 	// ThrillEX fly
 	PRECACHE_MODEL( "models/fly.mdl" );
 	PRECACHE_SOUND( "roach/rch_smash.wav" );
