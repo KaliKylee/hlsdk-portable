@@ -149,6 +149,7 @@ set (SVDLL_SOURCES
 	stukabat.cpp
 	alien_sphere.cpp
 	hassault.cpp
+	friendly.cpp
 	archer.cpp
 	m44.cpp
 	vehicle.cpp

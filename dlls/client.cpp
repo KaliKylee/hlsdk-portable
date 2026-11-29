@@ -929,6 +929,17 @@ void ClientPrecache( void )
 	PRECACHE_SOUND( "hgrunt/gr_pain4.wav" );
 	PRECACHE_SOUND( "hgrunt/gr_pain5.wav" );
 
+	// ThrillEX friendly assets
+	PRECACHE_MODEL( "models/friendly.mdl" );
+	PRECACHE_MODEL( "models/spit.mdl" );
+	PRECACHE_SOUND( "bullchicken/bc_acid1.wav" );
+	PRECACHE_SOUND( "bullchicken/bc_spithit1.wav" );
+	PRECACHE_SOUND( "bullchicken/bc_spithit2.wav" );
+	PRECACHE_SOUND( "friendly/fr_alert1.wav" );
+	PRECACHE_SOUND( "friendly/fr_attack1.wav" );
+	PRECACHE_SOUND( "friendly/fr_idle1.wav" );
+	PRECACHE_SOUND( "friendly/fr_idle2.wav" );
+
 	// PRECACHE_SOUND( "player/pl_jumpland2.wav" );		// UNDONE: play 2x step sound
 
 	PRECACHE_SOUND( "player/pl_fallpain2.wav" );
