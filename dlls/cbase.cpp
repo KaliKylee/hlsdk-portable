@@ -269,6 +269,13 @@ void DispatchSave( edict_t *pent, SAVERESTOREDATA *pSaveData )
 		if( pTable->pent != pent )
 			ALERT( at_error, "ENTITY TABLE OR INDEX IS WRONG!!!!\n" );
 
+		// Thrill port: an entity without entvars would crash here (seen at changelevel); skip it and log
+		if( !pEntity->pev )
+		{
+			TREX_Log( "DispatchSave: entidade sem pev (edict %d), ignorada", ENTINDEX( pent ) );
+			return;
+		}
+
 		if( pEntity->ObjectCaps() & FCAP_DONT_SAVE )
 			return;
 
