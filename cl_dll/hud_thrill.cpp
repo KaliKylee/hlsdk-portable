@@ -367,7 +367,7 @@ void CHudApparatus::DrawBox( int x, int y, int size, int idx, int value, int max
 		// original: single small digit sprite (small_1..small_9) at the bottom-left of the box
 		if( m_iSmall1 >= 0 )
 		{
-			int d = value > 9 ? 9 : value;
+			int d = value > 5 ? 5 : value;	// hud.txt only defines small_1..small_5
 			wrect_t rc = gHUD.GetSpriteRect( m_iSmall1 + d - 1 );
 			SPR_Set( gHUD.GetSprite( m_iSmall1 + d - 1 ), 5, 125, 5 );
 			SPR_DrawAdditive( 0, x, y + size - ( rc.bottom - rc.top ), &rc );

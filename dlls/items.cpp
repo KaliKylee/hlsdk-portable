@@ -307,6 +307,10 @@ class CItemAntidote : public CItem
 	}
 	BOOL MyTouch( CBasePlayer *pPlayer )
 	{
+		// ThrillEX: at most 5 carried (the HUD only has digits 1-5)
+		if( pPlayer->m_rgItems[ITEM_ANTIDOTE] >= 5 )
+			return FALSE;
+
 		pPlayer->SetSuitUpdate( "!HEV_DET4", FALSE, SUIT_NEXT_IN_1MIN );
 
 		pPlayer->m_rgItems[ITEM_ANTIDOTE] += 1;
