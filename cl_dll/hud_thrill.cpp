@@ -299,6 +299,7 @@ int CHudApparatus::VidInit( void )
 	m_iSpr[AP_ANTIDOTE] = gHUD.GetSpriteIndex( "antidote" );
 	m_iSpr[AP_RADIATION] = gHUD.GetSpriteIndex( "radiation" );
 	m_iSpr[AP_ADRENALINE] = gHUD.GetSpriteIndex( "adrenaline" );
+	m_iSmall1 = gHUD.GetSpriteIndex( "small_1" );
 	m_iFlashOn = gHUD.GetSpriteIndex( "flash_on" );
 	m_iFlashOff = gHUD.GetSpriteIndex( "flash_off" );
 	return 1;
@@ -359,10 +360,21 @@ void CHudApparatus::DrawBox( int x, int y, int size, int idx, int value, int max
 		wrect_t rc = gHUD.GetSpriteRect( idx );
 		int w = rc.right - rc.left, h = rc.bottom - rc.top;
 		SPR_Set( gHUD.GetSprite( idx ), 5, 125, 5 );
-		SPR_DrawAdditive( 0, x + ( size - w ) / 2, y + ( size - h ) / 2, &rc );
+		SPR_DrawAdditive( 0, x, y, &rc );
 	}
-	if( number )
-		gHUD.DrawHudNumber( x + 2, y + size - gHUD.m_iFontHeight, 0, value, 5, 125, 5 );
+	if( number && value > 0 )
+	{
+		// original: single small digit sprite (small_1..small_9) at the bottom-left of the box
+		if( m_iSmall1 >= 0 )
+		{
+			int d = value > 9 ? 9 : value;
+			wrect_t rc = gHUD.GetSpriteRect( m_iSmall1 + d - 1 );
+			SPR_Set( gHUD.GetSprite( m_iSmall1 + d - 1 ), 5, 125, 5 );
+			SPR_DrawAdditive( 0, x, y + size - ( rc.bottom - rc.top ), &rc );
+		}
+		else
+			gHUD.DrawHudNumber( x + 2, y + size - gHUD.m_iFontHeight, 0, value, 5, 125, 5 );
+	}
 }
 
 int CHudApparatus::Draw( float flTime )

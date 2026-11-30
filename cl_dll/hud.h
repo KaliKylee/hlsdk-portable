@@ -567,7 +567,7 @@ private:
 	int m_iValue[AP_COUNT];
 	bool m_bSeen[AP_COUNT];
 	int m_iSpr[AP_COUNT];
-	int m_iFlashOn, m_iFlashOff;
+	int m_iFlashOn, m_iFlashOff, m_iSmall1;
 	cvar_t *m_pCvar;
 };
 
