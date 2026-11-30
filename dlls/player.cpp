@@ -34,6 +34,7 @@
 #include "decals.h"
 #include "gamerules.h"
 #include "game.h"
+#include "trex_log.h"
 #include "pm_shared.h"
 #include "hltv.h"
 
@@ -2731,6 +2732,14 @@ pt_end:
 				CBasePlayerWeapon *gun;
 
 				gun = (CBasePlayerWeapon *)pPlayerItem->GetWeaponPtr();
+
+				// Thrill port: a weapon without entvars crashed here (PostThink, null pev); log it and skip
+				if( gun && !gun->pev )
+				{
+					TREX_Log( "PostThink: arma sem pev no slot %d (id %d), ignorada", i, gun->m_iId );
+					pPlayerItem = pPlayerItem->m_pNext;
+					continue;
+				}
 
 				if( gun && gun->UseDecrement() )
 				{
