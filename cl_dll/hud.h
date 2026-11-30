@@ -405,6 +405,7 @@ public:
 	void Reset( void );
 	int MsgFunc_Flashlight( const char *pszName,  int iSize, void *pbuf );
 	int MsgFunc_FlashBat( const char *pszName,  int iSize, void *pbuf );
+	bool IsOn( void ) { return m_fOn != 0; }
 
 private:
 	HSPRITE m_hSprite1;
@@ -547,6 +548,29 @@ private:
 	int m_iLastHealth;
 };
 
+// ThrillEX "apparatus" panel (top right): airtank, longjump, antidote, radiation, adrenaline + flashlight box
+class CHudApparatus : public CHudBase
+{
+public:
+	int Init( void );
+	int VidInit( void );
+	int Draw( float flTime );
+	void Reset( void );
+	int MsgFunc_RadPickup( const char *pszName, int iSize, void *pbuf );
+	int MsgFunc_AntPickup( const char *pszName, int iSize, void *pbuf );
+	int MsgFunc_AdrPickup( const char *pszName, int iSize, void *pbuf );
+	int MsgFunc_Airtank( const char *pszName, int iSize, void *pbuf );
+	int MsgFunc_LonJumBat( const char *pszName, int iSize, void *pbuf );
+private:
+	enum { AP_AIRTANK, AP_LONGJUMP, AP_ANTIDOTE, AP_RADIATION, AP_ADRENALINE, AP_COUNT };
+	void DrawBox( int x, int y, int size, int idx, int value, int maxValue, bool bar, bool number );
+	int m_iValue[AP_COUNT];
+	bool m_bSeen[AP_COUNT];
+	int m_iSpr[AP_COUNT];
+	int m_iFlashOn, m_iFlashOff;
+	cvar_t *m_pCvar;
+};
+
 class CHud
 {
 private:
@@ -622,6 +646,7 @@ public:
 	CHudAmmo		m_Ammo;
 	CHudHealth		m_Health;
 	CHudThrill		m_Thrill;
+	CHudApparatus		m_Apparatus;
 	CHudSpectator		m_Spectator;
 	CHudGeiger		m_Geiger;
 	CHudBattery		m_Battery;

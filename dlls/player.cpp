@@ -176,6 +176,10 @@ int gmsgServerName = 0;
 int gmsgAmmoPickup = 0;
 int gmsgWeapPickup = 0;
 int gmsgItemPickup = 0;
+int gmsgRadPickup = 0;
+int gmsgAntPickup = 0;
+int gmsgAdrPickup = 0;
+int gmsgLonJumBat = 0;
 int gmsgHideWeapon = 0;
 int gmsgSetCurWeap = 0;
 int gmsgSayText = 0;
@@ -223,6 +227,10 @@ void LinkUserMessages( void )
 	gmsgAmmoPickup = REG_USER_MSG( "AmmoPickup", 2 );
 	gmsgWeapPickup = REG_USER_MSG( "WeapPickup", 1 );
 	gmsgItemPickup = REG_USER_MSG( "ItemPickup", -1 );
+	gmsgRadPickup = REG_USER_MSG( "RadPickup", 2 );
+	gmsgAntPickup = REG_USER_MSG( "AntPickup", 2 );
+	gmsgAdrPickup = REG_USER_MSG( "AdrPickup", 2 );
+	gmsgLonJumBat = REG_USER_MSG( "LonJumBat", 2 );
 	gmsgHideWeapon = REG_USER_MSG( "HideWeapon", 1 );
 	gmsgSetFOV = REG_USER_MSG( "SetFOV", 1 );
 	gmsgShowMenu = REG_USER_MSG( "ShowMenu", -1 );
@@ -2990,6 +2998,8 @@ void CBasePlayer::Spawn( void )
 	m_fWeapon = FALSE;
 	m_pClientActiveItem = NULL;
 	m_iClientBattery = -1;
+	for( int iApp = 0; iApp < 4; iApp++ )
+		m_iClientApp[iApp] = -999;
 
 	// reset all ammo values to 0
 	for( int i = 0; i < MAX_AMMO_SLOTS; i++ )
@@ -3037,6 +3047,8 @@ void CBasePlayer::Precache( void )
 	m_bitsHUDDamage = -1;
 
 	m_iClientBattery = -1;
+	for( int iApp = 0; iApp < 4; iApp++ )
+		m_iClientApp[iApp] = -999;
 
 	m_flFlashLightTime = 1;
 
@@ -3473,6 +3485,8 @@ void CBasePlayer::ForceClientDllUpdate( void )
 {
 	m_iClientHealth = -1;
 	m_iClientBattery = -1;
+	for( int iApp = 0; iApp < 4; iApp++ )
+		m_iClientApp[iApp] = -999;
 	m_iClientHideHUD = -1;	// Vit_amiN: forcing to update
 	m_iClientFOV = -1;	// Vit_amiN: force client weapons to be sent
 	m_iTrain |= TRAIN_NEW;  // Force new train message.
@@ -3622,6 +3636,10 @@ void CBasePlayer::CheatImpulseCommands( int iImpulse )
 		GiveNamedItem( "weapon_snark" );
 		GiveNamedItem( "weapon_chub" );
 		GiveNamedItem( "weapon_hornetgun" );
+		GiveNamedItem( "item_antidote" );
+		GiveNamedItem( "item_adrenaline" );
+		GiveNamedItem( "item_radiation" );
+		GiveNamedItem( "item_longjump" );
 #endif
 		gEvilImpulse101 = FALSE;
 		break;
@@ -4087,6 +4105,22 @@ void CBasePlayer::UpdateClientData( void )
 		MESSAGE_END();
 
 		m_iClientHealth = (int)pev->health;
+	}
+
+	// ThrillEX apparatus HUD: radiation canisters, antidotes, adrenaline, longjump battery
+	{
+		int rgApp[4] = { m_iRadiation, m_rgItems[ITEM_ANTIDOTE], m_iAdrenaline, m_fLongJump ? 5 : -1 };
+		int rgMsg[4] = { gmsgRadPickup, gmsgAntPickup, gmsgAdrPickup, gmsgLonJumBat };
+		for( int iApp = 0; iApp < 4; iApp++ )
+		{
+			if( rgApp[iApp] != m_iClientApp[iApp] )
+			{
+				m_iClientApp[iApp] = rgApp[iApp];
+				MESSAGE_BEGIN( MSG_ONE, rgMsg[iApp], NULL, pev );
+					WRITE_SHORT( rgApp[iApp] );
+				MESSAGE_END();
+			}
+		}
 	}
 
 	if( (int)pev->armorvalue != m_iClientBattery )

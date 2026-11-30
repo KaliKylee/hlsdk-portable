@@ -258,3 +258,149 @@ int CHudThrill::Draw( float flTime )
 
 	return 1;
 }
+
+
+// ---------------------------------------------------------------------------
+// ThrillEX apparatus panel. Messages carry a 2-byte value. Note the original maps
+// RadPickup -> "antidote" slot and AntPickup -> "radiation" slot (client table order).
+DECLARE_MESSAGE( m_Apparatus, RadPickup )
+DECLARE_MESSAGE( m_Apparatus, AntPickup )
+DECLARE_MESSAGE( m_Apparatus, AdrPickup )
+DECLARE_MESSAGE( m_Apparatus, Airtank )
+DECLARE_MESSAGE( m_Apparatus, LonJumBat )
+
+int CHudApparatus::Init( void )
+{
+	HOOK_MESSAGE( RadPickup );
+	HOOK_MESSAGE( AntPickup );
+	HOOK_MESSAGE( AdrPickup );
+	HOOK_MESSAGE( Airtank );
+	HOOK_MESSAGE( LonJumBat );
+	m_pCvar = CVAR_CREATE( "hud_apparatus", "1", FCVAR_ARCHIVE );
+	Reset();
+	m_iFlags |= HUD_ACTIVE;
+	gHUD.AddHudElem( this );
+	return 1;
+}
+
+void CHudApparatus::Reset( void )
+{
+	for( int i = 0; i < AP_COUNT; i++ )
+	{
+		m_iValue[i] = 0;
+		m_bSeen[i] = false;
+	}
+}
+
+int CHudApparatus::VidInit( void )
+{
+	m_iSpr[AP_AIRTANK] = gHUD.GetSpriteIndex( "airtank" );
+	m_iSpr[AP_LONGJUMP] = gHUD.GetSpriteIndex( "longjump" );
+	m_iSpr[AP_ANTIDOTE] = gHUD.GetSpriteIndex( "antidote" );
+	m_iSpr[AP_RADIATION] = gHUD.GetSpriteIndex( "radiation" );
+	m_iSpr[AP_ADRENALINE] = gHUD.GetSpriteIndex( "adrenaline" );
+	m_iFlashOn = gHUD.GetSpriteIndex( "flash_on" );
+	m_iFlashOff = gHUD.GetSpriteIndex( "flash_off" );
+	return 1;
+}
+
+int CHudApparatus::MsgFunc_RadPickup( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pbuf, iSize );
+	m_iValue[AP_ANTIDOTE] = READ_SHORT();
+	return 1;
+}
+
+int CHudApparatus::MsgFunc_AntPickup( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pbuf, iSize );
+	m_iValue[AP_RADIATION] = READ_SHORT();
+	return 1;
+}
+
+int CHudApparatus::MsgFunc_AdrPickup( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pbuf, iSize );
+	m_iValue[AP_ADRENALINE] = READ_SHORT();
+	return 1;
+}
+
+int CHudApparatus::MsgFunc_Airtank( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pbuf, iSize );
+	m_iValue[AP_AIRTANK] = READ_SHORT();
+	return 1;
+}
+
+int CHudApparatus::MsgFunc_LonJumBat( const char *pszName, int iSize, void *pbuf )
+{
+	BEGIN_READ( pbuf, iSize );
+	m_iValue[AP_LONGJUMP] = READ_SHORT();
+	if( m_iValue[AP_LONGJUMP] > -1 )
+		m_bSeen[AP_LONGJUMP] = true;	// stays visible (as an empty bar) once the longjump was picked up
+	return 1;
+}
+
+void CHudApparatus::DrawBox( int x, int y, int size, int idx, int value, int maxValue, bool bar, bool number )
+{
+	// dark green box; bars fill from the bottom
+	if( bar && maxValue > 0 && value > 0 )
+	{
+		if( value > maxValue ) value = maxValue;
+		int h = size * value / maxValue;
+		FillRGBA( x, y, size, size, 5, 125, 5, 16 );
+		FillRGBA( x, y + size - h, size, h, 5, 125, 5, 32 );
+	}
+	else
+		FillRGBA( x, y, size, size, 5, 125, 5, bar ? 16 : 48 );
+
+	if( idx >= 0 )
+	{
+		wrect_t rc = gHUD.GetSpriteRect( idx );
+		int w = rc.right - rc.left, h = rc.bottom - rc.top;
+		SPR_Set( gHUD.GetSprite( idx ), 5, 125, 5 );
+		SPR_DrawAdditive( 0, x + ( size - w ) / 2, y + ( size - h ) / 2, &rc );
+	}
+	if( number )
+		gHUD.DrawHudNumber( x + 2, y + size - gHUD.m_iFontHeight, 0, value, 5, 125, 5 );
+}
+
+int CHudApparatus::Draw( float flTime )
+{
+	if( !m_pCvar || m_pCvar->value == 0 )
+		return 1;
+	if( gEngfuncs.IsSpectateOnly() || ( gHUD.m_iHideHUDDisplay & ( HIDEHUD_ALL | HIDEHUD_HEALTH ) ) )
+		return 1;
+
+	int size = ScreenWidth >= 640 ? 60 : 30;
+	int gap = ScreenWidth >= 640 ? 8 : 4;
+	int x = ScreenWidth - ( ScreenWidth >= 640 ? 70 : 50 );
+	int y = gap;
+
+	for( int i = 0; i < AP_COUNT; i++ )
+	{
+		bool always = ( i == AP_LONGJUMP && m_bSeen[i] );
+		if( m_iValue[i] <= 0 && !always )
+			continue;
+		bool bar = ( i == AP_LONGJUMP || i == AP_AIRTANK );
+		int maxValue = ( i == AP_LONGJUMP ) ? 5 : 100;
+		DrawBox( x, y, size, m_iSpr[i], m_iValue[i], maxValue, bar, !bar );
+		y += size + gap;
+	}
+
+	// flashlight box ("ON"/"OFF")
+	if( gHUD.m_iWeaponBits & ( 1 << WEAPON_SUIT ) )
+	{
+		bool on = gHUD.m_Flash.IsOn();
+		int idx = on ? m_iFlashOn : m_iFlashOff;
+		FillRGBA( x, y, size, size, on ? 5 : 255, on ? 125 : 16, on ? 5 : 16, 48 );
+		if( idx >= 0 )
+		{
+			wrect_t rc = gHUD.GetSpriteRect( idx );
+			int w = rc.right - rc.left, h = rc.bottom - rc.top;
+			SPR_Set( gHUD.GetSprite( idx ), on ? 5 : 255, on ? 125 : 16, on ? 5 : 16 );
+			SPR_DrawAdditive( 0, x + ( size - w ) / 2, y + ( size - h ) / 2, &rc );
+		}
+	}
+	return 1;
+}

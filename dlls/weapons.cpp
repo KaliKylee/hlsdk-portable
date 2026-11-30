@@ -301,6 +301,8 @@ void W_Precache( void )
 	UTIL_PrecacheOther( "item_healthkit" );
 	UTIL_PrecacheOther( "item_battery" );
 	UTIL_PrecacheOther( "item_antidote" );
+	UTIL_PrecacheOther( "item_adrenaline" );
+	UTIL_PrecacheOther( "item_radiation" );
 	UTIL_PrecacheOther( "item_security" );
 	UTIL_PrecacheOther( "item_longjump" );
 
