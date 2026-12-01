@@ -42,14 +42,17 @@
 #define		OTIS_AE_RELOAD		( 5 )
 #define		OTIS_AE_MELEE		( 10 )
 
-#define OTIS_GLOCK		5// it's 5 so gearbox Otises will remain with their Deagles (which used to be 0) 
+// Valores da chave "weapons" iguais aos do FGD do HL:E (halflife_extended.fgd): -1 aleatorio,
+// 0 Glock, 1 Python, 2 Deagle, 3 Shotgun, 4 MP5, 5 sem arma, 6 donut, 7 prancheta.
+#define OTIS_GLOCK		0
 #define OTIS_357		1
 #define OTIS_DEAGLE 	2
-#define OTIS_NOGUN		3
-#define OTIS_DONUT		4
-#define OTIS_MP5		6
-#define OTIS_SHOTGUN	7
-#define OTIS_CLIPBOARD	8// novo modelo: Otis com prancheta, sem arma (os mapas novos usam weapons 8)
+#define OTIS_SHOTGUN	3
+#define OTIS_MP5		4
+#define OTIS_NOGUN		5
+#define OTIS_DONUT		6
+#define OTIS_CLIPBOARD	7
+#define OTIS_IS_RIFLE(w) ((w) == OTIS_MP5 || (w) == OTIS_SHOTGUN)
 
 #define SF_DONTDROPGUN (1024)
 
@@ -813,11 +816,19 @@ void COtis :: Spawn()
 	if (m_iOtisGlasses == OtisGlasses::Random)// pick random glasses
 		m_iOtisGlasses = RANDOM_LONG(0, 2);
 
-	if( m_iOtisGun == OtisWeapon::Random )// pick random gun
-		pev->weapons = RANDOM_LONG(1, 5);
+	if( pev->weapons == -1 )// "Random" do FGD: Glock, Python, Deagle, Shotgun ou MP5
+		pev->weapons = RANDOM_LONG(OTIS_GLOCK, OTIS_MP5);
 
 
-	if (m_iOtisArms == OtisArms::Random)// pick random sleeves
+	if( fNewModel )
+	{
+		// FGD: vest 0 = sem colete, 1 = colete; arms 0 = padrao, 1 = arregacadas
+		if( m_iOtisArms == OtisArms::Random )
+			m_iOtisArms = RANDOM_LONG( 0, 1 );
+		if( m_iOtisVest == OtisVest::Random )
+			m_iOtisVest = RANDOM_LONG( 0, 1 );
+	}
+	else if (m_iOtisArms == OtisArms::Random)// pick random sleeves
 	{
 		if (m_iOtisVest != OtisVest::Random)
 		{
@@ -829,7 +840,7 @@ void COtis :: Spawn()
 		}
 		else m_iOtisArms = RANDOM_LONG(0, 3);
 	}
-	if (m_iOtisVest == OtisVest::Random)// pick random pants and vest
+	if (!fNewModel && m_iOtisVest == OtisVest::Random)// pick random pants and vest
 	{
 		if (m_iOtisArms <= OtisArms::RolledUp)//if the sleeves are light blue...
 		{
@@ -874,6 +885,12 @@ void COtis :: Spawn()
 		m_iOtisGun = OtisWeapon::MP5_holstered;
 		m_fGunDrawn = false;
 		m_iClipSize = 30;
+		break;
+	case OTIS_DONUT:
+		SetBodygroup(OtisBodyGroup::Gun, OtisWeapon::Donut);
+		m_iOtisGun = OtisWeapon::None;
+		m_fGunDrawn = false;
+		m_iClipSize = 0;
 		break;
 	case OTIS_CLIPBOARD:
 		SetBodygroup(OtisBodyGroup::Gun, 12); // 12 = prancheta (convertida em animating.cpp)
@@ -1309,7 +1326,7 @@ void COtis::SetActivity(Activity NewActivity)
 	break;
 	case ACT_ARM:
 	{
-		if (pev->weapons >= OTIS_MP5)
+		if (OTIS_IS_RIFLE(pev->weapons))
 		{
 			iSequence = LookupSequence("draw_mp5");
 		}
@@ -1318,7 +1335,7 @@ void COtis::SetActivity(Activity NewActivity)
 	break;
 	case ACT_DISARM:
 	{
-		if (pev->weapons >= OTIS_MP5)
+		if (OTIS_IS_RIFLE(pev->weapons))
 		{
 			iSequence = LookupSequence("disarm_mp5");
 		}

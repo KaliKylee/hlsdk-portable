@@ -22,6 +22,7 @@
 #include	"extdll.h"
 #include	"util.h"
 #include	"cbase.h"
+#include	"hlext_log.h"
 #include	"monsters.h"
 #include	"talkmonster.h"
 #include	"schedule.h"
@@ -1518,7 +1519,9 @@ void CSittingScientist :: Spawn( )
 	}
 
 	m_baseSequence = LookupSequence( "sitlookleft" );
-	pev->sequence = m_baseSequence + RANDOM_LONG(0,4);
+	// o mapa pode escolher a pose pelo "sequence" (ex.: 75 = sitting3); sem isso, sorteia como antes
+	if ( !( pev->sequence >= m_baseSequence && pev->sequence <= m_baseSequence + SITTING_ANIM_sitting3 ) )
+		pev->sequence = m_baseSequence + RANDOM_LONG(0,4);
 	ResetSequenceInfo( );
 
 	// Pose "sitting3" (punhos erguidos): lendo jornal. O modelo novo traz o jornal como item de mao (4);
@@ -1565,6 +1568,21 @@ void CSittingScientist :: SittingThink()
 	CBaseEntity *pent;	
 
 	StudioFrameAdvance( );
+
+	// Modelo novo: jornal (item de mao 4) na pose "sitting3" quando o mapa nao definiu "hands".
+	// A pose muda durante o jogo (olhar para o jogador etc.), entao reavalia a cada passo.
+	if (!m_fHandsSet && FindBodygroup("hand_items") >= 0)
+	{
+		SetBodygroup(SciBodygroup::Hands, pev->sequence == m_baseSequence + SITTING_ANIM_sitting3 ? SciHands::Newspaper : SciHands::Empty);
+
+		static int s_iLastSeq = -1, s_iLogged = 0;
+		if (pev->sequence != s_iLastSeq && s_iLogged < 12)
+		{
+			s_iLastSeq = pev->sequence;
+			s_iLogged++;
+			HLEXT_Log("cientista sentado %s: pose %d (base %d, sitting3 = %d)", STRING(pev->targetname), pev->sequence, m_baseSequence, m_baseSequence + SITTING_ANIM_sitting3);
+		}
+	}
 
 	// try to greet player
 	if (FIdleHello())
@@ -2327,6 +2345,10 @@ public:
 
 	int iHead;
 	int iArms;
+	int m_iAcc;   // chave "accesories" do FGD: 0 cinto, 1 em maos (spray+pano), 2 nada
+	int m_iBroom; // chave "broom": 0 sem vassoura, 1 com vassoura
+	bool m_fAccSet;
+	bool m_fBroomSet;
 
 private:
 	float m_painTime;
@@ -2379,6 +2401,18 @@ void CJanitor::KeyValue(KeyValueData* pkvd)
 		iHead = atoi(pkvd->szValue);
 		pkvd->fHandled = true;
 	}
+	if (FStrEq("accesories", pkvd->szKeyName))
+	{
+		m_iAcc = atoi(pkvd->szValue);
+		m_fAccSet = true;
+		pkvd->fHandled = true;
+	}
+	if (FStrEq("broom", pkvd->szKeyName))
+	{
+		m_iBroom = atoi(pkvd->szValue);
+		m_fBroomSet = true;
+		pkvd->fHandled = true;
+	}
 	if (FStrEq("arms", pkvd->szKeyName))
 	{
 		iArms = atoi(pkvd->szValue);
@@ -2427,10 +2461,14 @@ void CJanitor::UpdateProps()
 	bool fSpray = iSpray >= 0 && pev->sequence == iSpray;
 	bool fSweep = iSweep >= 0 && pev->sequence == iSweep;
 
+	// o mapa manda (FGD: accesories 0/1/2, broom 0/1; -1 = aleatorio); sem chave, segue a animacao
+	int iAccVal = (m_fAccSet && m_iAcc >= 0) ? m_iAcc : (fSpray ? 1 : 0);
+	int iBroomVal = (m_fBroomSet && m_iBroom >= 0) ? m_iBroom : (fSweep ? 1 : 0);
+
 	if (iAcc >= 0)
-		SetBodygroup(iAcc, fSpray ? 1 : 0);
+		SetBodygroup(iAcc, iAccVal);
 	if (iBroom >= 0)
-		SetBodygroup(iBroom, fSweep ? 1 : 0);
+		SetBodygroup(iBroom, iBroomVal);
 }
 //==================================
 // Spawn

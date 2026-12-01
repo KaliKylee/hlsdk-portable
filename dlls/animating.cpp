@@ -271,6 +271,9 @@ static const HlextBodyLayout_t g_HlextBodyLayouts[] =
 	{ "models/construction.mdl",         { "studio", "heads", "items", "helmet", "hands", NULL } },
 	// Head=0 Clothing=1 Hat=2 no codigo. O modelo novo (body/heads/hand_items) so tem cabecas em comum.
 	{ "models/chef.mdl",                 { "heads", "clothing", "hat", NULL } },
+	// Soldados: codigo antigo = body/heads/weapons (11 combinacoes de torso+arma). Modelo novo:
+	// body/heads/torso(4)/weapons(7): ver HlextRemapGrunt.
+	{ "models/hgrunt.mdl",               { "body", "heads", "weapons", NULL } },
 };
 
 static bool HlextNamesExact( const char *pszOld, const char *pszNew )
@@ -297,14 +300,15 @@ static bool HlextNamesMatch( const char *pszOld, const char *pszNew )
 // Converte o VALOR de um grupo do Otis (enums do modelo antigo) para o indice do modelo novo.
 static int HlextRemapBodyValue( const char *pszModel, const char *pszOldGroup, int iValue )
 {
-	if ( stricmp( pszModel, "models/otis.mdl" ) || iValue < 0 )
+	if ( iValue < 0 || ( stricmp( pszModel, "models/otis.mdl" ) && stricmp( pszModel, "models/construction.mdl" ) ) )
 		return iValue;
 
-	if ( !stricmp( pszOldGroup, "arms" ) )
-		return iValue % 2; // Default/RolledUp (+ variantes escuras) -> long_sleeves/short_sleeves
+	// arms (mangas) e vest (colete) agora sao 0/1 direto do FGD; valores maiores de mapas antigos
+	// ficam fora da faixa e o engine os ignora (padrao).
 
-	if ( !stricmp( pszOldGroup, "vest" ) )
-		return ( iValue % 4 ) >= 2 ? 1 : 0; // 0,1 = camisa civil; 2,3 = colete (o tom escuro vem da skin)
+	// Construcao: no modelo antigo helmet 1 = capacete; no novo o grupo "hat" e ['hat','blank'] (invertido)
+	if ( !stricmp( pszModel, "models/construction.mdl" ) && !stricmp( pszOldGroup, "helmet" ) )
+		return iValue == 0 ? 1 : ( iValue == 1 ? 0 : iValue );
 
 	if ( !stricmp( pszOldGroup, "gun" ) )
 	{
@@ -315,6 +319,24 @@ static int HlextRemapBodyValue( const char *pszModel, const char *pszOldGroup, i
 		return iValue < 13 ? map[iValue] : iValue;
 	}
 	return iValue;
+}
+
+// Soldados (hgrunt): valor antigo do grupo "weapons" (0 MP5, 1 SG550, 2 shotgun, 3 SAW, 4 sniper, 5 RPG,
+// 6..10 = os mesmos sem arma) -> grupo novo "weapons" e grupo "torso" (0 normal, 1 SAW, 2 shotgun, 3 RPG).
+static void HlextRemapGrunt( void *pmodel, entvars_t *pev, int *piValue )
+{
+	static const int kWeapon[11] = { 0, 1, 2, 3, 4, 5, 6, 6, 6, 6, 6 };
+	static const int kTorso[11]  = { 0, 0, 2, 1, 0, 3, 0, 2, 1, 0, 3 };
+	int v = *piValue;
+	if ( v < 0 || v > 10 )
+		return;
+
+	studiohdr_t *pstudiohdr = (studiohdr_t *)pmodel;
+	mstudiobodyparts_t *pbodypart = (mstudiobodyparts_t *)( (byte *)pstudiohdr + pstudiohdr->bodypartindex );
+	for ( int p = 0; p < pstudiohdr->numbodyparts; p++ )
+		if ( !stricmp( pbodypart[p].name, "torso" ) )
+			::SetBodygroup( pmodel, pev, p, kTorso[v] );
+	*piValue = kWeapon[v];
 }
 
 // Retorna o indice real do grupo; -1 = esse grupo nao existe no modelo novo (ignorar);
@@ -370,7 +392,12 @@ static int HlextRemapBodygroup( void *pmodel, entvars_t *pev, int iGroup, int *p
 					if ( s_iLogged++ < 40 )
 						HLEXT_Log( "bodygroups: %s grupo %d (%s) -> %d (%s)", pszModel, iGroup, layout.rgpszOldGroups[iGroup], p, pbodypart[p].name );
 					if ( piValue )
-						*piValue = HlextRemapBodyValue( pszModel, layout.rgpszOldGroups[iGroup], *piValue );
+					{
+						if ( !stricmp( pszModel, "models/hgrunt.mdl" ) && !stricmp( layout.rgpszOldGroups[iGroup], "weapons" ) )
+							HlextRemapGrunt( pmodel, pev, piValue );
+						else
+							*piValue = HlextRemapBodyValue( pszModel, layout.rgpszOldGroups[iGroup], *piValue );
+					}
 					return p;
 				}
 			}
