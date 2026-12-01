@@ -684,8 +684,14 @@ void CScientist::Spawn( void )
 	// White hands
 	pev->skin = 0;
 
-	// Luther is black, make his hands black
-	if( pev->body == HEAD_LUTHER )
+	// ThrillEX: the 4th head (slick) is the injured one, only valid after the disaster.
+	// Pre-disaster scientists (tr1a0) use head 0 instead; the others get the second skin.
+	if( FBitSet( pev->spawnflags, SF_MONSTER_PREDISASTER ) )
+	{
+		if( pev->body == HEAD_SLICK )
+			pev->body = HEAD_GLASSES;
+	}
+	else
 		pev->skin = 1;
 
 	MonsterInit();
