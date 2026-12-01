@@ -21,6 +21,7 @@
 */
 
 #include "extdll.h"
+#include "trex_log.h"
 #include "util.h"
 #include "cbase.h"
 #include "saverestore.h"
@@ -188,6 +189,10 @@ void FireTargets( const char *targetName, CBaseEntity *pActivator, CBaseEntity *
 		return;
 
 	ALERT( at_aiconsole, "Firing: (%s)\n", targetName );
+	if( CVAR_GET_FLOAT( "thrill_debug" ) > 0 )
+		TREX_Log( "[FIRE] alvo='%s' tipo=%d por %s('%s') ativador=%s", targetName, (int)useType,
+			pCaller ? STRING( pCaller->pev->classname ) : "?", pCaller ? STRING( pCaller->pev->targetname ) : "",
+			pActivator ? STRING( pActivator->pev->classname ) : "?" );
 
 	for( ; ; )
 	{

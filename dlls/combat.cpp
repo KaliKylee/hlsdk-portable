@@ -21,6 +21,7 @@
 */
 
 #include "extdll.h"
+#include "trex_log.h"
 #include "util.h"
 #include "cbase.h"
 #include "monsters.h"
@@ -814,6 +815,10 @@ int CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, f
 
 	if( !pev->takedamage )
 		return 0;
+
+	if( CVAR_GET_FLOAT( "thrill_debug" ) > 0 && ( !pevAttacker || !( pevAttacker->flags & FL_CLIENT ) ) )
+		TREX_Log( "[DANO] %s('%s') hp=%.0f recebe %.0f tipo=0x%x inflictor=%s attacker=%s", STRING( pev->classname ), STRING( pev->targetname ),
+			pev->health, flDamage, bitsDamageType, pevInflictor ? STRING( pevInflictor->classname ) : "?", pevAttacker ? STRING( pevAttacker->classname ) : "?" );
 
 	if( !IsAlive() )
 	{

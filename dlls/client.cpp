@@ -468,6 +468,57 @@ called each time a player uses a "cmd" command
 extern cvar_t *g_enable_cheats;
 
 // Use CMD_ARGV,  CMD_ARGV, and CMD_ARGC to get pointers the character string command.
+// Thrill port: diagnostic scan. Usage: thrill_scan [radius]  (writes to trex_log.txt)
+static void TREX_ScanEntity( CBaseEntity *p, const Vector &vecOrg )
+{
+	entvars_t *v = p->pev;
+	TREX_Log( "  #%d %s name='%s' target='%s' model='%s' org=(%.0f %.0f %.0f) dist=%.0f hp=%.0f body=%d skin=%d seq=%d solid=%d move=%d rm=%d ra=%.0f fx=%d fl=0x%x sf=0x%x",
+		ENTINDEX( p->edict() ), STRING( v->classname ), STRING( v->targetname ), STRING( v->target ), STRING( v->model ),
+		v->origin.x, v->origin.y, v->origin.z, ( v->origin - vecOrg ).Length(), v->health, v->body, v->skin, v->sequence,
+		v->solid, v->movetype, v->rendermode, v->renderamt, v->effects, v->flags, v->spawnflags );
+}
+
+static void TREX_Scan( edict_t *pEntity )
+{
+	CBaseEntity *pPlayer = CBaseEntity::Instance( pEntity );
+	if( !pPlayer )
+		return;
+	float flRadius = 512;
+	if( CMD_ARGC() > 1 )
+		flRadius = atof( CMD_ARGV( 1 ) );
+	if( flRadius < 32 )
+		flRadius = 32;
+
+	Vector org = pPlayer->pev->origin;
+	TREX_Log( "=== SCAN mapa=%s tempo=%.2f pos=(%.1f %.1f %.1f) ang=(%.0f %.0f %.0f) raio=%.0f ===",
+		STRING( gpGlobals->mapname ), gpGlobals->time, org.x, org.y, org.z,
+		pPlayer->pev->v_angle.x, pPlayer->pev->v_angle.y, pPlayer->pev->v_angle.z, flRadius );
+
+	UTIL_MakeVectors( pPlayer->pev->v_angle );
+	Vector vecStart = org + pPlayer->pev->view_ofs;
+	TraceResult tr;
+	UTIL_TraceLine( vecStart, vecStart + gpGlobals->v_forward * 2048, dont_ignore_monsters, pEntity, &tr );
+	if( !FNullEnt( tr.pHit ) )
+	{
+		CBaseEntity *pLook = CBaseEntity::Instance( tr.pHit );
+		TREX_Log( " olhando para (dist %.0f):", ( tr.vecEndPos - vecStart ).Length() );
+		if( pLook && pLook->pev )
+			TREX_ScanEntity( pLook, org );
+	}
+
+	int n = 0;
+	CBaseEntity *pEnt = NULL;
+	while( ( pEnt = UTIL_FindEntityInSphere( pEnt, org, flRadius ) ) != NULL )
+	{
+		if( pEnt == pPlayer || !pEnt->pev )
+			continue;
+		TREX_ScanEntity( pEnt, org );
+		n++;
+	}
+	TREX_Log( "=== fim do scan: %d entidades ===", n );
+	ClientPrint( pPlayer->pev, HUD_PRINTCONSOLE, "thrill_scan: gravado em trex_log.txt\n" );
+}
+
 void ClientCommand( edict_t *pEntity )
 {
 	const char *pcmd = CMD_ARGV( 0 );
@@ -498,6 +549,10 @@ void ClientCommand( edict_t *pEntity )
 			int iszItem = ALLOC_STRING( CMD_ARGV( 1 ) );	// Make a copy of the classname
 			GetClassPtr( (CBasePlayer *)pev )->GiveNamedItem( STRING( iszItem ) );
 		}
+	}
+	else if( FStrEq( pcmd, "thrill_scan" ) )
+	{
+		TREX_Scan( pEntity );
 	}
 	else if( FStrEq( pcmd, "spawnmonster" ) )
 	{

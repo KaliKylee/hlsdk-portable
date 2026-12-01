@@ -17,6 +17,7 @@
 //=========================================================
 
 #include "extdll.h"
+#include "trex_log.h"
 #include "util.h"
 #include "cbase.h"
 #include "weapons.h"
@@ -1386,6 +1387,9 @@ int SENTENCEG_Lookup( const char *sample, char *sentencenum )
 
 void EMIT_SOUND_DYN( edict_t *entity, int channel, const char *sample, float volume, float attenuation, int flags, int pitch )
 {
+	if( CVAR_GET_FLOAT( "thrill_debug" ) > 0 )
+		TREX_Log( "[SOM] %s canal=%d vol=%.2f att=%.2f por %s", sample ? sample : "(null)", channel, volume, attenuation,
+			( entity && entity->v.classname ) ? STRING( entity->v.classname ) : "?" );
 	if( sample && *sample == '!' )
 	{
 		char name[32];
