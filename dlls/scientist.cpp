@@ -1446,6 +1446,7 @@ public:
 	int		Restore( CRestore &restore ) override;
 	static	TYPEDESCRIPTION m_SaveData[];
 
+	bool m_fHlextReader; // o mapa escolheu a pose "sitting3" (lendo jornal): mantem o jornal em todas as poses
 
 	void SetAnswerQuestion( CTalkMonster *pSpeaker ) override;
 	int FriendNumber( int arrayNumber ) override;
@@ -1519,6 +1520,7 @@ void CSittingScientist :: Spawn( )
 	}
 
 	m_baseSequence = LookupSequence( "sitlookleft" );
+	m_fHlextReader = pev->sequence == LookupSequence("sitting3"); // pose pedida pelo mapa (antes de sortear)
 	// o mapa pode escolher a pose pelo "sequence" (ex.: 75 = sitting3); sem isso, sorteia como antes
 	if ( !( pev->sequence >= m_baseSequence && pev->sequence <= m_baseSequence + SITTING_ANIM_sitting3 ) )
 		pev->sequence = m_baseSequence + RANDOM_LONG(0,4);
@@ -1526,7 +1528,7 @@ void CSittingScientist :: Spawn( )
 
 	// Pose "sitting3" (punhos erguidos): lendo jornal. O modelo novo traz o jornal como item de mao (4);
 	// o codigo antigo deixava as maos vazias quando o mapa nao definia "hands".
-	if (!m_fHandsSet && pev->sequence == LookupSequence("sitting3") && FindBodygroup("hand_items") >= 0)
+	if (!m_fHandsSet && (m_fHlextReader || pev->sequence == LookupSequence("sitting3")) && FindBodygroup("hand_items") >= 0)
 		SetBodygroup(SciBodygroup::Hands, SciHands::Newspaper);
 	
 	SetThink (&CSittingScientist::SittingThink);
@@ -1573,7 +1575,10 @@ void CSittingScientist :: SittingThink()
 	// A pose muda durante o jogo (olhar para o jogador etc.), entao reavalia a cada passo.
 	if (!m_fHandsSet && FindBodygroup("hand_items") >= 0)
 	{
-		SetBodygroup(SciBodygroup::Hands, pev->sequence == m_baseSequence + SITTING_ANIM_sitting3 ? SciHands::Newspaper : SciHands::Empty);
+		// Quem o mapa pos em "sitting3" esta lendo jornal: segura o jornal em todas as poses (olhar para o
+		// jogador, susto...); os demais so o seguram durante a propria pose sitting3.
+		bool fPaper = m_fHlextReader || pev->sequence == m_baseSequence + SITTING_ANIM_sitting3;
+		SetBodygroup(SciBodygroup::Hands, fPaper ? SciHands::Newspaper : SciHands::Empty);
 
 		static int s_iLastSeq = -1, s_iLogged = 0;
 		if (pev->sequence != s_iLastSeq && s_iLogged < 12)
