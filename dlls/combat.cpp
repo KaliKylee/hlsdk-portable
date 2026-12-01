@@ -428,6 +428,9 @@ Activity CBaseMonster::GetDeathActivity( void )
 		}
 	}
 
+	// ThrillEX: every death that is not a forward/backward fall with room to play it throws the corpse back
+	m_bDeathFlyAway = ( deathActivity != ACT_DIEFORWARD && deathActivity != ACT_DIEBACKWARD );
+
 	return deathActivity;
 }
 
@@ -493,10 +496,10 @@ void CBaseMonster::BecomeDead( void )
 
 	// make the corpse fly away from the attack vector
 	pev->movetype = MOVETYPE_TOSS;
-	if (corpsephysics.value &&
-			// affect only dying monsters, not initially dead ones
-			m_IdealMonsterState == MONSTERSTATE_DEAD)
+	if( ( corpsephysics.value && m_IdealMonsterState == MONSTERSTATE_DEAD ) ||
+		( thrill_corpsefly.value && m_bDeathFlyAway ) )
 	{
+		m_bDeathFlyAway = FALSE;
 		pev->flags &= ~FL_ONGROUND;
 		pev->origin.z += 2.0f;
 		pev->velocity = g_vecAttackDir * -1.0f;

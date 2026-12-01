@@ -520,6 +520,8 @@ private:
 	unsigned short m_usCrowbar;
 };
 
+class CLaserSpot;
+
 class CPython : public CBasePlayerWeapon
 {
 public:
@@ -534,9 +536,12 @@ public:
 	void Holster( int skiplocal = 0 );
 	void Reload( void );
 	void WeaponIdle( void );
+	void UpdateSpot( void );
 	float m_flSoundDelay;
 
 	BOOL m_fInZoom;// don't save this. 
+	CLaserSpot *m_pSpot;	// ThrillEX: laser sight (toggled with secondary fire)
+	int m_fSpotActive;
 
 	virtual BOOL UseDecrement( void )
 	{

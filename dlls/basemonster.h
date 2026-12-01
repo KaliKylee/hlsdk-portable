@@ -47,6 +47,7 @@ public:
 	Activity m_Activity;// what the monster is doing (animation)
 	Activity m_IdealActivity;// monster should switch to this activity
 
+	BOOL	m_bDeathFlyAway;	// ThrillEX: corpse is thrown back when the monster dies (not saved)
 	int m_LastHitGroup; // the last body region that took damage
 
 	MONSTERSTATE m_MonsterState;// monster's current state

@@ -120,6 +120,14 @@ void CPython::Holster( int skiplocal /* = 0 */ )
 {
 	m_fInReload = FALSE;// cancel any reload in progress.
 
+#if !CLIENT_DLL
+	if( m_pSpot )
+	{
+		m_pSpot->Killed( NULL, GIB_NEVER );
+		m_pSpot = NULL;
+	}
+#endif
+
 	if( m_fInZoom )
 	{
 		SecondaryAttack();
@@ -132,27 +140,60 @@ void CPython::Holster( int skiplocal /* = 0 */ )
 
 void CPython::SecondaryAttack( void )
 {
+	// ThrillEX: secondary fire toggles the laser sight
+	m_fSpotActive = !m_fSpotActive;
+
+#if !CLIENT_DLL
+	if( !m_fSpotActive && m_pSpot )
+	{
+		m_pSpot->Killed( NULL, GIB_NORMAL );
+		m_pSpot = NULL;
+	}
+#endif
+
+	// the scope zoom is multiplayer only
 #if CLIENT_DLL
-	if( !bIsMultiplayer() )
+	if( bIsMultiplayer() )
 #else
-	if( !g_pGameRules->IsMultiplayer() )
+	if( g_pGameRules->IsMultiplayer() )
 #endif
 	{
-		return;
-	}
-
-	if( m_pPlayer->pev->fov != 0 )
-	{
-		m_fInZoom = FALSE;
-		m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 0;  // 0 means reset to default fov
-	}
-	else if( m_pPlayer->pev->fov != 40 )
-	{
-		m_fInZoom = TRUE;
-		m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 40;
+		if( m_pPlayer->pev->fov != 0 )
+		{
+			m_fInZoom = FALSE;
+			m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 0;  // 0 means reset to default fov
+		}
+		else if( m_pPlayer->pev->fov != 40 )
+		{
+			m_fInZoom = TRUE;
+			m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 40;
+		}
 	}
 
 	m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.5f;
+}
+
+void CPython::UpdateSpot( void )
+{
+#if !CLIENT_DLL
+	if( m_fSpotActive )
+	{
+		if( m_pPlayer->pev->viewmodel == 0 )
+			return;
+
+		if( !m_pSpot )
+			m_pSpot = CLaserSpot::CreateSpot();
+
+		UTIL_MakeVectors( m_pPlayer->pev->v_angle );
+		Vector vecSrc = m_pPlayer->GetGunPosition();
+		Vector vecAiming = gpGlobals->v_forward;
+
+		TraceResult tr;
+		UTIL_TraceLine( vecSrc, vecSrc + vecAiming * 8192.0f, dont_ignore_monsters, ENT( m_pPlayer->pev ), &tr );
+
+		UTIL_SetOrigin( m_pSpot->pev, tr.vecEndPos );
+	}
+#endif
 }
 
 void CPython::PrimaryAttack()
@@ -210,12 +251,18 @@ void CPython::PrimaryAttack()
 
 	m_flNextPrimaryAttack = 0.75f;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10.0f, 15.0f );
+	UpdateSpot();
 }
 
 void CPython::Reload( void )
 {
 	if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 || m_iClip == PYTHON_MAX_CLIP )
 		return;
+
+#if !CLIENT_DLL
+	if( m_pSpot && m_fSpotActive )
+		m_pSpot->Suspend( 2.3f );
+#endif
 
 	if( m_pPlayer->pev->fov != 0 )
 	{
@@ -237,6 +284,8 @@ void CPython::Reload( void )
 
 void CPython::WeaponIdle( void )
 {
+	UpdateSpot();
+
 	ResetEmptySound();
 
 	m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES );
