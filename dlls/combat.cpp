@@ -1484,6 +1484,7 @@ Vector CBaseEntity::FireBulletsPlayer( ULONG cShots, Vector vecSrc, Vector vecDi
 
 	EHANDLE hPushEnt[16];
 	Vector vecPush[16];
+	BOOL fPushWasAlive[16];
 	int iPushCount = 0;
 
 	for( ULONG iShot = 1; iShot <= cShots; iShot++ )
@@ -1547,6 +1548,7 @@ Vector CBaseEntity::FireBulletsPlayer( ULONG cShots, Vector vecSrc, Vector vecDi
 						iSlot = iPushCount++;
 						hPushEnt[iSlot] = pEntity;
 						vecPush[iSlot] = g_vecZero;
+						fPushWasAlive[iSlot] = ( pEntity->pev->health > 0 && pEntity->pev->deadflag == DEAD_NO );
 					}
 					vecPush[iSlot] = vecPush[iSlot] + vecDir * ( ( 1.0f - 0.75f * tr.flFraction ) / (float)cShots );
 				}
@@ -1577,7 +1579,15 @@ Vector CBaseEntity::FireBulletsPlayer( ULONG cShots, Vector vecSrc, Vector vecDi
 		CBaseEntity *pVictim = hPushEnt[j];
 		if( !pVictim || !pVictim->pev || thrill_shotgunpush.value <= 0.0f )
 			continue;
-		if( pVictim->pev->health > 0 && pVictim->pev->deadflag == DEAD_NO )
+		// only monsters that were alive before the blast and died from it (Killed() already ran BecomeDead(),
+		// which gives the corpse half health, so health alone can't tell us)
+		if( !fPushWasAlive[j] || ( pVictim->pev->flags & FL_KILLME ) )
+			continue;
+
+		CBaseMonster *pMonster = pVictim->MyMonsterPointer();
+		BOOL fDied = pVictim->pev->health <= 0 || pVictim->pev->deadflag != DEAD_NO ||
+			( pMonster && pMonster->m_IdealMonsterState == MONSTERSTATE_DEAD );
+		if( !fDied )
 			continue;
 
 		float flVolume = pVictim->pev->size.x * pVictim->pev->size.y * pVictim->pev->size.z;
