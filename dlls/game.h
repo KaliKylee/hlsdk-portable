@@ -34,6 +34,7 @@ extern cvar_t explosionfix;
 extern cvar_t monsteryawspeedfix;
 extern cvar_t corpsephysics;
 extern cvar_t thrill_corpsefly;
+extern cvar_t thrill_shotgunpush;
 extern cvar_t pushablemode;
 extern cvar_t forcerespawn;
 extern cvar_t flashlight;

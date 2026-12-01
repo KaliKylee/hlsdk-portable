@@ -1482,6 +1482,10 @@ Vector CBaseEntity::FireBulletsPlayer( ULONG cShots, Vector vecSrc, Vector vecDi
 	ClearMultiDamage();
 	gMultiDamage.type = DMG_BULLET | DMG_NEVERGIB;
 
+	EHANDLE hPushEnt[16];
+	Vector vecPush[16];
+	int iPushCount = 0;
+
 	for( ULONG iShot = 1; iShot <= cShots; iShot++ )
 	{
 		//Use player's random seed.
@@ -1524,6 +1528,28 @@ Vector CBaseEntity::FireBulletsPlayer( ULONG cShots, Vector vecSrc, Vector vecDi
 			case BULLET_PLAYER_BUCKSHOT:
 				 // make distance based!
 				pEntity->TraceAttack( pevAttacker, gSkillData.plrDmgBuckshot, vecDir, &tr, DMG_BULLET );
+
+				// ThrillEX: the double-barrel blast (secondary fire) throws away the monsters it KILLS.
+				// Remember what each pellet hit; the push is applied after ApplyMultiDamage once we know who died.
+				if( cShots >= 8 && iPushCount < 16 && pEntity && pEntity->pev && ( pEntity->pev->flags & FL_MONSTER ) && !pEntity->IsPlayer() )
+				{
+					int iSlot = -1;
+					for( int j = 0; j < iPushCount; j++ )
+					{
+						if( hPushEnt[j].Get() == pEntity->edict() )
+						{
+							iSlot = j;
+							break;
+						}
+					}
+					if( iSlot < 0 )
+					{
+						iSlot = iPushCount++;
+						hPushEnt[iSlot] = pEntity;
+						vecPush[iSlot] = g_vecZero;
+					}
+					vecPush[iSlot] = vecPush[iSlot] + vecDir * ( ( 1.0f - 0.75f * tr.flFraction ) / (float)cShots );
+				}
 				break;
 			case BULLET_PLAYER_357:
 				pEntity->TraceAttack( pevAttacker, gSkillData.plrDmg357, vecDir, &tr, DMG_BULLET );
@@ -1544,6 +1570,29 @@ Vector CBaseEntity::FireBulletsPlayer( ULONG cShots, Vector vecSrc, Vector vecDi
 		UTIL_BubbleTrail( vecSrc, tr.vecEndPos, (int)( ( flDistance * tr.flFraction ) / 64.0f ) );
 	}
 	ApplyMultiDamage( pev, pevAttacker );
+
+	// ThrillEX: throw back the monsters killed by the double-barrel blast
+	for( int j = 0; j < iPushCount; j++ )
+	{
+		CBaseEntity *pVictim = hPushEnt[j];
+		if( !pVictim || !pVictim->pev || thrill_shotgunpush.value <= 0.0f )
+			continue;
+		if( pVictim->pev->health > 0 && pVictim->pev->deadflag == DEAD_NO )
+			continue;
+
+		float flVolume = pVictim->pev->size.x * pVictim->pev->size.y * pVictim->pev->size.z;
+		float flMass = flVolume > 1.0f ? ( 32.0f * 32.0f * 72.0f ) / flVolume : 1.0f;
+		if( flMass > 1.0f )
+			flMass = 1.0f;
+
+		Vector vecThrow = vecPush[j] * ( thrill_shotgunpush.value * flMass );
+		vecThrow.z += 120.0f * flMass;
+
+		pVictim->pev->movetype = MOVETYPE_TOSS;
+		pVictim->pev->flags &= ~FL_ONGROUND;
+		pVictim->pev->origin.z += 2.0f;
+		pVictim->pev->velocity = pVictim->pev->velocity + vecThrow;
+	}
 
 	return Vector( x * vecSpread.x, y * vecSpread.y, 0.0 );
 }
