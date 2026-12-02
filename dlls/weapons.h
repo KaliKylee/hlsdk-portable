@@ -840,6 +840,7 @@ public:
 	}
 
 	unsigned short m_usEgonStop;
+	unsigned short m_usEgonSwitch;
 
 private:
 #if !CLIENT_DLL

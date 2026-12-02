@@ -65,6 +65,7 @@ void EV_FireCrossbow2( struct event_args_s *args );
 void EV_FireRpg( struct event_args_s *args );
 void EV_EgonFire( struct event_args_s *args );
 void EV_EgonStop( struct event_args_s *args );
+void EV_EgonSwitch( struct event_args_s *args );
 void EV_HornetGunFire( struct event_args_s *args );
 void EV_TripmineFire( struct event_args_s *args );
 void EV_SnarkFire( struct event_args_s *args );
@@ -1470,6 +1471,13 @@ void EV_EgonFire( event_args_t *args )
 	{
 		pFlare->tentOffset.x = ( iFireMode == FIRE_WIDE ) ? 1.0f : 0.0f;
 	}
+}
+
+// ThrillEX: events/egon_switch.sc - viewmodel anim when toggling narrow/wide (iparam1 = was wide)
+void EV_EgonSwitch( event_args_t *args )
+{
+	if( EV_IsLocal( args->entindex ) )
+		gEngfuncs.pEventAPI->EV_WeaponAnimation( args->iparam1 ? EGON_ALTFIREOFF : EGON_ALTFIREON, 0 );
 }
 
 void EV_EgonStop( event_args_t *args )

@@ -35,6 +35,7 @@ void EV_FireCrossbow2( struct event_args_s *args );
 void EV_FireRpg( struct event_args_s *args );
 void EV_EgonFire( struct event_args_s *args );
 void EV_EgonStop( struct event_args_s *args );
+void EV_EgonSwitch( struct event_args_s *args );
 void EV_HornetGunFire( struct event_args_s *args );
 void EV_TripmineFire( struct event_args_s *args );
 void EV_SnarkFire( struct event_args_s *args );
@@ -74,6 +75,7 @@ void Game_HookEvents( void )
 	gEngfuncs.pfnHookEvent( "events/rpg.sc", EV_FireRpg );
 	gEngfuncs.pfnHookEvent( "events/egon_fire.sc", EV_EgonFire );
 	gEngfuncs.pfnHookEvent( "events/egon_stop.sc", EV_EgonStop );
+	gEngfuncs.pfnHookEvent( "events/egon_switch.sc", EV_EgonSwitch );
 	gEngfuncs.pfnHookEvent( "events/firehornet.sc", EV_HornetGunFire );
 	gEngfuncs.pfnHookEvent( "events/tripfire.sc", EV_TripmineFire );
 	gEngfuncs.pfnHookEvent( "events/snarkfire.sc", EV_SnarkFire );

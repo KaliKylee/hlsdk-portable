@@ -82,6 +82,7 @@ void CEgon::Precache( void )
 
 	m_usEgonFire = PRECACHE_EVENT( 1, "events/egon_fire.sc" );
 	m_usEgonStop = PRECACHE_EVENT( 1, "events/egon_stop.sc" );
+	m_usEgonSwitch = PRECACHE_EVENT( 1, "events/egon_switch.sc" );
 }
 
 BOOL CEgon::Deploy( void )
@@ -244,6 +245,8 @@ void CEgon::SecondaryAttack( void )
 
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 3.0f;
 
+	const int iWasWide = ( m_fireMode == FIRE_WIDE ) ? 1 : 0;
+
 	if( m_fireMode == FIRE_WIDE )
 	{
 		m_fireMode = FIRE_NARROW;
@@ -257,6 +260,7 @@ void CEgon::SecondaryAttack( void )
 #if !CLIENT_DLL
 	EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, "weapons/357_cock1.wav", 0.8f, ATTN_NORM );
 #endif
+	PLAYBACK_EVENT_FULL( FEV_NOTHOST, m_pPlayer->edict(), m_usEgonSwitch, 0.0f, g_vecZero, g_vecZero, 0.0f, 0.0f, iWasWide, 0, 0, 0 );
 }
 
 void CEgon::Fire( const Vector &vecOrigSrc, const Vector &vecDir )
