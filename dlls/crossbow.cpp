@@ -187,11 +187,25 @@ void CCrossbowBolt::BoltTouch( CBaseEntity *pOther )
 
 void CCrossbowBolt::BubbleThink( void )
 {
-	pev->nextthink = gpGlobals->time + 0.1f;
-
 	if( pev->waterlevel == 0 )
+	{
+		// ThrillEX: a bolt flying through the air leaves a trail (TE_BEAMFOLLOW) and whistles
+		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
+			WRITE_BYTE( TE_BEAMFOLLOW );
+			WRITE_SHORT( entindex() );	// entity
+			WRITE_SHORT( m_iTrail );	// model
+			WRITE_BYTE( 10 );		// life
+			WRITE_BYTE( 2 );		// width
+			WRITE_BYTE( 245 );		// r, g, b
+			WRITE_BYTE( 245 );
+			WRITE_BYTE( 118 );
+			WRITE_BYTE( 128 );		// brightness
+		MESSAGE_END();
+		EMIT_SOUND_DYN( ENT( pev ), CHAN_BODY, "weapons/xbow_fly1.wav", 0.5f, ATTN_NORM, 0, PITCH_NORM );
 		return;
+	}
 
+	pev->nextthink = gpGlobals->time + 0.1f;
 	UTIL_BubbleTrail( pev->origin - pev->velocity * 0.1f, pev->origin, 1 );
 }
 
