@@ -722,6 +722,12 @@ void CBeam::BeamDamage( TraceResult *ptr )
 		CBaseEntity *pHit = CBaseEntity::Instance( ptr->pHit );
 		if( pHit )
 		{
+			// ThrillEX: spawnflag 512 makes the beam skip monsters (e.g. the test chamber grunt)
+			if( ( pHit->pev->flags & FL_MONSTER ) && ( pev->spawnflags & 512 ) )
+			{
+				pev->dmgtime = gpGlobals->time;
+				return;
+			}
 			ClearMultiDamage();
 			pHit->TraceAttack( pev, pev->dmg * ( gpGlobals->time - pev->dmgtime ), ( ptr->vecEndPos - pev->origin ).Normalize(), ptr, DMG_ENERGYBEAM );
 			ApplyMultiDamage( pev, pev );
