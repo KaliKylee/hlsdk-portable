@@ -1284,18 +1284,14 @@ void EV_FireCrossbow( event_args_t *args )
 //======================
 //	    RPG START 
 //======================
+// ThrillEX v_rpg.mdl: 5 sequences; bodygroup 1 = launcher without rocket
 enum rpg_e
 {
 	RPG_IDLE = 0,
-	RPG_FIDGET,
-	RPG_RELOAD,		// to reload
-	RPG_FIRE2,		// to empty
-	RPG_HOLSTER1,	// loaded
-	RPG_DRAW1,		// loaded
-	RPG_HOLSTER2,	// unloaded
-	RPG_DRAW_UL,	// unloaded
-	RPG_IDLE_UL,	// unloaded idle
-	RPG_FIDGET_UL	// unloaded fidget
+	RPG_RELOAD,
+	RPG_FIRE,
+	RPG_HOLSTER,
+	RPG_DRAW
 };
 
 void EV_FireRpg( event_args_t *args )
@@ -1312,7 +1308,7 @@ void EV_FireRpg( event_args_t *args )
 	//Only play the weapon anims if I shot it. 
 	if( EV_IsLocal( idx ) )
 	{
-		gEngfuncs.pEventAPI->EV_WeaponAnimation( RPG_FIRE2, 0 );
+		gEngfuncs.pEventAPI->EV_WeaponAnimation( RPG_FIRE, 1 ); // body 1: empty launcher
 
 		V_PunchAxis( 0, -5.0 );
 	}

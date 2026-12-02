@@ -23,18 +23,14 @@
 #include "player.h"
 #include "gamerules.h"
 
+// ThrillEX v_rpg.mdl: 5 sequences; the empty launcher is bodygroup 1 (no rocket), loaded is 0
 enum rpg_e
 {
 	RPG_IDLE = 0,
-	RPG_FIDGET,
-	RPG_RELOAD,		// to reload
-	RPG_FIRE2,		// to empty
-	RPG_HOLSTER1,	// loaded
-	RPG_DRAW1,		// loaded
-	RPG_HOLSTER2,	// unloaded
-	RPG_DRAW_UL,	// unloaded
-	RPG_IDLE_UL,	// unloaded idle
-	RPG_FIDGET_UL	// unloaded fidget
+	RPG_RELOAD,
+	RPG_FIRE,
+	RPG_HOLSTER,
+	RPG_DRAW
 };
 
 LINK_ENTITY_TO_CLASS( weapon_rpg, CRpg )
@@ -346,6 +342,9 @@ void CRpg::Reload( void )
 	}
 #endif
 
+	// ThrillEX: the rocket shows again as soon as the reload starts
+	pev->body = 0;
+
 	if( m_iClip == 0 )
 		iResult = DefaultReload( RPG_MAX_CLIP, RPG_RELOAD, 2 );
 
@@ -426,12 +425,10 @@ int CRpg::AddToPlayer( CBasePlayer *pPlayer )
 
 BOOL CRpg::Deploy()
 {
-	if( m_iClip == 0 )
-	{
-		return DefaultDeploy( "models/v_rpg.mdl", "models/p_rpg.mdl", RPG_DRAW_UL, "rpg" );
-	}
+	// ThrillEX: empty launcher = bodygroup 1
+	pev->body = ( m_iClip == 0 ) ? 1 : 0;
 
-	return DefaultDeploy( "models/v_rpg.mdl", "models/p_rpg.mdl", RPG_DRAW1, "rpg" );
+	return DefaultDeploy( "models/v_rpg.mdl", "models/p_rpg.mdl", RPG_DRAW, "rpg" );
 }
 
 BOOL CRpg::CanHolster( void )
@@ -449,9 +446,12 @@ void CRpg::Holster( int skiplocal /* = 0 */ )
 {
 	m_fInReload = FALSE;// cancel any reload in progress.
 
-	m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 0.5f;
+	m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 1.1f;
 
-	SendWeaponAnim( RPG_HOLSTER1 );
+	if( m_iClip == 0 )
+		pev->body = 1;
+
+	SendWeaponAnim( RPG_HOLSTER );
 
 #if !CLIENT_DLL
 	if( m_pSpot )
@@ -494,6 +494,7 @@ void CRpg::PrimaryAttack()
 		PLAYBACK_EVENT( flags, m_pPlayer->edict(), m_usRpg );
 
 		m_iClip--; 
+		pev->body = 1; // ThrillEX: no rocket left in the launcher
 
 		m_flNextPrimaryAttack = GetNextAttackDelay( 1.5f );
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.5f;
@@ -503,7 +504,7 @@ void CRpg::PrimaryAttack()
 	else
 	{
 		PlayEmptySound();
-		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.2f;
+		m_flNextPrimaryAttack = GetNextAttackDelay( 0.5f );
 	}
 	UpdateSpot();
 }
@@ -533,31 +534,9 @@ void CRpg::WeaponIdle( void )
 	{
 		ResetEmptySound();
 
-		int iAnim;
-		float flRand = UTIL_SharedRandomFloat( m_pPlayer->random_seed, 0.0f, 1.0f );
-		if( flRand <= 0.75f || m_fSpotActive )
-		{
-			if( m_iClip == 0 )
-				iAnim = RPG_IDLE_UL;
-			else
-				iAnim = RPG_IDLE;
-
-			m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 90.0f / 15.0f;
-		}
-		else
-		{
-			if( m_iClip == 0 )
-				iAnim = RPG_FIDGET_UL;
-			else
-				iAnim = RPG_FIDGET;
-#if WEAPONS_ANIMATION_TIMES_FIX
-			m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 6.1f;
-#else
-			m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 3.0f;
-#endif
-		}
-
-		SendWeaponAnim( iAnim );
+		// ThrillEX: a single idle animation
+		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 6.0f;
+		SendWeaponAnim( RPG_IDLE );
 	}
 	else
 	{
