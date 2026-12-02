@@ -61,6 +61,10 @@ void CStudioModelRenderer::Init( void )
 	m_pCvarDeveloper		= IEngineStudio.GetCvar( "developer" );
 	m_pCvarDrawEntities		= IEngineStudio.GetCvar( "r_drawentities" );
 
+	// ThrillEX: r_shadows defaults to 1 (registered by the mod if the engine has no such cvar)
+	if( !IEngineStudio.GetCvar( "r_shadows" ) )
+		gEngfuncs.pfnRegisterVariable( "r_shadows", "1", FCVAR_ARCHIVE );
+
 	m_pChromeSprite			= IEngineStudio.GetChromeSprite();
 
 	IEngineStudio.GetModelCounters( &m_pStudioModelCount, &m_pModelsDrawn );
