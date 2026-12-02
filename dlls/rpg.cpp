@@ -185,7 +185,8 @@ void CRpgRocket::RocketTouch( CBaseEntity *pOther )
 void CRpgRocket::Precache( void )
 {
 	PRECACHE_MODEL( "models/rpgrocket.mdl" );
-	m_iTrail = PRECACHE_MODEL( "sprites/smoke.spr" );
+	PRECACHE_MODEL( "sprites/smoke.spr" );
+	m_iTrail = PRECACHE_MODEL( "sprites/explode1.spr" ); // ThrillEX: trail made of explosion sprites
 	PRECACHE_SOUND( "weapons/rocket1.wav" );
 }
 
@@ -199,18 +200,8 @@ void CRpgRocket::IgniteThink( void )
 	// make rocket sound
 	EMIT_SOUND( ENT( pev ), CHAN_VOICE, "weapons/rocket1.wav", 1, 0.5f );
 
-	// rocket trail
-	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-		WRITE_BYTE( TE_BEAMFOLLOW );
-		WRITE_SHORT( entindex() );	// entity
-		WRITE_SHORT( m_iTrail );	// model
-		WRITE_BYTE( 40 ); // life
-		WRITE_BYTE( 5 );  // width
-		WRITE_BYTE( 224 );   // r, g, b
-		WRITE_BYTE( 224 );   // r, g, b
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 255 );	// brightness
-	MESSAGE_END();  // move PHS/PVS data sending into here (SEND_ALL, SEND_PVS, SEND_PHS)
+	// ThrillEX: no white beam; the trail is a series of explosion sprites (see FollowThink)
+	m_flNextTrailTime = gpGlobals->time + 0.15f;
 
 	m_flIgniteTime = gpGlobals->time;
 
@@ -300,6 +291,21 @@ void CRpgRocket::FollowThink( void )
 
 	if( UTIL_PointContents( pev->origin ) == CONTENTS_SKY )
 		Detonate();
+
+	// ThrillEX: leave explosion sprites behind the rocket
+	if( m_flNextTrailTime <= gpGlobals->time )
+	{
+		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin );
+			WRITE_BYTE( TE_SPRITE );
+			WRITE_COORD( pev->origin.x );
+			WRITE_COORD( pev->origin.y );
+			WRITE_COORD( pev->origin.z );
+			WRITE_SHORT( m_iTrail );
+			WRITE_BYTE( 10 );	// scale * 10
+			WRITE_BYTE( 255 );	// brightness
+		MESSAGE_END();
+		m_flNextTrailTime = gpGlobals->time + ( pev->waterlevel != 0 ? 0.3f : 0.05f );
+	}
 
 	pev->nextthink = gpGlobals->time + 0.1f;
 }

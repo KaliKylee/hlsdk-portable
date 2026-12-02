@@ -734,6 +734,7 @@ public:
 
 	int m_iTrail;
 	float m_flIgniteTime;
+	float m_flNextTrailTime; // ThrillEX: next explosion-sprite trail puff
 	EHANDLE m_hLauncher; // handle back to the launcher that fired me. 
 };
 
@@ -809,6 +810,7 @@ public:
 	void EndAttack( void );
 	void Attack( void );
 	void PrimaryAttack( void );
+	void SecondaryAttack( void );
 	void WeaponIdle( void );
 
 	float m_flAmmoUseTime;// since we use < 1 point of ammo per update, we subtract ammo on a timer.

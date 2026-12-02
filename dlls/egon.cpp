@@ -232,8 +232,31 @@ void CEgon::Attack( void )
 
 void CEgon::PrimaryAttack( void )
 {
-	m_fireMode = FIRE_WIDE;
+	// ThrillEX: the mode is chosen with the secondary attack (starts as narrow)
 	Attack();
+}
+
+// ThrillEX: secondary attack toggles between the narrow and the wide beam
+void CEgon::SecondaryAttack( void )
+{
+	if( m_fireState != FIRE_OFF )
+		return;
+
+	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 3.0f;
+
+	if( m_fireMode == FIRE_WIDE )
+	{
+		m_fireMode = FIRE_NARROW;
+		m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.75f;
+	}
+	else
+	{
+		m_fireMode = FIRE_WIDE;
+		m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 1.5f;
+	}
+#if !CLIENT_DLL
+	EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, "weapons/357_cock1.wav", 0.8f, ATTN_NORM );
+#endif
 }
 
 void CEgon::Fire( const Vector &vecOrigSrc, const Vector &vecDir )
