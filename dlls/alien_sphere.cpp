@@ -150,6 +150,9 @@ TYPEDESCRIPTION CXenSphere::m_SaveData[] =
 {
 	DEFINE_FIELD( CXenSphere, m_fDeployed, FIELD_INTEGER ),
 	DEFINE_FIELD( CXenSphere, m_flNextShot, FIELD_TIME ),
+	DEFINE_FIELD( CXenSphere, m_fShooting, FIELD_INTEGER ),
+	DEFINE_FIELD( CXenSphere, m_flAtkStart, FIELD_TIME ),
+	DEFINE_FIELD( CXenSphere, m_fFiredThisAnim, FIELD_INTEGER ),
 };
 
 IMPLEMENT_SAVERESTORE( CXenSphere, CBaseMonster )

@@ -23,6 +23,10 @@ public:
 	void PlayBuzz( void );
 	void Smash( void );
 
+	virtual int Save( CSave &save );
+	virtual int Restore( CRestore &restore );
+	static TYPEDESCRIPTION m_SaveData[];
+
 	float m_flTurn;		// yaw rate set when avoiding an obstacle
 	BOOL m_fBlocked;
 	float m_flSmoothSpeed;
@@ -39,6 +43,25 @@ public:
 };
 
 LINK_ENTITY_TO_CLASS( monster_fly, CFly )
+
+TYPEDESCRIPTION CFly::m_SaveData[] =
+{
+	DEFINE_FIELD( CFly, m_flTurn, FIELD_FLOAT ),
+	DEFINE_FIELD( CFly, m_fBlocked, FIELD_BOOLEAN ),
+	DEFINE_FIELD( CFly, m_flSmoothSpeed, FIELD_FLOAT ),
+	DEFINE_FIELD( CFly, m_flBlockedFrac, FIELD_FLOAT ),
+	DEFINE_FIELD( CFly, m_flFloorZ, FIELD_FLOAT ),
+	DEFINE_FIELD( CFly, m_flCeilZ, FIELD_FLOAT ),
+	DEFINE_FIELD( CFly, m_flTargetZ, FIELD_FLOAT ),
+	DEFINE_FIELD( CFly, m_flNextHeights, FIELD_TIME ),
+	DEFINE_FIELD( CFly, m_flNextTargetChange, FIELD_TIME ),
+	DEFINE_FIELD( CFly, m_flNextAhead, FIELD_TIME ),
+	DEFINE_FIELD( CFly, m_flSpeed, FIELD_FLOAT ),
+	DEFINE_FIELD( CFly, m_iThinks, FIELD_INTEGER ),
+	DEFINE_FIELD( CFly, m_iActivity, FIELD_INTEGER ),
+};
+
+IMPLEMENT_SAVERESTORE( CFly, CBaseAnimating )
 
 static const char *pFlySounds[] =
 {

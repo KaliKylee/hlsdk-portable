@@ -631,10 +631,6 @@ void CHAssault::Shoot( void )
 		DecalGunshot( &tr, BULLET_MONSTER_MP5 );
 	}
 
-	if( ++m_iShotLog <= 8 || ( m_iShotLog % 25 ) == 0 )
-	{
-		float flEnemyDist = ( m_hEnemy->pev->origin - vecShootOrigin ).Length();
-	}
 
 	pev->effects |= EF_MUZZLEFLASH;
 

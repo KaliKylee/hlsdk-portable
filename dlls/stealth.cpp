@@ -36,6 +36,10 @@ public:
 	void EXPORT CrashTouch( CBaseEntity *pOther );
 	void Crash( void );
 
+	virtual int Save( CSave &save );
+	virtual int Restore( CRestore &restore );
+	static TYPEDESCRIPTION m_SaveData[];
+
 	float m_flSpeed;
 	int m_iSoundState;
 	int m_iSpriteTexture;
@@ -50,6 +54,17 @@ public:
 };
 
 LINK_ENTITY_TO_CLASS( monster_stealth, CStealth )
+
+TYPEDESCRIPTION CStealth::m_SaveData[] =
+{
+	DEFINE_FIELD( CStealth, m_flSpeed, FIELD_FLOAT ),
+	DEFINE_FIELD( CStealth, m_iSoundState, FIELD_INTEGER ),
+	DEFINE_FIELD( CStealth, m_flTestEnd, FIELD_TIME ),
+	DEFINE_FIELD( CStealth, m_flAutoStart, FIELD_TIME ),
+	DEFINE_FIELD( CStealth, m_vecTestDir, FIELD_VECTOR ),
+};
+
+IMPLEMENT_SAVERESTORE( CStealth, CBaseMonster )
 
 void CStealth::Precache( void )
 {
