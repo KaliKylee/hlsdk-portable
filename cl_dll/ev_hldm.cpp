@@ -1409,8 +1409,14 @@ void EV_EgonFire( event_args_t *args )
 	}
 
 	//Only play the weapon anims if I shot it.
+	// ThrillEX: wide mode plays the ALTFIRECYCLE loop, narrow mode a random fire anim; both use body 1
 	if( EV_IsLocal( idx ) )
-		gEngfuncs.pEventAPI->EV_WeaponAnimation( g_fireAnims1[gEngfuncs.pfnRandomLong( 0, 3 )], 0 );
+	{
+		if( iFireMode == FIRE_WIDE )
+			gEngfuncs.pEventAPI->EV_WeaponAnimation( g_fireAnims2[0], 1 );
+		else
+			gEngfuncs.pEventAPI->EV_WeaponAnimation( g_fireAnims1[gEngfuncs.pfnRandomLong( 0, 3 )], 1 );
+	}
 
 	if( iStartup == 1 && EV_IsLocal( idx ) && !( pBeam || pBeam2 || pFlare ) && cl_lw->value ) //Adrian: Added the cl_lw check for those lital people that hate weapon prediction.
 	{
@@ -1477,7 +1483,7 @@ void EV_EgonFire( event_args_t *args )
 void EV_EgonSwitch( event_args_t *args )
 {
 	if( EV_IsLocal( args->entindex ) )
-		gEngfuncs.pEventAPI->EV_WeaponAnimation( args->iparam1 ? EGON_ALTFIREOFF : EGON_ALTFIREON, 0 );
+		gEngfuncs.pEventAPI->EV_WeaponAnimation( args->iparam1 ? EGON_ALTFIREOFF : EGON_ALTFIREON, 2 );
 }
 
 void EV_EgonStop( event_args_t *args )

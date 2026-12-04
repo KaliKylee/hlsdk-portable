@@ -257,9 +257,6 @@ void CEgon::SecondaryAttack( void )
 		m_fireMode = FIRE_WIDE;
 		m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 1.5f;
 	}
-#if !CLIENT_DLL
-	EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, "weapons/357_cock1.wav", 0.8f, ATTN_NORM );
-#endif
 	PLAYBACK_EVENT_FULL( FEV_NOTHOST, m_pPlayer->edict(), m_usEgonSwitch, 0.0f, g_vecZero, g_vecZero, 0.0f, 0.0f, iWasWide, 0, 0, 0 );
 }
 
