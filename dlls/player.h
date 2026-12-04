@@ -184,6 +184,10 @@ public:
 	CBasePlayerItem *m_pActiveItem;
 	CBasePlayerItem *m_pClientActiveItem;  // client version of the active item
 	CBasePlayerItem *m_pLastItem;
+	// ThrillEX: queued weapon switch (holster the current weapon, then deploy the new one)
+	CBasePlayerItem *m_pQueuedItem;
+	BOOL m_bSwitchPending;
+	float m_flSwitchTime;
 
 	// shared ammo slots
 	int	m_rgAmmo[MAX_AMMO_SLOTS];

@@ -97,6 +97,9 @@ TYPEDESCRIPTION	CBasePlayer::m_playerSaveData[] =
 	DEFINE_ARRAY( CBasePlayer, m_rgpPlayerItems, FIELD_CLASSPTR, MAX_ITEM_TYPES ),
 	DEFINE_FIELD( CBasePlayer, m_pActiveItem, FIELD_CLASSPTR ),
 	DEFINE_FIELD( CBasePlayer, m_pLastItem, FIELD_CLASSPTR ),
+	DEFINE_FIELD( CBasePlayer, m_pQueuedItem, FIELD_CLASSPTR ),
+	DEFINE_FIELD( CBasePlayer, m_bSwitchPending, FIELD_BOOLEAN ),
+	DEFINE_FIELD( CBasePlayer, m_flSwitchTime, FIELD_TIME ),
 
 	DEFINE_ARRAY( CBasePlayer, m_rgAmmo, FIELD_INTEGER, MAX_AMMO_SLOTS ),
 	DEFINE_FIELD( CBasePlayer, m_idrowndmg, FIELD_INTEGER ),
@@ -844,6 +847,8 @@ void CBasePlayer::RemoveAllItems( BOOL removeSuit )
 	}
 
 	m_pLastItem = NULL;
+	m_pQueuedItem = NULL;
+	m_bSwitchPending = FALSE;
 
 	if( m_pTank != 0 )
 		m_pTank->Use( this, this, USE_OFF, 0 );
@@ -3002,6 +3007,8 @@ void CBasePlayer::Spawn( void )
 	m_fNoPlayerSound = FALSE;// normal sound behavior.
 
 	m_pLastItem = NULL;
+	m_pQueuedItem = NULL;
+	m_bSwitchPending = FALSE;
 	m_fInitHUD = TRUE;
 	m_iClientHideHUD = -1;  // force this to be recalculated
 	m_fWeapon = FALSE;
@@ -3239,20 +3246,32 @@ void CBasePlayer::SelectItem( const char *pstr )
 
 	ResetAutoaim();
 
-	// FIX, this needs to queue them up and delay
 	if( m_pActiveItem )
-		m_pActiveItem->Holster();
+	{
+		// ThrillEX: queue the switch - holster the current weapon, deploy the new one after a delay
+		if( !m_bSwitchPending )
+		{
+			if( !m_pActiveItem->CanHolster() )
+				return;
+			m_pActiveItem->Holster();
+		}
+
+		m_pLastItem = m_pActiveItem;
+		m_pQueuedItem = pItem;
+		m_bSwitchPending = TRUE;
+		m_flSwitchTime = gpGlobals->time + 1.0f;
+		m_flNextAttack = UTIL_WeaponTimeBase() + 1.0f;
+		m_pActiveItem->UpdateItemInfo();
+		return;
+	}
 
 	m_pLastItem = m_pActiveItem;
 	m_pActiveItem = pItem;
 
-	if( m_pActiveItem )
-	{
-		m_pActiveItem->pev->oldbuttons = 1;
-		m_pActiveItem->Deploy();
-		m_pActiveItem->pev->oldbuttons = 0;
-		m_pActiveItem->UpdateItemInfo();
-	}
+	m_pActiveItem->pev->oldbuttons = 1;
+	m_pActiveItem->Deploy();
+	m_pActiveItem->pev->oldbuttons = 0;
+	m_pActiveItem->UpdateItemInfo();
 }
 
 void CBasePlayer::SelectLastItem( void )
@@ -3272,9 +3291,20 @@ void CBasePlayer::SelectLastItem( void )
 
 	ResetAutoaim();
 
-	// FIX, this needs to queue them up and delay
-	if( m_pActiveItem )
-		m_pActiveItem->Holster();
+	if( m_pActiveItem && m_pLastItem != m_pActiveItem )
+	{
+		// ThrillEX: queued switch, see SelectItem
+		if( !m_bSwitchPending )
+			m_pActiveItem->Holster();
+
+		CBasePlayerItem *pOld = m_pActiveItem;
+		m_pQueuedItem = m_pLastItem;
+		m_pLastItem = pOld;
+		m_bSwitchPending = TRUE;
+		m_flSwitchTime = gpGlobals->time + 1.0f;
+		m_flNextAttack = UTIL_WeaponTimeBase() + 1.0f;
+		return;
+	}
 
 	CBasePlayerItem *pTemp = m_pActiveItem;
 	m_pActiveItem = m_pLastItem;
@@ -3847,6 +3877,12 @@ int CBasePlayer::RemovePlayerItem( CBasePlayerItem *pItem, bool bCallHolster )
 	if( m_pLastItem == pItem )
 		m_pLastItem = NULL;
 
+	if( m_pQueuedItem == pItem )
+	{
+		m_pQueuedItem = NULL;
+		m_bSwitchPending = FALSE;
+	}
+
 	CBasePlayerItem *pPrev = m_rgpPlayerItems[pItem->iItemSlot()];
 
 	if( pPrev == pItem )
@@ -3962,6 +3998,25 @@ void CBasePlayer::ItemPostFrame()
 	}
 
 	ImpulseCommands();
+
+	// ThrillEX: finish a queued weapon switch once the holster time is over
+	if( m_pQueuedItem || m_bSwitchPending )
+	{
+		if( gpGlobals->time < m_flSwitchTime )
+			return;
+
+		if( m_pQueuedItem )
+		{
+			m_pActiveItem = m_pQueuedItem;
+			m_pActiveItem->pev->oldbuttons = 1;
+			m_pActiveItem->Deploy();
+			m_pActiveItem->pev->oldbuttons = 0;
+			m_pActiveItem->UpdateItemInfo();
+		}
+
+		m_pQueuedItem = NULL;
+		m_bSwitchPending = FALSE;
+	}
 
 	if( !m_pActiveItem )
 		return;
