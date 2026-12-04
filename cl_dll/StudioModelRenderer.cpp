@@ -65,6 +65,17 @@ void CStudioModelRenderer::Init( void )
 	if( !IEngineStudio.GetCvar( "r_shadows" ) )
 		gEngfuncs.pfnRegisterVariable( "r_shadows", "1", FCVAR_ARCHIVE );
 
+	// the engine may already own r_shadows (saved as 0 in the user's config): force 1 once,
+	// then respect whatever the player sets afterwards
+	{
+		cvar_t *pInit = gEngfuncs.pfnRegisterVariable( "thrill_shadows_init", "0", FCVAR_ARCHIVE );
+		if( pInit && pInit->value == 0.0f )
+		{
+			gEngfuncs.Cvar_SetValue( "r_shadows", 1.0f );
+			gEngfuncs.Cvar_SetValue( "thrill_shadows_init", 1.0f );
+		}
+	}
+
 	m_pChromeSprite			= IEngineStudio.GetChromeSprite();
 
 	IEngineStudio.GetModelCounters( &m_pStudioModelCount, &m_pModelsDrawn );

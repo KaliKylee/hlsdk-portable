@@ -257,13 +257,13 @@ void CTripmineGrenade::MakeBeam( void )
 
 	Vector vecTmpEnd = pev->origin + m_vecDir * 2048.0f * m_flBeamLength;
 
-	m_pBeam = CBeam::BeamCreate( g_pModelNameLaser, 10 );
+	m_pBeam = CBeam::BeamCreate( g_pModelNameLaser, 20 );
 #if TRIPMINE_BEAM_DUPLICATION_FIX
 	m_pBeam->pev->spawnflags |= SF_BEAM_TEMPORARY;
 #endif
 	m_pBeam->PointEntInit( vecTmpEnd, entindex() );
-	m_pBeam->SetColor( 0, 214, 198 );
-	m_pBeam->SetScrollRate( 255 );
+	m_pBeam->SetColor( 255, 0, 0 );
+	m_pBeam->SetScrollRate( 192 );
 	m_pBeam->SetBrightness( 64 );
 }
 
