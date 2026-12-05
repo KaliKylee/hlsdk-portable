@@ -59,6 +59,12 @@ const char *CBreakable::pSpawnObjects[] =
 	"weapon_satchel",	// 19
 	"weapon_snark",		// 20
 	"weapon_hornetgun",	// 21
+	"weapon_chub",		// 22
+	"weapon_flare",		// 23
+	"item_adrenaline",	// 24
+	"item_antidote",	// 25
+	"item_radiation",	// 26
+	"ammo_buckshot_small",	// 27
 };
 
 void CBreakable::KeyValue( KeyValueData* pkvd )
