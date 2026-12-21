@@ -4,17 +4,26 @@ import java.time.temporal.ChronoUnit
 
 apply plugin: 'com.android.application'
 
+def abiList = (project.findProperty('abis') ?: 'armeabi-v7a,arm64-v8a')
+        .toString().split(',').collect { it.trim() }.findAll { it }
+
+def hnKeystore = System.getenv('HN_KEYSTORE_FILE')
+
 android {
     ndkVersion '26.1.10909125'
-    namespace 'com.example.hlsdk'
+    namespace 'su.xash.halfnuked'
 
     defaultConfig {
-        applicationId 'com.example.hlsdk'
-        versionName '1.0'
+        applicationId 'su.xash.halfnuked'
+        versionName 'v0.6b'
         versionCode getBuildNum()
-        minSdkVersion 3
+        minSdkVersion 21
         targetSdk 34
         compileSdk 34
+
+        ndk {
+            abiFilters.addAll(abiList)
+        }
 
         externalNativeBuild {
             cmake {
@@ -35,6 +44,17 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
 
+    signingConfigs {
+        release {
+            if (hnKeystore) {
+                storeFile file(hnKeystore)
+                storePassword System.getenv('HN_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('HN_KEY_ALIAS')
+                keyPassword System.getenv('HN_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         debug {
             minifyEnabled false
@@ -46,6 +66,9 @@ android {
             minifyEnabled false
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
+            if (hnKeystore) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

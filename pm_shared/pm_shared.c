@@ -2753,6 +2753,11 @@ void PM_CheckWaterJump( void )
 
 void PM_CheckFalling( void )
 {
+	if( pmove->flFallVelocity > PLAYER_FATAL_FALL_SPEED - 10 && pmove->flFallVelocity < PLAYER_FATAL_FALL_SPEED + 5 )
+	{
+		pmove->PM_PlaySound( CHAN_BODY, "player/duke/DSCREM04.wav", 1, ATTN_NORM, 0, PITCH_NORM );
+	}
+
 	if( pmove->onground != -1 && !pmove->dead && pmove->flFallVelocity >= PLAYER_FALL_PUNCH_THRESHHOLD )
 	{
 		float fvol = 0.5f;
@@ -2770,22 +2775,15 @@ void PM_CheckFalling( void )
 				//pmove->PM_PlaySound( CHAN_VOICE, "player/pl_fallpain2.wav", 1, ATTN_NORM, 0, PITCH_NORM );
 				//break;
 			//case 1:
-				pmove->PM_PlaySound( CHAN_VOICE, "player/pl_fallpain3.wav", 1, ATTN_NORM, 0, PITCH_NORM );
+				pmove->PM_PlaySound( CHAN_VOICE, "player/duke/pain39.wav", 1, ATTN_NORM, 0, PITCH_NORM );
 			//	break;
 			//}
 			fvol = 1.0f;
 		}
 		else if( pmove->flFallVelocity > PLAYER_MAX_SAFE_FALL_SPEED / 2 )
 		{
-			qboolean tfc = false;
-			tfc = atoi( pmove->PM_Info_ValueForKey( pmove->physinfo, "tfc" ) ) == 1 ? true : false;
-
-			if( tfc )
-			{
-				pmove->PM_PlaySound( CHAN_VOICE, "player/pl_fallpain3.wav", 1, ATTN_NORM, 0, PITCH_NORM );
-			}
-
-			fvol = 0.85;
+			pmove->PM_PlaySound( CHAN_STATIC, "player/duke/LAND.wav", 1, ATTN_NORM, 0, PITCH_NORM );
+			fvol = 1.0;	//0.85
 		}
 		else if( pmove->flFallVelocity < PLAYER_MIN_BOUNCE_SPEED )
 		{

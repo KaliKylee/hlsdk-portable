@@ -35,7 +35,7 @@ enum handgrenade_e
 	HANDGRENADE_DRAW
 };
 
-LINK_ENTITY_TO_CLASS( weapon_handgrenade, CHandGrenade )
+//LINK_ENTITY_TO_CLASS( weapon_handgrenade, CHandGrenade ) // Half-Nuked: weapon_handgrenade is the pipe bomb (CSatchel, satchel.cpp)
 
 void CHandGrenade::Spawn()
 {

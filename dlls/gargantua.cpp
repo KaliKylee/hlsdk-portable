@@ -223,7 +223,7 @@ public:
 	void PrescheduleThink( void );
 
 	void Killed( entvars_t *pevAttacker, int iGib );
-	void DeathEffect( void );
+	void DeathEffect(void);
 
 	void EyeOff( void );
 	void EyeOn( int level );
@@ -235,6 +235,8 @@ public:
 	void FlameControls( float angleX, float angleY );
 	void FlameDestroy( void );
 	inline BOOL FlameIsOn( void ) { return m_pFlame[0] != NULL; }
+
+	int IRelationship(CBaseEntity *pTarget);
 
 	void FlameDamage( Vector vecStart, Vector vecEnd, entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int iClassIgnore, int bitsDamageType );
 
@@ -256,6 +258,8 @@ private:
 	static const char *pAttackSounds[];
 	static const char *pStompSounds[];
 	static const char *pBreatheSounds[];
+
+	BOOL m_bHasSeenThePlayer;
 
 	CBaseEntity* GargantuaCheckTraceHullAttack(float flDist, int iDamage, int iDmgType);
 
@@ -284,6 +288,7 @@ TYPEDESCRIPTION	CGargantua::m_SaveData[] =
 	DEFINE_ARRAY( CGargantua, m_pFlame, FIELD_CLASSPTR, 4 ),
 	DEFINE_FIELD( CGargantua, m_flameX, FIELD_FLOAT ),
 	DEFINE_FIELD( CGargantua, m_flameY, FIELD_FLOAT ),
+	DEFINE_FIELD(CGargantua,  m_bHasSeenThePlayer, FIELD_INTEGER),
 };
 
 IMPLEMENT_SAVERESTORE( CGargantua, CBaseMonster )
@@ -744,6 +749,8 @@ void CGargantua::Spawn()
 	m_flFieldOfView		= -0.2;// width of forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
 
+	pev->iuser3			= T_ISBIG;
+
 	MonsterInit();
 
 	m_pEyeGlow = CSprite::SpriteCreate( GARG_EYE_SPRITE_NAME, pev->origin, FALSE );
@@ -752,6 +759,8 @@ void CGargantua::Spawn()
 	EyeOff();
 	m_seeTime = gpGlobals->time + 5;
 	m_flameTime = gpGlobals->time + 2;
+
+	m_bHasSeenThePlayer = FALSE;
 }
 
 //=========================================================
@@ -908,6 +917,26 @@ BOOL CGargantua::CheckMeleeAttack2( float flDot, float flDist )
 		}
 	}
 	return FALSE;
+}
+
+int CGargantua::IRelationship(CBaseEntity *pTarget)
+{
+	
+	if ((pTarget->IsPlayer()) && (m_bHasSeenThePlayer == FALSE))
+	{
+
+		CBaseEntity *pPlayer = NULL;
+		if ((pPlayer = UTIL_FindEntityInSphere(pPlayer, pev->origin, 700)) != NULL)
+		{
+			if (FClassnameIs(pPlayer->pev, "player"))
+			{
+				pTarget->pev->iuser4 = T_ISBIG;
+				m_bHasSeenThePlayer = TRUE;
+			}
+		}
+	}
+
+	return CBaseMonster::IRelationship(pTarget);
 }
 
 //=========================================================
@@ -1306,4 +1335,479 @@ void SpawnExplosion( Vector center, float randomRange, float time, int magnitude
 	pExplosion->SetThink( &CBaseEntity::SUB_CallUseToggle );
 	pExplosion->pev->nextthink = gpGlobals->time + time;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//garg_emperor.mdl
+
+class CGargantuaDuke : public CGargantua
+{
+	public:
+		void Spawn();
+		void Precache();
+		void RunTask(Task_t *pTask);
+		void StartTask(Task_t *pTask);
+		void FireRocket();
+		BOOL CheckMeleeAttack2(float flDot, float flDist);
+		int IRelationship(CBaseEntity *pTarget);
+		int TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType);
+
+	private:
+		BOOL CheckRangeAttack1(float flDot, float flDist) { return FALSE; };
+		static const char *pAttackHitSounds[];
+		static const char *pBeamAttackSounds[];
+		static const char *pAttackMissSounds[];
+		static const char *pRicSounds[];
+		static const char *pFootSounds[];
+		static const char *pIdleSounds[];
+		static const char *pAlertSounds[];
+		static const char *pPainSounds[];
+		static const char *pAttackSounds[];
+		static const char *pStompSounds[];
+		static const char *pBreatheSounds[];
+
+		int iAgruntMuzzleFlash;
+		int m_iRockets;
+
+		BOOL m_bHasSeenThePlayer;
+
+		CBaseEntity* GargantuaCheckTraceHullAttack(float flDist, int iDamage, int iDmgType);
+
+		CSprite		*m_pEyeGlow;		// Glow around the eyes
+		CBeam		*m_pFlame[4];		// Flame beams
+
+		int			m_eyeBrightness;	// Brightness target
+		float		m_seeTime;			// Time to attack (when I see the enemy, I set this)
+		float		m_flameTime;		// Time of next flame attack
+		float		m_painSoundTime;	// Time of next pain sound
+		float		m_streakTime;		// streak timer (don't send too many)
+		float		m_flameX;			// Flame thrower aim
+		float		m_flameY;
+};
+
+BOOL CGargantuaDuke::CheckMeleeAttack2(float flDot, float flDist)
+{
+	//	ALERT(at_aiconsole, "CheckMelee(%f, %f)\n", flDot, flDist);
+
+	if (gpGlobals->time > m_flameTime)
+	{
+		if (flDot >= 0.8 && flDist > 360.0)
+		{
+			if (flDist <= GARG_FLAME_LENGTH*4)
+				return TRUE;
+		}
+	}
+	return FALSE;
+}
+
+void CGargantuaDuke::FireRocket(void)
+{
+	Vector vecShootOrigin = pev->origin + Vector(0, 0, 115) + gpGlobals->v_forward * 20 + gpGlobals->v_right * 110;
+
+
+	if (m_iRockets)
+		vecShootOrigin = pev->origin + Vector(0, 0, 115) + gpGlobals->v_right * 110;
+	else
+		vecShootOrigin = pev->origin + Vector(0, 0, 115) + gpGlobals->v_right * -110;
+
+	if (m_iRockets == 0)
+		m_iRockets = 1;
+	else
+		m_iRockets--;
+
+	Vector vecShootDir = ShootAtEnemy(vecShootOrigin);
+
+	EMIT_SOUND(ENT(pev), CHAN_WEAPON, "weapons/rpg_fire.wav", 1.0, 0.5);
+
+	CBaseEntity *pRocket = CBaseEntity::Create("garg_rocket", vecShootOrigin, UTIL_VecToAngles(vecShootDir), edict());
+}
+
+
+int CGargantuaDuke::IRelationship(CBaseEntity *pTarget)
+{
+
+	if ((pTarget->IsPlayer()) && (m_bHasSeenThePlayer == FALSE))
+	{
+
+		CBaseEntity *pPlayer = NULL;
+		if ((pPlayer = UTIL_FindEntityInSphere(pPlayer, pev->origin, 1500)) != NULL)
+		{
+			if (FClassnameIs(pPlayer->pev, "player"))
+			{
+				pTarget->pev->iuser4 = T_ISBIG;
+				m_bHasSeenThePlayer = TRUE;
+			}
+		}
+	}
+
+	return CBaseMonster::IRelationship(pTarget);
+}
+
+
+const char *CGargantuaDuke::pAttackHitSounds[] =
+{
+	"zombie/claw_strike1.wav",
+	"zombie/claw_strike2.wav",
+	"zombie/claw_strike3.wav",
+};
+
+const char *CGargantuaDuke::pBeamAttackSounds[] =
+{
+	"garg/gar_flameoff1.wav",
+	"garg/gar_flameon1.wav",
+	"garg/gar_flamerun1.wav",
+};
+
+
+const char *CGargantuaDuke::pAttackMissSounds[] =
+{
+	"zombie/claw_miss1.wav",
+	"zombie/claw_miss2.wav",
+};
+
+const char *CGargantuaDuke::pRicSounds[] =
+{
+	"debris/metal4.wav",
+	"debris/metal6.wav",
+	"weapons/ric4.wav",
+	"weapons/ric5.wav",
+};
+
+const char *CGargantuaDuke::pFootSounds[] =
+{
+	"garg/gar_step1.wav",
+	"garg/gar_step2.wav",
+};
+
+
+const char *CGargantuaDuke::pIdleSounds[] =
+{
+	"garg/gar_idle1.wav",
+	"garg/gar_idle2.wav",
+	"garg/gar_idle3.wav",
+	"garg/gar_idle4.wav",
+	"garg/gar_idle5.wav",
+};
+
+
+const char *CGargantuaDuke::pAttackSounds[] =
+{
+	"garg/gar_attack1.wav",
+	"garg/gar_attack2.wav",
+	"garg/gar_attack3.wav",
+};
+
+const char *CGargantuaDuke::pAlertSounds[] =
+{
+	"garg/gar_alert1.wav",
+	"garg/gar_alert2.wav",
+	"garg/gar_alert3.wav",
+};
+
+const char *CGargantuaDuke::pPainSounds[] =
+{
+	"garg/gar_pain1.wav",
+	"garg/gar_pain2.wav",
+	"garg/gar_pain3.wav",
+};
+
+const char *CGargantuaDuke::pStompSounds[] =
+{
+	"garg/gar_stomp1.wav",
+};
+
+const char *CGargantuaDuke::pBreatheSounds[] =
+{
+	"garg/gar_breathe1.wav",
+	"garg/gar_breathe2.wav",
+	"garg/gar_breathe3.wav",
+};
+
+
+void CGargantuaDuke::Precache()
+{
+
+	int i;
+
+	iAgruntMuzzleFlash = PRECACHE_MODEL("sprites/muz4.spr");
+	UTIL_PrecacheOther("garg_rocket");
+
+	PRECACHE_MODEL("models/garg_emperor.mdl");
+	PRECACHE_MODEL(GARG_EYE_SPRITE_NAME);
+	PRECACHE_MODEL(GARG_BEAM_SPRITE_NAME);
+	PRECACHE_MODEL(GARG_BEAM_SPRITE2);
+	gStompSprite = PRECACHE_MODEL(GARG_STOMP_SPRITE_NAME);
+	gGargGibModel = PRECACHE_MODEL(GARG_GIB_MODEL);
+	PRECACHE_SOUND(GARG_STOMP_BUZZ_SOUND);
+	PRECACHE_SOUND("weapons/rpg_fire.wav");
+
+	for (i = 0; i < ARRAYSIZE(pAttackHitSounds); i++)
+		PRECACHE_SOUND((char *)pAttackHitSounds[i]);
+
+	for (i = 0; i < ARRAYSIZE(pBeamAttackSounds); i++)
+		PRECACHE_SOUND((char *)pBeamAttackSounds[i]);
+
+	for (i = 0; i < ARRAYSIZE(pAttackMissSounds); i++)
+		PRECACHE_SOUND((char *)pAttackMissSounds[i]);
+
+	for (i = 0; i < ARRAYSIZE(pRicSounds); i++)
+		PRECACHE_SOUND((char *)pRicSounds[i]);
+
+	for (i = 0; i < ARRAYSIZE(pFootSounds); i++)
+		PRECACHE_SOUND((char *)pFootSounds[i]);
+
+	for (i = 0; i < ARRAYSIZE(pIdleSounds); i++)
+		PRECACHE_SOUND((char *)pIdleSounds[i]);
+
+	for (i = 0; i < ARRAYSIZE(pAlertSounds); i++)
+		PRECACHE_SOUND((char *)pAlertSounds[i]);
+
+	for (i = 0; i < ARRAYSIZE(pPainSounds); i++)
+		PRECACHE_SOUND((char *)pPainSounds[i]);
+
+	for (i = 0; i < ARRAYSIZE(pAttackSounds); i++)
+		PRECACHE_SOUND((char *)pAttackSounds[i]);
+
+	for (i = 0; i < ARRAYSIZE(pStompSounds); i++)
+		PRECACHE_SOUND((char *)pStompSounds[i]);
+
+	for (i = 0; i < ARRAYSIZE(pBreatheSounds); i++)
+		PRECACHE_SOUND((char *)pBreatheSounds[i]);
+}
+
+void CGargantuaDuke::Spawn()
+{
+	Precache();
+
+	SET_MODEL(ENT(pev), "models/garg_emperor.mdl");
+	UTIL_SetSize(pev, Vector(-64, -64, 0), Vector(64, 64, 128));
+
+	pev->solid = SOLID_SLIDEBOX;
+	pev->movetype = MOVETYPE_STEP;
+	m_bloodColor = BLOOD_COLOR_YELLOW;
+	pev->health = gSkillData.gargantuaHealth*3;
+	//pev->view_ofs		= Vector ( 0, 0, 96 );// taken from mdl file
+	m_flFieldOfView = 0.5;// width of forward view cone ( as a dotproduct result )
+	m_MonsterState = MONSTERSTATE_ALERT;
+
+	m_iRockets = 1;
+
+	pev->iuser3 = T_ISBIG;
+
+	MonsterInit();
+
+	m_pEyeGlow = CSprite::SpriteCreate(GARG_EYE_SPRITE_NAME, pev->origin, FALSE);
+	m_pEyeGlow->SetTransparency(kRenderGlow, 255, 255, 255, 0, kRenderFxNoDissipation);
+	m_pEyeGlow->SetAttachment(edict(), 1);
+	EyeOn(200);
+	m_seeTime = gpGlobals->time + 2;
+	m_flameTime = gpGlobals->time + 0.5;
+
+	m_bHasSeenThePlayer = FALSE;
+}
+
+
+void CGargantuaDuke::StartTask(Task_t *pTask)
+{
+	switch (pTask->iTask)
+	{
+	case TASK_FLAME_SWEEP:
+		FireRocket();
+		m_flWaitFinished = gpGlobals->time + 0.01;
+		break;
+
+	case TASK_SOUND_ATTACK:
+		TaskComplete();
+		break;
+
+	case TASK_DIE:
+		m_flWaitFinished = gpGlobals->time + 1.6;
+		DeathEffect();
+		// FALL THROUGH
+	default:
+		CBaseMonster::StartTask(pTask);
+		break;
+	}
+}
+
+int CGargantuaDuke::TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType)
+{
+	ALERT(at_aiconsole, "CGargantua::TakeDamage\n");
+
+	return CBaseMonster::TakeDamage(pevInflictor, pevAttacker, flDamage, bitsDamageType);
+}
+
+void CGargantuaDuke::RunTask(Task_t *pTask)
+{
+	switch (pTask->iTask)
+	{
+	case TASK_DIE:
+		if (m_fSequenceFinished)
+		{
+			if (gpGlobals->time > m_flWaitFinished)
+				CBaseMonster::RunTask(pTask);
+
+			pev->deadflag = DEAD_DEAD;
+		}
+		break;
+
+	case TASK_FLAME_SWEEP:
+		if (gpGlobals->time > m_flWaitFinished)
+			TaskComplete();
+		break;
+
+	default:
+		CBaseMonster::RunTask(pTask);
+		break;
+	}
+}
+
+LINK_ENTITY_TO_CLASS(monster_gargantua_emperor, CGargantuaDuke);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+class CGargantuaRocket : public CGrenade
+{
+	void Spawn(void);
+	void Precache(void);
+	void EXPORT IgniteThink(void);
+	void EXPORT AccelerateThink(void);
+
+	int m_iTrail;
+	Vector m_vecForward;
+};
+LINK_ENTITY_TO_CLASS(garg_rocket, CGargantuaRocket);
+
+void CGargantuaRocket::Spawn(void)
+{
+	Precache();
+	// motor
+	pev->movetype = MOVETYPE_FLY;
+	pev->solid = SOLID_BBOX;
+
+	SET_MODEL(ENT(pev), "models/HVR.mdl");
+	UTIL_SetSize(pev, Vector(0, 0, 0), Vector(0, 0, 0));
+	UTIL_SetOrigin(pev, pev->origin);
+
+	SetThink(&CGargantuaRocket::IgniteThink);
+	SetTouch(&CGargantuaRocket::ExplodeTouch);
+
+	UTIL_MakeAimVectors(pev->angles);
+	m_vecForward = gpGlobals->v_forward;
+	pev->gravity = 0.5;
+
+	pev->nextthink = gpGlobals->time + 0.1;
+
+	pev->dmg = 150;
+}
+
+
+void CGargantuaRocket::Precache(void)
+{
+	PRECACHE_MODEL("models/HVR.mdl");
+	m_iTrail = PRECACHE_MODEL("sprites/smoke.spr");
+}
+
+
+void CGargantuaRocket::IgniteThink(void)
+{
+	// pev->movetype = MOVETYPE_TOSS;
+
+	// pev->movetype = MOVETYPE_FLY;
+	//pev->effects |= EF_LIGHT;
+
+	// rocket trail
+	MESSAGE_BEGIN(MSG_BROADCAST, SVC_TEMPENTITY);
+
+	WRITE_BYTE(TE_BEAMFOLLOW);
+	WRITE_SHORT(entindex());	// entity
+	WRITE_SHORT(m_iTrail);	// model
+	WRITE_BYTE(6); // life
+	WRITE_BYTE(7);  // width
+	WRITE_BYTE(224);   // r, g, b
+	WRITE_BYTE(224);   // r, g, b
+	WRITE_BYTE(255);   // r, g, b
+	WRITE_BYTE(230);	// brightness
+
+	MESSAGE_END();  // move PHS/PVS data sending into here (SEND_ALL, SEND_PVS, SEND_PHS)
+
+	// set to accelerate
+	SetThink(&CGargantuaRocket::AccelerateThink);
+	pev->nextthink = gpGlobals->time + 0.1;
+}
+
+
+void CGargantuaRocket::AccelerateThink(void)
+{
+	// check world boundaries
+	if (pev->origin.x < -4096 || pev->origin.x > 4096 || pev->origin.y < -4096 || pev->origin.y > 4096 || pev->origin.z < -4096 || pev->origin.z > 4096)
+	{
+		UTIL_Remove(this);
+		return;
+	}
+
+	// accelerate
+	float flSpeed = pev->velocity.Length();
+	if (flSpeed < 1800)
+	{
+		pev->velocity = pev->velocity + m_vecForward * 200;
+	}
+
+	// re-aim
+	pev->angles = UTIL_VecToAngles(pev->velocity);
+
+	pev->nextthink = gpGlobals->time + 0.1;
+}
+
+
+
+
+
+
+
 #endif

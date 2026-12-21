@@ -21,6 +21,7 @@
 */
 
 #include "extdll.h"
+#include "hnuked_log.h"
 #include "util.h"
 #include "cbase.h"
 #include "player.h"
@@ -252,6 +253,8 @@ void UTIL_PrecacheOtherWeapon( const char *szClassname )
 {
 	edict_t	*pent;
 
+	HNuked_Breadcrumb( "precache weapon %s", szClassname );
+
 	pent = CREATE_NAMED_ENTITY( MAKE_STRING( szClassname ) );
 	if( FNullEnt( pent ) )
 	{
@@ -300,13 +303,15 @@ void W_Precache( void )
 	UTIL_PrecacheOther( "item_antidote" );
 	UTIL_PrecacheOther( "item_security" );
 	UTIL_PrecacheOther( "item_longjump" );
+	UTIL_PrecacheOther( "item_usedkevlar" );
+	UTIL_PrecacheOther( "item_kevlar" );
 
 	// shotgun
 	UTIL_PrecacheOtherWeapon( "weapon_shotgun" );
 	UTIL_PrecacheOther( "ammo_buckshot" );
 
 	// crowbar
-	UTIL_PrecacheOtherWeapon( "weapon_crowbar" );
+	UTIL_PrecacheOtherWeapon( "weapon_crowbar_hl" );
 
 	// glock
 	UTIL_PrecacheOtherWeapon( "weapon_9mmhandgun" );
@@ -317,13 +322,15 @@ void W_Precache( void )
 	UTIL_PrecacheOther( "ammo_9mmAR" );
 	UTIL_PrecacheOther( "ammo_ARgrenades" );
 
+	UTIL_PrecacheOther( "weaponbox" );
+
 	// 9mm ammo box
 	UTIL_PrecacheOther( "ammo_9mmbox" );
 
 #if !OEM_BUILD && !HLDEMO_BUILD
 	// python
-	UTIL_PrecacheOtherWeapon( "weapon_357" );
-	UTIL_PrecacheOther( "ammo_357" );
+//	UTIL_PrecacheOtherWeapon( "weapon_357" );
+//	UTIL_PrecacheOther( "ammo_357" );
 
 	// gauss
 	UTIL_PrecacheOtherWeapon( "weapon_gauss" );
@@ -340,17 +347,23 @@ void W_Precache( void )
 	// egon
 	UTIL_PrecacheOtherWeapon( "weapon_egon" );
 #endif
+
+#if !defined( OEM_BUILD ) && !defined( HLDEMO_BUILD )
+	// devastator
+//	UTIL_PrecacheOtherWeapon("weapon_devastator");
+#endif
+
 	// tripmine
 	UTIL_PrecacheOtherWeapon( "weapon_tripmine" );
 #if !OEM_BUILD && !HLDEMO_BUILD
 	// satchel charge
-	UTIL_PrecacheOtherWeapon( "weapon_satchel" );
+//	UTIL_PrecacheOtherWeapon( "weapon_satchel" );
 #endif
 	// hand grenade
 	UTIL_PrecacheOtherWeapon("weapon_handgrenade");
 #if !OEM_BUILD && !HLDEMO_BUILD
 	// squeak grenade
-	UTIL_PrecacheOtherWeapon( "weapon_snark" );
+//	UTIL_PrecacheOtherWeapon( "weapon_snark" );
 
 	// hornetgun
 	UTIL_PrecacheOtherWeapon( "weapon_hornetgun" );
@@ -591,7 +604,9 @@ void CBasePlayerItem::DefaultTouch( CBaseEntity *pOther )
 	if( pOther->AddPlayerItem( this ) )
 	{
 		AttachToPlayer( pPlayer );
-		EMIT_SOUND( ENT( pPlayer->pev ), CHAN_ITEM, "items/gunpickup2.wav", 1, ATTN_NORM );
+		
+		if (!FClassnameIs(pev, "weapon_intro") && !FClassnameIs(pev, "weapon_kick"))
+			EMIT_SOUND(ENT(pPlayer->pev), CHAN_ITEM, "items/gunpickup2.wav", 1, ATTN_NORM);
 	}
 
 	SUB_UseTargets( pOther, USE_TOGGLE, 0 ); // UNDONE: when should this happen?
@@ -828,6 +843,21 @@ int CBasePlayerWeapon::UpdateClientData( CBasePlayer *pPlayer )
 		m_pNext->UpdateClientData( pPlayer );
 
 	return 1;
+}
+
+void CBasePlayerWeapon::Kick()
+{
+#ifdef CLIENT_DLL
+	if (!bIsMultiplayer())
+#else
+	if (!g_pGameRules->IsMultiplayer())
+#endif
+	{
+		m_pPlayer->m_pBeforeAction = m_pPlayer->m_pActiveItem;
+
+		if (m_pPlayer->pev->weapons & (1 << WEAPON_KICK))
+			m_pPlayer->SwitchWeapon(m_pPlayer->m_rgpPlayerItems[16]);
+	}
 }
 
 void CBasePlayerWeapon::SendWeaponAnim( int iAnim, int skiplocal, int body )
@@ -1333,6 +1363,29 @@ void CWeaponBox::Touch( CBaseEntity *pOther )
 		return;
 	}
 
+						//DUKE FIX AMMO
+#ifdef CLIENT_DLL
+	if (!bIsMultiplayer())
+#else
+	if (!g_pGameRules->IsMultiplayer())
+#endif
+	{
+		if (pOther->GiveAmmo(AMMO_GLOCKCLIP_GIVE * 4, "9mm", _9MM_MAX_CARRY) != -1 ||
+			pOther->GiveAmmo(AMMO_DEVASTATORCLIP_GIVE * 2, "devastator_rockets", DEVASTATOR_MAX_CARRY) != -1 ||
+			pOther->GiveAmmo(AMMO_RPGCLIP_GIVE * 2, "rockets", ROCKET_MAX_CARRY) != -1 ||
+			pOther->GiveAmmo(AMMO_BUCKSHOTBOX_GIVE, "buckshot", BUCKSHOT_MAX_CARRY) != -1 ||
+			pOther->GiveAmmo(MP5_MAX_CLIP * 2, "chaingun", _CHAINGUN_MAX_CARRY) != -1 ||
+			pOther->GiveAmmo(5, "Satchel Charge", SATCHEL_MAX_CARRY) != -1 ||
+			pOther->GiveAmmo(5, "Trip Mine", TRIPMINE_MAX_CARRY) != -1)
+		{
+			EMIT_SOUND(ENT(pev), CHAN_ITEM, "items/gunpickup4.wav", 1, ATTN_NORM);
+			pOther->pev->iuser4 = T_PICKEDUPAMMO;
+			UTIL_Remove(this);
+		}
+		return;
+	}
+						// END OF IT
+
 	CBasePlayer *pPlayer = (CBasePlayer *)pOther;
 	int i;
 
@@ -1406,8 +1459,8 @@ void CWeaponBox::Touch( CBaseEntity *pOther )
 		}
 	}
 
-	EMIT_SOUND( pOther->edict(), CHAN_ITEM, "items/gunpickup2.wav", 1, ATTN_NORM );
-	SetTouch( NULL );
+	EMIT_SOUND(pOther->edict(), CHAN_ITEM, "items/gunpickup2.wav", 1, ATTN_NORM);
+	SetTouch(NULL);
 	UTIL_Remove(this);
 }
 

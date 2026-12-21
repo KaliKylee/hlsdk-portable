@@ -72,6 +72,7 @@ BOOL CHealthKit::MyTouch( CBasePlayer *pPlayer )
 
 	if( pPlayer->TakeHealth( gSkillData.healthkitCapacity, DMG_GENERIC ) )
 	{
+		pPlayer->pev->iuser4 = T_PICKEDUPHEALTH;
 		MESSAGE_BEGIN( MSG_ONE, gmsgItemPickup, NULL, pPlayer->pev );
 			WRITE_STRING( STRING( pev->classname ) );
 		MESSAGE_END();
@@ -225,7 +226,7 @@ void CWallHealth::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 	}
 
 	// govern the rate of charge
-	m_flNextCharge = gpGlobals->time + 0.1f;
+	m_flNextCharge = gpGlobals->time + CHARGER_SPEED;
 }
 
 void CWallHealth::Recharge( void )

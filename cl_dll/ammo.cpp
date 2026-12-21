@@ -155,8 +155,8 @@ void WeaponsResource::LoadWeaponSprites( WEAPON *pWeapon )
 	else
 		pWeapon->hInactive = 0;
 
-	p = GetSpriteList( pList, "weapon_s", iRes, i );
-	if( p )
+	p = GetSpriteList(pList, "weapon", iRes, i); //weapon_s
+	if (p)
 	{
 		sprintf( sz, "sprites/%s.spr", p->szSprite );
 		pWeapon->hActive = SPR_Load( sz );
@@ -383,7 +383,7 @@ void CHudAmmo::Think( void )
 		gpActiveSel = NULL;
 		gHUD.m_iKeyBits &= ~IN_ATTACK;
 
-		PlaySound( "common/wpn_select.wav", 1 );
+	//	PlaySound("common/wpn_select.wav", 1);
 	}
 
 }
@@ -437,7 +437,7 @@ void WeaponsResource::SelectSlot( int iSlot, int fAdvance, int iDirection )
 
 	if ( ( gpActiveSel == NULL ) || ( gpActiveSel == (WEAPON *) 1 ) || ( iSlot != gpActiveSel->iSlot ) )
 	{
-		PlaySound( "common/wpn_hudon.wav", 1 );
+	//	PlaySound( "common/wpn_hudon.wav", 1 );
 		p = GetFirstPos( iSlot );
 
 		if ( p && fastSwitch ) // check for fast weapon switch mode
@@ -752,7 +752,7 @@ void CHudAmmo::UserCmd_Close( void )
 	{
 		gpLastSel = gpActiveSel;
 		gpActiveSel = NULL;
-		PlaySound( "common/wpn_hudoff.wav", 1 );
+	//	PlaySound("common/wpn_hudoff.wav", 1);
 	}
 	else
 		ClientCmd( "escape" );

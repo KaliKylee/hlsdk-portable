@@ -254,7 +254,7 @@ int CBarney::ISoundMask( void)
 //=========================================================
 int CBarney::Classify( void )
 {
-	return CLASS_PLAYER_ALLY;
+	return	CLASS_PLAYER_ALLY; 
 }
 
 //=========================================================
@@ -510,8 +510,8 @@ int CBarney::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float 
 			if( ( m_afMemory & bits_MEMORY_SUSPICIOUS ) || IsFacing( pevAttacker, pev->origin ) )
 			{
 				// Alright, now I'm pissed!
+				pev->iuser3 = 0;
 				PlaySentence( "BA_MAD", 4, VOL_NORM, ATTN_NORM );
-
 				Remember( bits_MEMORY_PROVOKED );
 				StopFollowing( TRUE );
 			}
@@ -617,6 +617,7 @@ void CBarney::Killed( entvars_t *pevAttacker, int iGib )
 		GetAttachment( 0, vecGunPos, vecGunAngles );
 
 		DropItem( "weapon_9mmhandgun", vecGunPos, vecGunAngles );
+		DropItem( "item_usedkevlar", vecGunPos, Vector( 0, 0, 0 ) );
 	}
 
 	SetUse( NULL );	
@@ -821,6 +822,10 @@ void CDeadBarney::Spawn()
 	}
 	// Corpses have less health
 	pev->health = 8;//gSkillData.barneyHealth;
+
+	DropItem("item_usedkevlar", pev->origin + Vector(0, 0, 20) , Vector(0, 0, 0));
+
+	m_IdealMonsterState = MONSTERSTATE_DEAD;
 
 	MonsterInitDead();
 }

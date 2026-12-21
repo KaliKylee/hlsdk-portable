@@ -12,6 +12,20 @@
 *   without written permission from Valve LLC.
 *
 ****/
+
+/*
+1 KICK
+2 PISTOL
+3 SHOTGUN
+4 CHAINGUN
+5 RPG
+6 PIPEBOMB
+7 SHRINKER
+8 DEVASTATOR
+9 TRIPMINE
+0 FREEZETHROWER
+*/
+
 #pragma once
 #if !defined(WEAPONS_H)
 #define WEAPONS_H
@@ -78,8 +92,13 @@ public:
 #define WEAPON_TRIPMINE			13
 #define	WEAPON_SATCHEL			14
 #define	WEAPON_SNARK			15
+#define WEAPON_DEVASTATOR		16
+
+#define WEAPON_KICK				29
+#define WEAPON_INTRO			30
 
 #define WEAPON_ALLWEAPONS		(~(1<<WEAPON_SUIT))
+#define WEAPON_ALLWEAPONSANDKICK		(~((1<<WEAPON_SUIT)+(1<<WEAPON_KICK)))
 
 #define WEAPON_SUIT				31	// ?????
 
@@ -93,6 +112,7 @@ public:
 #define SHOTGUN_WEIGHT		15
 #define CROSSBOW_WEIGHT		10
 #define RPG_WEIGHT			20
+#define DEVASTATOR_WEIGHT	20
 #define GAUSS_WEIGHT		20
 #define EGON_WEIGHT			20
 #define HORNETGUN_WEIGHT	15
@@ -103,28 +123,30 @@ public:
 
 // weapon clip/carry ammo capacities
 #define URANIUM_MAX_CARRY		100
-#define	_9MM_MAX_CARRY			250
+#define	_9MM_MAX_CARRY			200
+#define	_CHAINGUN_MAX_CARRY		200
 #define _357_MAX_CARRY			36
-#define BUCKSHOT_MAX_CARRY		125
+#define BUCKSHOT_MAX_CARRY		50
 #define BOLT_MAX_CARRY			50
-#define ROCKET_MAX_CARRY		5
+#define ROCKET_MAX_CARRY		50
+#define DEVASTATOR_MAX_CARRY	99
 #define HANDGRENADE_MAX_CARRY	10
-#define SATCHEL_MAX_CARRY		5
-#define TRIPMINE_MAX_CARRY		5
+#define SATCHEL_MAX_CARRY		30
+#define TRIPMINE_MAX_CARRY		10
 #define SNARK_MAX_CARRY			15
-#define HORNET_MAX_CARRY		8
+#define HORNET_MAX_CARRY		4
 #define M203_GRENADE_MAX_CARRY	10
 
 // the maximum amount of ammo each weapon's clip can hold
 #define WEAPON_NOCLIP			-1
 
 //#define CROWBAR_MAX_CLIP		WEAPON_NOCLIP
-#define GLOCK_MAX_CLIP			17
+#define GLOCK_MAX_CLIP			12
 #define PYTHON_MAX_CLIP			6
 #define MP5_MAX_CLIP			50
 #define SHOTGUN_MAX_CLIP		8
 #define CROSSBOW_MAX_CLIP		5
-#define RPG_MAX_CLIP			1
+#define RPG_MAX_CLIP			5
 #define GAUSS_MAX_CLIP			WEAPON_NOCLIP
 #define EGON_MAX_CLIP			WEAPON_NOCLIP
 #define HORNETGUN_MAX_CLIP		WEAPON_NOCLIP
@@ -134,14 +156,15 @@ public:
 #define SNARK_MAX_CLIP			WEAPON_NOCLIP
 
 // the default amount of ammo that comes with each gun when it spawns
-#define GLOCK_DEFAULT_GIVE			17
+#define GLOCK_DEFAULT_GIVE			48
 #define PYTHON_DEFAULT_GIVE			6
 #define MP5_DEFAULT_GIVE			25
 #define MP5_DEFAULT_GIVE_MP			MP5_MAX_CLIP
 #define MP5_M203_DEFAULT_GIVE		0
-#define SHOTGUN_DEFAULT_GIVE		12
+#define SHOTGUN_DEFAULT_GIVE		10
 #define CROSSBOW_DEFAULT_GIVE		5
-#define RPG_DEFAULT_GIVE			1
+#define RPG_DEFAULT_GIVE			5
+#define DEVASTATOR_DEFAULT_GIVE		15
 #define GAUSS_DEFAULT_GIVE			20
 #define EGON_DEFAULT_GIVE			20
 #define HANDGRENADE_DEFAULT_GIVE	5
@@ -157,9 +180,10 @@ public:
 #define AMMO_MP5CLIP_GIVE		MP5_MAX_CLIP
 #define AMMO_CHAINBOX_GIVE		200
 #define AMMO_M203BOX_GIVE		2
-#define AMMO_BUCKSHOTBOX_GIVE	12
+#define AMMO_BUCKSHOTBOX_GIVE	5
 #define AMMO_CROSSBOWCLIP_GIVE	CROSSBOW_MAX_CLIP
 #define AMMO_RPGCLIP_GIVE		RPG_MAX_CLIP
+#define AMMO_DEVASTATORCLIP_GIVE DEVASTATOR_DEFAULT_GIVE
 #define AMMO_URANIUMBOX_GIVE	20
 #define AMMO_SNARKBOX_GIVE		5
 
@@ -315,7 +339,7 @@ public:
 	virtual void ItemPostFrame( void );	// called each frame by the player PostThink
 	// called by CBasePlayerWeapons ItemPostFrame()
 	virtual void PrimaryAttack( void ) { return; }				// do "+ATTACK"
-	virtual void SecondaryAttack( void ) { return; }			// do "+ATTACK2"
+	virtual void SecondaryAttack(void) { return; }			// do "+ATTACK2"
 	virtual void Reload( void ) { return; }						// do "+RELOAD"
 	virtual void WeaponIdle( void ) { return; }					// called when no buttons pressed
 	virtual int UpdateClientData( CBasePlayer *pPlayer );		// sends hud info to client dll, if things have changed
@@ -326,6 +350,8 @@ public:
 
 	int	PrimaryAmmoIndex(); 
 	int	SecondaryAmmoIndex(); 
+
+	void Kick( void );
 
 	void PrintState( void );
 
@@ -348,7 +374,8 @@ public:
 
 	// hle time creep vars
 	float	m_flPrevPrimaryAttack;
-	float	m_flLastFireTime;
+	float	m_flLastFireTime;	
+
 };
 
 class CBasePlayerAmmo : public CBaseEntity
@@ -468,7 +495,8 @@ public:
 	void SecondaryAttack( void );
 	void GlockFire( float flSpread, float flCycleTime, BOOL fUseAutoAim );
 	BOOL Deploy( void );
-	void Reload( void );
+	void Reload(void);
+	void FakeReload(void);
 	void WeaponIdle( void );
 
 	virtual BOOL UseDecrement( void )
@@ -482,6 +510,8 @@ public:
 
 private:
 	int m_iShell;
+	BOOL m_iFirstDraw;
+	
 
 	unsigned short m_usFireGlock1;
 	unsigned short m_usFireGlock2;
@@ -498,7 +528,8 @@ public:
 	int GetItemInfo( ItemInfo *p );
 	int AddToPlayer( CBasePlayer *pPlayer );
 
-	void PrimaryAttack( void );
+	void PrimaryAttack(void);
+	void SecondaryAttack(void);
 	int Swing( int fFirst );
 	BOOL Deploy( void );
 	void Holster( int skiplocal = 0 );
@@ -518,6 +549,37 @@ public:
 	}
 private:
 	unsigned short m_usCrowbar;
+};
+
+class CIntroHands : public CBasePlayerWeapon
+{
+public:
+	void Spawn(void);
+	void Precache(void);
+	void PrimaryAttack(void);
+	void SecondaryAttack(void);
+	int iItemSlot(void) { return 15; }
+	int GetItemInfo(ItemInfo *p);
+	void WeaponIdle();
+
+	BOOL Deploy(void);
+	void Holster(int skiplocal = 0);
+};
+class CKick : public CBasePlayerWeapon
+{
+public:
+	void Spawn(void);
+	void Precache(void);
+	void PrimaryAttack(void);
+	void SecondaryAttack(void);
+	int Swing(int fFirst);
+	int iItemSlot(void) { return 16; }
+	int GetItemInfo(ItemInfo *p);
+	void WeaponIdle();
+
+	BOOL Deploy(void);
+	void Holster(int skiplocal = 0);
+	TraceResult m_trHit;
 };
 
 class CPython : public CBasePlayerWeapon
@@ -556,7 +618,7 @@ class CMP5 : public CBasePlayerWeapon
 public:
 	void Spawn( void );
 	void Precache( void );
-	int iItemSlot( void ) { return 3; }
+	int iItemSlot( void ) { return 6; }
 	int GetItemInfo(ItemInfo *p);
 	int AddToPlayer( CBasePlayer *pPlayer );
 
@@ -667,6 +729,76 @@ public:
 	void EXPORT Revive( void );
 
 	static CLaserSpot *CreateSpot( void );
+};
+
+class CDevastator : public CBasePlayerWeapon
+{
+public:
+
+#ifndef CLIENT_DLL
+//	int		Save(CSave &save);
+//	int		Restore(CRestore &restore);
+//	static	TYPEDESCRIPTION m_SaveData[];
+#endif
+
+	void Spawn(void);
+	void Precache(void);
+	void Reload(void);
+	int iItemSlot(void) { return 7; }
+	int GetItemInfo(ItemInfo *p);
+	int AddToPlayer(CBasePlayer *pPlayer);
+
+	BOOL Deploy(void);
+	BOOL CanHolster(void);
+	void Holster(int skiplocal = 0);
+
+	void PrimaryAttack(void);
+	void SecondaryAttack(void);
+	void WeaponIdle(void);
+	BOOL PlayEmptySound(void);
+
+	int iCurrentRocket;
+
+//	void UpdateSpot(void);
+	BOOL ShouldWeaponIdle(void) { return TRUE; };
+
+//	CLaserSpot *m_pSpot;
+//	int m_fSpotActive;
+//	int m_cActiveRockets;// how many missiles in flight from this launcher right now?
+
+	virtual BOOL UseDecrement(void)
+	{
+#if defined( CLIENT_WEAPONS )
+		return TRUE;
+#else
+		return FALSE;
+#endif
+	}
+
+private:
+	unsigned short m_usRpg;
+	unsigned short m_usRpg2;
+
+};
+
+class CDevastatorRocket : public CGrenade
+{
+public:
+//	int		Save(CSave &save);
+//	int		Restore(CRestore &restore);
+//	static	TYPEDESCRIPTION m_SaveData[];
+	void Spawn(void);
+	void Precache(void);
+	void EXPORT FollowThink(void);
+	void EXPORT IgniteThink(void);
+	void EXPORT ExplodeThink(void);
+	void EXPORT RocketThink(void);
+	void EXPORT RocketTouch(CBaseEntity *pOther);
+	static CDevastatorRocket *CreateDevastatorRocket(Vector vecOrigin, Vector vecAngles, CBaseEntity *pOwner, CDevastator *pLauncher);
+
+	int m_iTrail;
+	float m_flIgniteTime;
+	CDevastator *m_pLauncher;// pointer back to the launcher that fired me. 
 };
 
 class CRpg : public CBasePlayerWeapon
@@ -926,8 +1058,10 @@ public:
 	int AddDuplicate( CBasePlayerItem *pOriginal );
 	BOOL CanDeploy( void );
 	BOOL Deploy( void );
-	BOOL IsUseable( void );
+	BOOL IsUseable(void);
 
+	void PickupSatchel(void);
+	
 	void Holster( int skiplocal = 0 );
 	void WeaponIdle( void );
 	void Throw( void );
@@ -956,10 +1090,13 @@ public:
 		pev->absmax = pev->origin + Vector(16, 16, 28); 
 	}
 
-	void PrimaryAttack( void );
+	void PrimaryAttack(void);
+	void SecondaryAttack(void);
 	BOOL Deploy( void );
 	void Holster( int skiplocal = 0 );
 	void WeaponIdle( void );
+
+	BOOL iDrawPlaced;
 
 	virtual BOOL UseDecrement( void )
 	{ 

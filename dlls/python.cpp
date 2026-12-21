@@ -34,8 +34,8 @@ enum python_e
 	PYTHON_IDLE3
 };
 
-LINK_ENTITY_TO_CLASS( weapon_python, CPython )
-LINK_ENTITY_TO_CLASS( weapon_357, CPython )
+//LINK_ENTITY_TO_CLASS( weapon_python, CPython );
+//LINK_ENTITY_TO_CLASS( weapon_357, CPython );
 
 int CPython::GetItemInfo( ItemInfo *p )
 {
@@ -129,9 +129,9 @@ void CPython::Holster( int skiplocal /* = 0 */ )
 }
 
 void CPython::SecondaryAttack( void )
-{
-#if CLIENT_DLL
-	if( !bIsMultiplayer() )
+{/*
+#ifdef CLIENT_DLL
+	if ( !bIsMultiplayer() )
 #else
 	if( !g_pGameRules->IsMultiplayer() )
 #endif
@@ -150,7 +150,9 @@ void CPython::SecondaryAttack( void )
 		m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 40;
 	}
 
-	m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.5f;
+	m_flNextSecondaryAttack = 0.5;
+	*/
+	Kick();
 }
 
 void CPython::PrimaryAttack()
@@ -298,7 +300,8 @@ class CPythonAmmo : public CBasePlayerAmmo
 	{ 
 		if( pOther->GiveAmmo( AMMO_357BOX_GIVE, "357", _357_MAX_CARRY ) != -1 )
 		{
-			EMIT_SOUND( ENT( pev ), CHAN_ITEM, "items/9mmclip1.wav", 1, ATTN_NORM );
+			EMIT_SOUND(ENT(pev), CHAN_ITEM, "items/9mmclip1.wav", 1, ATTN_NORM);
+			pOther->pev->iuser4 = T_PICKEDUPAMMO;
 			return TRUE;
 		}
 		return FALSE;

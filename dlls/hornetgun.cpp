@@ -40,7 +40,7 @@ enum firemode_e
 	FIREMODE_FAST
 };
 
-LINK_ENTITY_TO_CLASS( weapon_hornetgun, CHgun )
+//LINK_ENTITY_TO_CLASS(weapon_hornetgun, CHgun);
 
 BOOL CHgun::IsUseable( void )
 {
@@ -61,13 +61,14 @@ void CHgun::Spawn()
 
 void CHgun::Precache( void )
 {
-	PRECACHE_MODEL( "models/v_hgun.mdl" );
-	PRECACHE_MODEL( "models/w_hgun.mdl" );
-	PRECACHE_MODEL( "models/p_hgun.mdl" );
+	PRECACHE_MODEL("models/v_blaster.mdl");
+	PRECACHE_MODEL("models/w_hgun.mdl");
+	PRECACHE_MODEL("models/p_hgun.mdl");
 
 	m_usHornetFire = PRECACHE_EVENT( 1, "events/firehornet.sc" );
 
-	UTIL_PrecacheOther( "hornet" );
+	UTIL_PrecacheOther("hornet");
+	UTIL_PrecacheOther("blasterprojectile");
 }
 
 int CHgun::AddToPlayer( CBasePlayer *pPlayer )
@@ -97,8 +98,8 @@ int CHgun::GetItemInfo( ItemInfo *p )
 	p->pszAmmo2 = NULL;
 	p->iMaxAmmo2 = -1;
 	p->iMaxClip = WEAPON_NOCLIP;
-	p->iSlot = 3;
-	p->iPosition = 3;
+	p->iSlot = 0;
+	p->iPosition = 1;
 	p->iId = m_iId = WEAPON_HORNETGUN;
 	p->iFlags = ITEM_FLAG_NOAUTOSWITCHEMPTY | ITEM_FLAG_NOAUTORELOAD;
 	p->iWeight = HORNETGUN_WEIGHT;
@@ -108,7 +109,7 @@ int CHgun::GetItemInfo( ItemInfo *p )
 
 BOOL CHgun::Deploy()
 {
-	return DefaultDeploy( "models/v_hgun.mdl", "models/p_hgun.mdl", HGUN_UP, "hive" );
+	return DefaultDeploy( "models/v_blaster.mdl", "models/p_hgun.mdl", HGUN_UP, "hive" );
 }
 
 void CHgun::Holster( int skiplocal /* = 0 */ )
@@ -125,115 +126,30 @@ void CHgun::Holster( int skiplocal /* = 0 */ )
 
 void CHgun::PrimaryAttack()
 {
-	Reload();
-
-	if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
+	if (m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0)
 	{
 		return;
 	}
-#if !CLIENT_DLL
-	UTIL_MakeVectors( m_pPlayer->pev->v_angle );
 
-	CBaseEntity *pHornet = CBaseEntity::Create( "hornet", m_pPlayer->GetGunPosition() + gpGlobals->v_forward * 16.0f + gpGlobals->v_right * 8.0f + gpGlobals->v_up * -12.0f, m_pPlayer->pev->v_angle, m_pPlayer->edict() );
-	pHornet->pev->velocity = gpGlobals->v_forward * 300.0f;
-
-	float flRechargeTimePause = 0.5f;
-
-	if( g_pGameRules->IsMultiplayer() )
-		flRechargeTimePause = 0.3f;
-
-	m_flRechargeTime = gpGlobals->time + flRechargeTimePause;
-#endif
-	m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
-	
-	m_pPlayer->m_iWeaponVolume = QUIET_GUN_VOLUME;
-	m_pPlayer->m_iWeaponFlash = DIM_GUN_FLASH;
-
-	int flags;
-#if CLIENT_WEAPONS
-	flags = FEV_NOTHOST;
-#else
-	flags = 0;
-#endif
-	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usHornetFire, 0.0f, g_vecZero, g_vecZero, 0.0f, 0.0f, 0, 0, 0, 0 );
-
-	// player "shoot" animation
-	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
-
-	m_flNextPrimaryAttack = m_flNextPrimaryAttack + 0.25f;
-
-	if( m_flNextPrimaryAttack < UTIL_WeaponTimeBase() )
-	{
-		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.25f;
-	}
-
-	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 );
-}
-
-void CHgun::SecondaryAttack( void )
-{
 	Reload();
-
-	if( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
-	{
-		return;
-	}
 
 	//Wouldn't be a bad idea to completely predict these, since they fly so fast...
 #if !CLIENT_DLL
 	CBaseEntity *pHornet;
 	Vector vecSrc;
 
-	UTIL_MakeVectors( m_pPlayer->pev->v_angle );
+	UTIL_MakeVectors(m_pPlayer->pev->v_angle);
 
-	vecSrc = m_pPlayer->GetGunPosition() + gpGlobals->v_forward * 16.0f + gpGlobals->v_right * 8.0f + gpGlobals->v_up * -12.0f;
+	vecSrc = m_pPlayer->GetGunPosition() + gpGlobals->v_forward * 16 + gpGlobals->v_right * 8 + gpGlobals->v_up * -12;
 
-	m_iFirePhase++;
-	switch( m_iFirePhase )
-	{
-	case 1:
-		vecSrc = vecSrc + gpGlobals->v_up * 8.0f;
-		break;
-	case 2:
-		vecSrc = vecSrc + gpGlobals->v_up * 8.0f;
-		vecSrc = vecSrc + gpGlobals->v_right * 8.0f;
-		break;
-	case 3:
-		vecSrc = vecSrc + gpGlobals->v_right * 8.0f;
-		break;
-	case 4:
-		vecSrc = vecSrc + gpGlobals->v_up * -8.0f;
-		vecSrc = vecSrc + gpGlobals->v_right * 8.0f;
-		break;
-	case 5:
-		vecSrc = vecSrc + gpGlobals->v_up * -8.0f;
-		break;
-	case 6:
-		vecSrc = vecSrc + gpGlobals->v_up * -8.0f;
-		vecSrc = vecSrc + gpGlobals->v_right * -8.0f;
-		break;
-	case 7:
-		vecSrc = vecSrc + gpGlobals->v_right * -8.0f;
-		break;
-	case 8:
-		vecSrc = vecSrc + gpGlobals->v_up * 8.0f;
-		vecSrc = vecSrc + gpGlobals->v_right * -8.0f;
-		m_iFirePhase = 0;
-		break;
-	}
+	vecSrc = vecSrc + gpGlobals->v_up * 4;
+	vecSrc = vecSrc + gpGlobals->v_right * 4;
 
-	pHornet = CBaseEntity::Create( "hornet", vecSrc, m_pPlayer->pev->v_angle, m_pPlayer->edict() );
-	pHornet->pev->velocity = gpGlobals->v_forward * 1200.0f;
-	pHornet->pev->angles = UTIL_VecToAngles( pHornet->pev->velocity );
+	pHornet = CBaseEntity::Create("blasterprojectile", vecSrc, m_pPlayer->pev->v_angle, m_pPlayer->edict());
+	pHornet->pev->velocity = gpGlobals->v_forward * 1200;
+	pHornet->pev->angles = UTIL_VecToAngles(pHornet->pev->velocity);
 
-	pHornet->SetThink( &CHornet::StartDart );
-
-	float flRechargeTimePause = 0.5f;
-
-	if( g_pGameRules->IsMultiplayer() )
-		flRechargeTimePause = 0.3f;
-
-	m_flRechargeTime = gpGlobals->time + flRechargeTimePause;
+	pHornet->SetThink(&CBlasterProjectile::StartDart);
 #endif
 
 	int flags;
@@ -249,10 +165,17 @@ void CHgun::SecondaryAttack( void )
 	m_pPlayer->m_iWeaponFlash = DIM_GUN_FLASH;
 
 	// player "shoot" animation
-	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
+	m_pPlayer->SetAnimation(PLAYER_ATTACK1);
 
-	m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.1f;
-	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10.0f, 15.0f );
+	m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.5;
+	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat(m_pPlayer->random_seed, 10, 15);
+}
+
+
+
+void CHgun::SecondaryAttack( void )
+{
+	Kick();
 }
 
 void CHgun::Reload( void )
@@ -271,8 +194,9 @@ void CHgun::Reload( void )
 			flRechargeTimePause = 0.3f;
 
 		m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]++;
-		m_flRechargeTime += flRechargeTimePause;
+		m_flRechargeTime = gpGlobals->time + 1.5;
 	}
+
 }
 
 void CHgun::WeaponIdle( void )

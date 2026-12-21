@@ -117,6 +117,9 @@ class CBaseMonster;
 class CBasePlayerItem;
 class CSquadMonster;
 
+class CSatchel;
+
+
 #define	SF_NORESPAWN	( 1 << 30 )// !!!set this bit on guns and stuff that should never respawn.
 
 //
@@ -344,6 +347,7 @@ public:
 	virtual	BOOL FVisible( const Vector &vecOrigin );
 
 	//We use this variables to store each ammo count.
+	int ammo_chaingun;
 	int ammo_9mm;
 	int ammo_357;
 	int ammo_bolts;
@@ -357,6 +361,8 @@ public:
 	float m_flReleaseThrow;
 	int m_chargeReady;
 	int m_fInAttack;
+
+	CSatchel *pOwnedSatchelWeapon;
 
 	enum EGON_FIRESTATE { FIRE_OFF, FIRE_CHARGE };
 	int m_fireState;

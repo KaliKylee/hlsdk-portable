@@ -49,7 +49,7 @@ enum egon_e {
 	EGON_HOLSTER
 };
 
-LINK_ENTITY_TO_CLASS( weapon_egon, CEgon )
+LINK_ENTITY_TO_CLASS( weapon_egon, CDevastator );
 
 void CEgon::Spawn()
 {
@@ -119,8 +119,8 @@ int CEgon::GetItemInfo( ItemInfo *p )
 	p->pszAmmo2 = NULL;
 	p->iMaxAmmo2 = -1;
 	p->iMaxClip = WEAPON_NOCLIP;
-	p->iSlot = 3;
-	p->iPosition = 2;
+	p->iSlot = 7;
+	p->iPosition = 0;
 	p->iId = m_iId = WEAPON_EGON;
 	p->iFlags = 0;
 	p->iWeight = EGON_WEIGHT;
@@ -544,12 +544,13 @@ class CEgonAmmo : public CBasePlayerAmmo
 	{
 		if( pOther->GiveAmmo( AMMO_URANIUMBOX_GIVE, "uranium", URANIUM_MAX_CARRY ) != -1 )
 		{
-			EMIT_SOUND( ENT( pev ), CHAN_ITEM, "items/9mmclip1.wav", 1, ATTN_NORM );
+			EMIT_SOUND(ENT(pev), CHAN_ITEM, "items/9mmclip1.wav", 1, ATTN_NORM);
+			pOther->pev->iuser4 = T_PICKEDUPAMMO;
 			return TRUE;
 		}
 		return FALSE;
 	}
 };
 
-LINK_ENTITY_TO_CLASS( ammo_egonclip, CEgonAmmo )
+//LINK_ENTITY_TO_CLASS( ammo_egonclip, CEgonAmmo )
 #endif

@@ -338,7 +338,8 @@ void CBasePlayer::DeathSound( void )
 	*/
 
 	// temporarily using pain sounds for death sounds
-	switch( RANDOM_LONG( 1, 5 ) )
+	/*
+	switch (RANDOM_LONG(1,5)) 
 	{
 	case 1: 
 		EMIT_SOUND( ENT( pev ), CHAN_VOICE, "player/pl_pain5.wav", 1, ATTN_NORM );
@@ -350,9 +351,10 @@ void CBasePlayer::DeathSound( void )
 		EMIT_SOUND( ENT( pev ), CHAN_VOICE, "player/pl_pain7.wav", 1, ATTN_NORM );
 		break;
 	}
-
+	*/
 	// play one of the suit death alarms
-	EMIT_GROUPNAME_SUIT( ENT( pev ), "HEV_DEAD" );
+	EMIT_SOUND(ENT(pev), CHAN_STATIC, "player/duke/DMDEATH.wav", 1, ATTN_NORM);
+//	EMIT_GROUPNAME_SUIT(ENT(pev), "HEV_DEAD");
 }
 
 // override takehealth
@@ -443,6 +445,11 @@ int CBasePlayer::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, fl
 	{
 		// blasts damage armor more.
 		flBonus *= 2;
+	}
+
+	if (!(bitsDamageType & DMG_FALL))
+	{
+		pev->iuser4 = T_TOOKDAMAGE;
 	}
 
 	// Already dead
@@ -944,6 +951,8 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 		WRITE_BYTE( 0 );
 	MESSAGE_END();
 
+	pevAttacker->iuser4 = T_KILLEDENEMY;
+
 	// UNDONE: Put this in, but add FFADE_PERMANENT and make fade time 8.8 instead of 4.12
 	// UTIL_ScreenFade( edict(), Vector( 128, 0, 0 ), 6, 15, 255, FFADE_OUT | FFADE_MODULATE );
 
@@ -1142,12 +1151,14 @@ all the ammo we have into the ammo vars.
 */
 void CBasePlayer::TabulateAmmo()
 {
+	ammo_chaingun = AmmoInventory(GetAmmoIndex("chaingun"));
 	ammo_9mm = AmmoInventory( GetAmmoIndex( "9mm" ) );
 	ammo_357 = AmmoInventory( GetAmmoIndex( "357" ) );
 	ammo_argrens = AmmoInventory( GetAmmoIndex( "ARgrenades" ) );
 	ammo_bolts = AmmoInventory( GetAmmoIndex( "bolts" ) );
 	ammo_buckshot = AmmoInventory( GetAmmoIndex( "buckshot" ) );
 	ammo_rockets = AmmoInventory( GetAmmoIndex( "rockets" ) );
+	ammo_rockets = AmmoInventory( GetAmmoIndex( "devastator_rockets" ) );
 	ammo_uranium = AmmoInventory( GetAmmoIndex( "uranium" ) );
 	ammo_hornets = AmmoInventory( GetAmmoIndex( "Hornets" ) );
 }
@@ -1628,10 +1639,25 @@ void CBasePlayer::PlayerUse( void )
 	}
 	else
 	{
-		if( m_afButtonPressed & IN_USE )
-			EMIT_SOUND( ENT( pev ), CHAN_ITEM, "common/wpn_denyselect.wav", 0.4, ATTN_NORM );
+		if (m_afButtonPressed & IN_USE)
+		{
+			if (m_flTimeUse < gpGlobals->time)
+			{
+				if (RANDOM_LONG(0, 10))
+				{
+					EMIT_SOUND(ENT(pev), CHAN_VOICE, "player/duke/taunts/USEDENY.wav", 1.0, ATTN_NORM);
+					m_flTimeUse = gpGlobals->time + 0.25;
+				}
+				else
+				{
+					EMIT_SOUND(ENT(pev), CHAN_VOICE, "player/duke/taunts/WHRSIT05.wav", 1.0, ATTN_NORM);
+					m_flTimeUse = gpGlobals->time + 1.25;
+				}
+			}
+		}
 	}
 }
+
 
 void CBasePlayer::Jump()
 {
@@ -2390,7 +2416,7 @@ void CBasePlayer::SetSuitUpdate( const char *name, int fgroup, int iNoRepeatTime
 	int iempty = -1;
 
 	// Ignore suit updates if no suit
-	if( !( pev->weapons & ( 1 << WEAPON_SUIT ) ) )
+//	if ( !(pev->weapons & (1<<WEAPON_SUIT)) )
 		return;
 
 	if( g_pGameRules->IsMultiplayer() )
@@ -2606,8 +2632,17 @@ void CBasePlayer::UpdatePlayerSound( void )
 
 void CBasePlayer::PostThink()
 {
-	if( g_fGameOver )
-		goto pt_end;	// intermission or finale
+
+	if (pev->iuser4)
+	{
+		Taunt();
+		pev->iuser4 = 0;
+	}
+
+
+
+	if ( g_fGameOver )
+		goto pt_end;         // intermission or finale
 
 	if( !IsAlive() )
 		goto pt_end;
@@ -2656,7 +2691,8 @@ void CBasePlayer::PostThink()
 			{
 				//splat
 				// note: play on item channel because we play footstep landing on body channel
-				EMIT_SOUND( ENT( pev ), CHAN_ITEM, "common/bodysplat.wav", 1, ATTN_NORM );
+				EMIT_SOUND(ENT(pev), CHAN_BODY, "common/bodysplat.wav", 1, ATTN_NORM);
+				EMIT_SOUND(ENT(pev), CHAN_VOICE, "player/duke/DMDEATH.wav", 1, ATTN_NORM);
 			}
 
 			if( flFallDamage > 0 )
@@ -2958,9 +2994,9 @@ void CBasePlayer::Spawn( void )
 	g_pGameRules->SetDefaultPlayerTeam( this );
 	g_pGameRules->GetPlayerSpawnSpot( this );
 
-	SET_MODEL( ENT( pev ), "models/player.mdl" );
-	g_ulModelIndexPlayer = pev->modelindex;
-	pev->sequence = LookupActivity( ACT_IDLE );
+	SET_MODEL(ENT(pev), "models/duke.mdl");
+    g_ulModelIndexPlayer = pev->modelindex;
+	pev->sequence		= LookupActivity( ACT_IDLE );
 
 	if( FBitSet( pev->flags, FL_DUCKING ) ) 
 		UTIL_SetSize( pev, VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX );
@@ -2999,10 +3035,353 @@ void CBasePlayer::Spawn( void )
 	SET_VIEW(edict(), edict());
 
 	g_pGameRules->PlayerSpawn( this );
+
+	GiveNamedItem("item_duke");
+
+	m_pBeforeAction = NULL;
+
+#ifdef CLIENT_DLL
+	if (!bIsMultiplayer())
+#else
+	if (!g_pGameRules->IsMultiplayer())
+#endif
+	{
+		GiveNamedItem("weapon_kick");
+		GiveNamedItem("weapon_intro");
+	}
+}
+
+
+void CBasePlayer::PrecacheTaunt(void)
+{
+	m_flTimeTaunt = 0.0;
+	m_flTimePain = 0.0;
+}
+void CBasePlayer::Taunt()
+{
+	// IMPORTANT TAUNTS
+
+	if (pev->iuser4 == T_INTRO)
+	{
+		ALERT(at_aiconsole, "[TAUNT] :: DUKE ARRIVED, PLAYING HIS INTRO\n");
+
+		switch (RANDOM_LONG(0, 10))
+		{
+		case 1:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/intro/ABORT01.wav", T_VOLUME, T_ATTN); break;
+		case 2:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/intro/behere.wav", T_VOLUME, T_ATTN); break;
+		case 3:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/intro/behere2.wav", T_VOLUME, T_ATTN); break;
+		case 4:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/intro/bornready.wav", T_VOLUME, T_ATTN); break;
+		case 5:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/intro/CHEW05.wav", T_VOLUME, T_ATTN); break;
+		case 6:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/intro/CON03.wav", T_VOLUME, T_ATTN); break;
+		case 7:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/intro/dejavu.wav", T_VOLUME, T_ATTN); break;
+		case 8:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/intro/dreams.wav", T_VOLUME, T_ATTN); break;
+		case 9:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/intro/old.wav", T_VOLUME, T_ATTN); break;
+		case 10:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/intro/seatbelts.wav", T_VOLUME, T_ATTN); break;
+		default:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/intro/VACATN01.wav", T_VOLUME, T_ATTN); break;
+		}
+		m_flTimeTaunt = gpGlobals->time + T_WAITTIME;
+		return;
+	}
+
+	if (pev->iuser4 == T_KILLEDBOSS)
+	{
+		m_flTimeTaunt = gpGlobals->time + T_WAITTIME;
+		ALERT(at_aiconsole, "[TAUNT] :: KILLED THE BOSS!\n");
+		EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/special/wontbeinthesequel.wav", T_VOLUME, T_ATTN);
+		return;
+	}
+
+	if (pev->iuser4 == T_ISBIG)
+	{
+		ALERT(at_aiconsole, "[TAUNT] :: DAMN IT's BIG!\n");
+
+		switch (RANDOM_LONG(0, 1))
+		{
+		case 1:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/special/WHIPYU01.wav", T_VOLUME, T_ATTN); break;
+		default:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/special/VO_E5L7_Duke_FlamingAlienBitch.wav", T_VOLUME, T_ATTN); break;
+		}
+
+		m_flTimeTaunt = gpGlobals->time + T_WAITTIME;
+		return;
+	}
+
+	if (pev->iuser4 == T_KILLEDBIG)
+	{
+		m_flTimeTaunt = gpGlobals->time + T_WAITTIME;
+		ALERT(at_aiconsole, "[TAUNT] :: KILLED A BIG PIECE OF GARBAGE!\n");
+		EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/special/DIESOB03.wav", T_VOLUME, T_ATTN);
+		return;
+	}
+
+	if (pev->iuser4 == T_TOOKDAMAGE && (m_flTimePain < gpGlobals->time))
+	{
+		ALERT(at_aiconsole, "[TAUNT] :: SHIT I TOOK DAMAGE!\n");
+
+
+		if (pev->health >= 35)
+		{
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pain/GASPS07.wav", T_VOLUME, T_ATTN);
+			m_flTimePain = gpGlobals->time + T_DAMAGEWAITTIME;
+			return;
+		}
+		else if (pev->health > 0)
+			if (RANDOM_LONG(0, 30))
+				switch (RANDOM_LONG(0, 2))
+				{
+				case 1:
+					EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pain/DSCREM15.wav", T_VOLUME, T_ATTN); break;
+				case 2:
+					EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pain/DSCREM16.wav", T_VOLUME, T_ATTN); break;
+				default:
+					EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pain/DSCREM17.wav", T_VOLUME, T_ATTN); break;
+				}
+			else
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pain/DSCREM38.wav", T_VOLUME, T_ATTN);
+
+		m_flTimePain = gpGlobals->time + T_DAMAGEWAITTIME * 1.5;
+
+		return;
+	}
+
+
+	// REGULAR TAUNTS
+	
+	if (m_flTimeTaunt >= gpGlobals->time)
+	{
+		ALERT(at_aiconsole, "[TAUNT] :: PLAYER ATTEMPTED TO TAUNT, IT WAS TOO SOON [ %f / %f ]", m_flTimeTaunt, gpGlobals->time);
+		return;
+	}
+
+	int tauntChance = RANDOM_LONG(0, 30);
+
+	if (pev->iuser4 == T_PICKEDUPHEALTH && pev->health <= 35)
+	{
+		ALERT(at_aiconsole, "[TAUNT] :: PICKED UP HEALTH\n");
+
+		switch (RANDOM_LONG(0, 2))
+		{
+		case 1:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/NEEDED03.wav", T_VOLUME, T_ATTN); break;
+		case 2:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/Convenient.wav", T_VOLUME, T_ATTN); break;
+		default:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/MuchBetter.wav", T_VOLUME, T_ATTN); break;
+		}
+
+		m_flTimeTaunt = gpGlobals->time + T_WAITTIME;
+		return;
+	}
+
+	if (pev->iuser4 == T_PICKEDUPWEAPON)
+	{
+		ALERT(at_aiconsole, "[TAUNT] :: PICKED UP WEAPON\n");
+
+		switch (RANDOM_LONG(0, 9))
+		{
+		case 1:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/HAIL01.wav", T_VOLUME, T_ATTN); break;
+		case 2:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/PAYBACKTIME.wav", T_VOLUME, T_ATTN); break;
+		case 3:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/ComeGetSome.wav", T_VOLUME, T_ATTN); break;
+		case 4:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/FreshHardware.wav", T_VOLUME, T_ATTN); break;
+		case 5:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/Groovy.wav", T_VOLUME, T_ATTN); break;
+		case 6:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/JustLikeChristmas.wav", T_VOLUME, T_ATTN); break;
+		case 7:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/MoreEquipement.wav", T_VOLUME, T_ATTN); break;
+		case 8:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/COOL01.wav", T_VOLUME, T_ATTN); break;
+		case 9:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/WANSOM4A.wav", T_VOLUME, T_ATTN); break;
+		default:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/GROOVY02.wav", T_VOLUME, T_ATTN); break;
+		}
+
+		m_flTimeTaunt = gpGlobals->time + T_WAITTIME;
+		return;
+	}
+
+
+
+	if (pev->iuser4 == T_KILLEDFRIEND)
+	{
+		ALERT(at_aiconsole, "[TAUNT] :: KILLED A FRIEND\n");
+
+		switch (RANDOM_LONG(0, 2))
+		{
+		case 1:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedfriend/DAMNIT04.wav", T_VOLUME, T_ATTN); break;
+		case 2:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedfriend/DAMN03.wav", T_VOLUME, T_ATTN); break;
+		default:
+			EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedfriend/HAPPEN01.wav", T_VOLUME, T_ATTN); break;
+		}
+
+		m_flTimeTaunt = gpGlobals->time + T_WAITTIME;
+		return;
+	}
+
+	//===============================================
+	//============ TAUNT CHANCE ====================
+	//===============================================
+
+	if (tauntChance >= T_TAUNTCHANCE)
+	{
+		m_flTimeTaunt = gpGlobals->time + T_WAITTIME;
+
+		if (pev->iuser4 == T_PICKEDUPAMMO)
+		{
+			ALERT(at_aiconsole, "[TAUNT] :: PICKED UP AMMO\n");
+
+			switch (RANDOM_LONG(0, 9))
+			{
+			case 1:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/HAIL01.wav", T_VOLUME, T_ATTN); break;
+			case 2:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/PAYBACKTIME.wav", T_VOLUME, T_ATTN); break;
+			case 3:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/ComeGetSome.wav", T_VOLUME, T_ATTN); break;
+			case 4:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/FreshHardware.wav", T_VOLUME, T_ATTN); break;
+			case 5:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/Groovy.wav", T_VOLUME, T_ATTN); break;
+			case 6:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/JustLikeChristmas.wav", T_VOLUME, T_ATTN); break;
+			case 7:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/MoreEquipement.wav", T_VOLUME, T_ATTN); break;
+			case 8:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/COOL01.wav", T_VOLUME, T_ATTN); break;
+			case 9:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/WANSOM4A.wav", T_VOLUME, T_ATTN); break;
+			default:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/pickup/GROOVY02.wav", T_VOLUME, T_ATTN); break;
+			}
+			return;
+		}
+
+		if (pev->iuser4 == T_KILLEDGIBBED)
+		{
+			ALERT(at_aiconsole, "[TAUNT] :: GIB TAUNTED\n");
+			switch (RANDOM_LONG(0, 13))
+			{
+			case 1:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/LOTOFGUTS.wav", T_VOLUME, T_ATTN); break;
+			case 2:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/whatamess.wav", T_VOLUME, T_ATTN); break;
+			case 3:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/QUITBLEEDING.wav", T_VOLUME, T_ATTN); break;
+			case 4:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/WHOSNEXT.wav", T_VOLUME, T_ATTN); break;
+			case 5:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/BRAINANDBLOOD.wav", T_VOLUME, T_ATTN); break;
+			case 6:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/CHETLANDS.wav", T_VOLUME, T_ATTN); break;
+			case 7:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/gutsglory.wav", T_VOLUME, T_ATTN); break;
+			case 8:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/bigbleed.wav", T_VOLUME, T_ATTN); break;
+			case 9:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/SUKIT01.wav", T_VOLUME, T_ATTN); break;
+			case 10:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/HOLYCW01.wav", T_VOLUME, T_ATTN); break;
+			case 11:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/HOLYSH02.wav", T_VOLUME, T_ATTN); break;
+			case 12:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/fallenapart.wav", T_VOLUME, T_ATTN); break;
+			case 13:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/restinpieces.wav", T_VOLUME, T_ATTN); break;
+			default:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/ANOTHERDAY.wav", T_VOLUME, T_ATTN); break;
+			}
+			return;
+		}
+
+		if (pev->iuser4 == T_KILLEDENEMY)
+		{
+			ALERT(at_aiconsole, "[TAUNT] :: KILL TAUNTED\n");
+			switch (RANDOM_LONG(0, 25))
+			{
+			case 1:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/EATSHT01.wav", T_VOLUME, T_ATTN); break;
+			case 2:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/FORCE01.wav", T_VOLUME, T_ATTN); break;
+			case 3:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/GOTHRT01.wav", T_VOLUME, T_ATTN); break;
+			case 4:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/YOUSUCK.wav", T_VOLUME, T_ATTN); break;
+			case 5:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/YIPPIE01.wav", T_VOLUME, T_ATTN); break;
+			case 6:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/HURTSTOBEYOU.wav", T_VOLUME, T_ATTN); break;
+			case 7:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/IMGOOD12.wav", T_VOLUME, T_ATTN); break;
+			case 8:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/INHELL01.wav", T_VOLUME, T_ATTN); break;
+			case 9:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/PIECE02.wav", T_VOLUME, T_ATTN); break;
+			case 10:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/RIPEM08.wav", T_VOLUME, T_ATTN); break;
+			case 11:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/ROCKIN02.wav", T_VOLUME, T_ATTN); break;
+			case 12:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/headsup.wav", T_VOLUME, T_ATTN); break;
+			case 13:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/VO_E5L5_Duke_ICU.wav", T_VOLUME, T_ATTN); break;
+//			case 14:
+//				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/VO_MQ_Duke_BigBang.wav", T_VOLUME, T_ATTN); break;
+			case 14:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/VO_MQ_Duke_Cobra.wav", T_VOLUME, T_ATTN); break;
+			case 15:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/icameisaw.wav", T_VOLUME, T_ATTN); break;
+			case 16:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/asskickingtime.wav", T_VOLUME, T_ATTN); break;
+			case 17:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/allyougot.wav", T_VOLUME, T_ATTN); break;
+			case 18:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/bringiton.wav", T_VOLUME, T_ATTN); break;
+			case 19:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/SUKIT01.wav", T_VOLUME, T_ATTN); break;
+			case 20:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/TERMIN01.wav", T_VOLUME, T_ATTN); break;
+			case 21:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/BONVOYAGE.wav", T_VOLUME, T_ATTN); break;
+			case 22:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/FROMLASVEGAS.wav", T_VOLUME, T_ATTN); break;
+			case 23:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/DUKESENTYA.wav", T_VOLUME, T_ATTN); break;
+			case 24:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/MOREWHERECAMEFROM.wav", T_VOLUME, T_ATTN); break;
+			case 25:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/damnimgood.wav", T_VOLUME, T_ATTN); break;
+			default:
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/killedenemy/VO_MQ_Duke_GranTorino.wav", T_VOLUME, T_ATTN); break;
+			}
+		}
+		return;
+	}
+
+	ALERT(at_aiconsole, "[TAUNT] :: DIDN'T WANTED TO TAUNT\n");
 }
 
 void CBasePlayer::Precache( void )
 {
+	PrecacheTaunt();
 	// in the event that the player JUST spawned, and the level node graph
 	// was loaded, fix all of the node graph pointers before the game starts.
 
@@ -3083,6 +3462,8 @@ int CBasePlayer::Restore( CRestore &restore )
 	}
 	pev->v_angle.z = 0;	// Clear out roll
 	pev->angles = pev->v_angle;
+
+	pev->classname = MAKE_STRING("player");
 
 	pev->fixangle = TRUE;           // turn this way immediately
 
@@ -3590,8 +3971,8 @@ void CBasePlayer::CheatImpulseCommands( int iImpulse )
 		break;
 	case 101:
 		gEvilImpulse101 = TRUE;
-		GiveNamedItem( "item_suit" );
-		GiveNamedItem( "item_battery" );
+		//GiveNamedItem( "item_suit" );
+		GiveNamedItem( "item_kevlar" );
 		GiveNamedItem( "weapon_crowbar" );
 		GiveNamedItem( "weapon_9mmhandgun" );
 		GiveNamedItem( "ammo_9mmclip" );
@@ -3599,22 +3980,24 @@ void CBasePlayer::CheatImpulseCommands( int iImpulse )
 		GiveNamedItem( "ammo_buckshot" );
 		GiveNamedItem( "weapon_9mmAR" );
 		GiveNamedItem( "ammo_9mmAR" );
-		GiveNamedItem( "ammo_ARgrenades" );
+//		GiveNamedItem( "ammo_ARgrenades" );
 		GiveNamedItem( "weapon_handgrenade" );
-		GiveNamedItem( "weapon_tripmine" );
-#if !OEM_BUILD
-		GiveNamedItem( "weapon_357" );
-		GiveNamedItem( "ammo_357" );
-		GiveNamedItem( "weapon_crossbow" );
-		GiveNamedItem( "ammo_crossbow" );
+		GiveNamedItem("weapon_tripmine");
+//		GiveNamedItem("weapon_hornetgun");
+		
+#ifndef OEM_BUILD
+//		GiveNamedItem( "weapon_357" );
+//		GiveNamedItem( "ammo_357" );
+//		GiveNamedItem( "weapon_crossbow" );
+//		GiveNamedItem( "ammo_crossbow" );
 		GiveNamedItem( "weapon_egon" );
-		GiveNamedItem( "weapon_gauss" );
+//		GiveNamedItem( "weapon_gauss" );
 		GiveNamedItem( "ammo_gaussclip" );
 		GiveNamedItem( "weapon_rpg" );
 		GiveNamedItem( "ammo_rpgclip" );
-		GiveNamedItem( "weapon_satchel" );
-		GiveNamedItem( "weapon_snark" );
-		GiveNamedItem( "weapon_hornetgun" );
+//		GiveNamedItem( "weapon_satchel" );
+//		GiveNamedItem( "weapon_snark" );
+//		GiveNamedItem( "weapon_hornetgun" );
 #endif
 		gEvilImpulse101 = FALSE;
 		break;
@@ -3778,6 +4161,26 @@ int CBasePlayer::AddPlayerItem( CBasePlayerItem *pItem )
 		pItem->m_pNext = m_rgpPlayerItems[pItem->iItemSlot()];
 		m_rgpPlayerItems[pItem->iItemSlot()] = pItem;
 
+
+		BOOL isFirstHandgun = FALSE;
+#define MAPNAME_LENGHT (unsigned)strlen(MapName)
+		char* MapName = (char*)STRING(gpGlobals->mapname);
+		if (MAPNAME_LENGHT == 4)
+		{
+			if ((tolower(MapName[0]) == 'c') && (MapName[1] == '1') && (tolower(MapName[2]) == 'a') && (MapName[3] == '1') && FClassnameIs(pItem->pev, "weapon_9mmhandgun"))
+			{
+				EMIT_SOUND(ENT(pev), T_CHAN, "player/duke/taunts/special/acrowbar.wav", T_VOLUME, T_ATTN);
+				isFirstHandgun = TRUE;
+			}
+		}
+
+		if (!isFirstHandgun)
+			if ( !(FClassnameIs(pItem->pev, "weapon_kick")))
+				pev->iuser4 = T_PICKEDUPWEAPON;
+
+		if (FClassnameIs(pItem->pev, "weapon_9mmhandgun") && !(this->pev->weapons & (1 << WEAPON_KICK)))
+			this->GiveNamedItem("weapon_kick");
+
 		// should we switch to this item?
 		if( g_pGameRules->FShouldSwitchWeapon( this, pItem ) )
 		{
@@ -3872,6 +4275,7 @@ int CBasePlayer::GiveAmmo( int iCount, const char *szName, int iMax )
 			WRITE_BYTE( GetAmmoIndex( szName ) );		// ammo ID
 			WRITE_BYTE( iAdd );		// amount
 		MESSAGE_END();
+		pev->iuser4 = T_PICKEDUPAMMO;
 	}
 
 	TabulateAmmo();
@@ -4810,6 +5214,8 @@ void CDeadHEV::Spawn( void )
 		pev->effects = EF_BRIGHTFIELD;
 	}
 
+	DropItem("item_usedkevlar", pev->origin + Vector(0, 0, 20), Vector(0, 0, 0));
+
 	// Corpses have less health
 	pev->health = 8;
 
@@ -4841,6 +5247,20 @@ void CStripWeapons::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 
 	if( pPlayer )
 		pPlayer->RemoveAllItems( FALSE );
+
+
+
+
+
+#define MAPNAME_LENGHT (unsigned)strlen(MapName)
+	char* MapName = (char*)STRING(gpGlobals->mapname);
+	if (MAPNAME_LENGHT == 5)
+	{
+		if ((tolower(MapName[0]) == 'c') && (MapName[1] == '2') && (tolower(MapName[2]) == 'a') && (MapName[3] == '3') && (tolower(MapName[4]) == 'd'))
+		{
+			pPlayer->GiveNamedItem("weapon_kick");
+		}
+	}
 }
 
 class CRevertSaved : public CPointEntity

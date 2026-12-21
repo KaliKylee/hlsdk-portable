@@ -1178,6 +1178,7 @@ void CDeadScientist::Spawn()
 	{
 		ALERT ( at_console, "Dead scientist with bad pose\n" );
 	}
+	m_IdealMonsterState = MONSTERSTATE_DEAD;
 
 	//	pev->skin += 2; // use bloody skin -- UNDONE: Turn this back on when we have a bloody skin again!
 	MonsterInitDead();
@@ -1466,3 +1467,12 @@ int CSittingScientist::FIdleSpeak( void )
 	CTalkMonster::g_talkWaitTime = 0;
 	return FALSE;
 }
+
+
+
+
+
+
+
+
+

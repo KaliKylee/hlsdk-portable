@@ -592,7 +592,7 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 
 	for( i = 0; i < 3; i++ )
 	{
-		view->origin[i] += bob * 0.4f * pparams->forward[i];
+		view->origin[ i ] += bob * 0.4 * pparams->forward[ i ]; //zawl
 	}
 	view->origin[2] += bob;
 

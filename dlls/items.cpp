@@ -127,8 +127,9 @@ void CItem::ItemTouch( CBaseEntity *pOther )
 		SetTouch( NULL );
 		
 		// player grabbed the item. 
-		g_pGameRules->PlayerGotItem( pPlayer, this );
-		if( g_pGameRules->ItemShouldRespawn( this ) == GR_ITEM_RESPAWN_YES )
+		g_pGameRules->PlayerGotItem(pPlayer, this);
+
+		if ( g_pGameRules->ItemShouldRespawn( this ) == GR_ITEM_RESPAWN_YES )
 		{
 			Respawn(); 
 		}
@@ -171,7 +172,7 @@ void CItem::Materialize( void )
 
 #define SF_SUIT_SHORTLOGON		0x0001
 
-class CItemSuit : public CItem
+class CItemFakeSuit : public CItem
 {
 	void Spawn( void )
 	{ 
@@ -181,24 +182,166 @@ class CItemSuit : public CItem
 	}
 	void Precache( void )
 	{
-		PRECACHE_MODEL( "models/w_suit.mdl" );
+		PRECACHE_MODEL ("models/w_suit.mdl");
+		PRECACHE_SOUND("player/duke/taunts/special/powerarmor.wav");
 	}
 	BOOL MyTouch( CBasePlayer *pPlayer )
 	{
-		if( pPlayer->pev->weapons & ( 1<<WEAPON_SUIT ) )
-			return FALSE;
+	//	if ( pPlayer->pev->weapons & (1<<WEAPON_SUIT) )
+	//		return FALSE;
 
-		if( pev->spawnflags & SF_SUIT_SHORTLOGON )
-			EMIT_SOUND_SUIT( pPlayer->edict(), "!HEV_A0" );		// short version of suit logon,
-		else
-			EMIT_SOUND_SUIT( pPlayer->edict(), "!HEV_AAx" );	// long version of suit logon
+	//	if ( pev->spawnflags & SF_SUIT_SHORTLOGON )
+		EMIT_SOUND_DYN(ENT(pPlayer->pev), CHAN_VOICE, "player/duke/taunts/special/powerarmor.wav", 1, ATTN_NORM, 0, 150);
 
-		pPlayer->pev->weapons |= ( 1 << WEAPON_SUIT );
+		CBaseEntity *suit = Create("item_duke", pev->origin, pev->angles, edict());
+	//	else
+	//		EMIT_SOUND_SUIT(pPlayer->edict(), "!HEV_AAx");	// long version of suit logon
+
+	//	pPlayer->pev->weapons |= (1<<WEAPON_SUIT);
 		return TRUE;
 	}
 };
 
-LINK_ENTITY_TO_CLASS( item_suit, CItemSuit )
+//LINK_ENTITY_TO_CLASS(item_suit, CItemSuit);
+
+class CItemSuit : public CItem
+{
+	void Spawn(void)
+	{
+		Precache();
+		SET_MODEL(ENT(pev), "models/w_suit.mdl");
+		CItem::Spawn();
+	}
+	void Precache(void)
+	{
+		PRECACHE_MODEL("models/w_suit.mdl");
+	}
+	BOOL MyTouch(CBasePlayer *pPlayer)
+	{
+		if (pPlayer->pev->weapons & (1 << WEAPON_SUIT))
+			return FALSE;
+
+	//	if (pev->spawnflags & SF_SUIT_SHORTLOGON)
+	//		EMIT_SOUND_SUIT(pPlayer->edict(), "!HEV_A0");		// short version of suit logon,
+	//	else
+	//		EMIT_SOUND_SUIT(pPlayer->edict(), "!HEV_AAx");	// long version of suit logon
+
+		pPlayer->pev->weapons |= (1 << WEAPON_SUIT);
+		return TRUE;
+	}
+};
+
+LINK_ENTITY_TO_CLASS(item_suit, CItemFakeSuit);
+LINK_ENTITY_TO_CLASS(item_duke, CItemSuit);
+
+
+
+class CItemKevlar : public CItem
+{
+	void Spawn(void)
+	{
+		Precache();
+		SET_MODEL(ENT(pev), "models/w_armor.mdl");
+		CItem::Spawn();
+	}
+	void Precache(void)
+	{
+		PRECACHE_MODEL("models/w_armor.mdl");
+		PRECACHE_SOUND("items/kevlar.wav");
+	}
+	BOOL MyTouch(CBasePlayer *pPlayer)
+	{
+		if (pPlayer->pev->deadflag != DEAD_NO)
+		{
+			return FALSE;
+		}
+
+		if ((pPlayer->pev->armorvalue < MAX_NORMAL_BATTERY) &&
+			(pPlayer->pev->weapons & (1 << WEAPON_SUIT)))
+		{
+			int pct;
+			char szcharge[64];
+
+			pPlayer->pev->armorvalue += gSkillData.kevlarCapacity;
+			pPlayer->pev->armorvalue = Q_min(pPlayer->pev->armorvalue, MAX_NORMAL_BATTERY);
+
+			EMIT_SOUND(pPlayer->edict(), CHAN_ITEM, "items/kevlar.wav", 1, ATTN_NORM);
+
+			MESSAGE_BEGIN(MSG_ONE, gmsgItemPickup, NULL, pPlayer->pev);
+			WRITE_STRING(STRING(pev->classname));
+			MESSAGE_END();
+
+
+			// Suit reports new power level
+			// For some reason this wasn't working in release build -- round it.
+			pct = (int)((float)(pPlayer->pev->armorvalue * 100.0) * (1.0 / MAX_NORMAL_BATTERY) + 0.5);
+			pct = (pct / 5);
+			if (pct > 0)
+				pct--;
+
+			sprintf(szcharge, "!HEV_%1dP", pct);
+
+			//EMIT_SOUND_SUIT(ENT(pev), szcharge);
+			pPlayer->SetSuitUpdate(szcharge, FALSE, SUIT_NEXT_IN_30SEC);
+			return TRUE;
+		}
+		return FALSE;
+	}
+};
+LINK_ENTITY_TO_CLASS(item_kevlar, CItemKevlar);
+class CItemUsedKevlar : public CItem
+{
+	void Spawn(void)
+	{
+		Precache();
+		SET_MODEL(ENT(pev), "models/w_armor.mdl");
+		CItem::Spawn();
+	}
+	void Precache(void)
+	{
+		PRECACHE_MODEL("models/w_armor.mdl");
+		PRECACHE_SOUND("items/kevlar.wav");
+	}
+	BOOL MyTouch(CBasePlayer *pPlayer)
+	{
+		if (pPlayer->pev->deadflag != DEAD_NO)
+		{
+			return FALSE;
+		}
+
+		if ((pPlayer->pev->armorvalue < MAX_NORMAL_BATTERY) &&
+			(pPlayer->pev->weapons & (1 << WEAPON_SUIT)))
+		{
+			int pct;
+			char szcharge[64];
+
+			pPlayer->pev->armorvalue += gSkillData.usedKevlarCapacity;
+			pPlayer->pev->armorvalue = Q_min(pPlayer->pev->armorvalue, MAX_NORMAL_BATTERY);
+
+			EMIT_SOUND(pPlayer->edict(), CHAN_ITEM, "items/kevlar.wav", 1, ATTN_NORM);
+
+			MESSAGE_BEGIN(MSG_ONE, gmsgItemPickup, NULL, pPlayer->pev);
+			WRITE_STRING(STRING(pev->classname));
+			MESSAGE_END();
+
+
+			// Suit reports new power level
+			// For some reason this wasn't working in release build -- round it.
+			pct = (int)((float)(pPlayer->pev->armorvalue * 100.0) * (1.0 / MAX_NORMAL_BATTERY) + 0.5);
+			pct = (pct / 5);
+			if (pct > 0)
+				pct--;
+
+			sprintf(szcharge, "!HEV_%1dP", pct);
+
+			//EMIT_SOUND_SUIT(ENT(pev), szcharge);
+			pPlayer->SetSuitUpdate(szcharge, FALSE, SUIT_NEXT_IN_30SEC);
+			return TRUE;
+		}
+		return FALSE;
+	}
+};
+LINK_ENTITY_TO_CLASS(item_usedkevlar, CItemUsedKevlar);
 
 class CItemBattery : public CItem
 {
@@ -220,8 +363,8 @@ class CItemBattery : public CItem
 			return FALSE;
 		}
 
-		if( ( pPlayer->pev->armorvalue < MAX_NORMAL_BATTERY ) &&
-			( pPlayer->pev->weapons & ( 1 << WEAPON_SUIT ) ) )
+		if ((pPlayer->pev->armorvalue < MAX_NORMAL_BATTERY) &&
+			(pPlayer->pev->weapons & (1<<WEAPON_SUIT)) && !CVAR_GET_FLOAT("duke_nosuitcharger"))
 		{
 			int pct;
 			char szcharge[64];
@@ -268,8 +411,10 @@ class CItemAntidote : public CItem
 	}
 	BOOL MyTouch( CBasePlayer *pPlayer )
 	{
-		pPlayer->SetSuitUpdate( "!HEV_DET4", FALSE, SUIT_NEXT_IN_1MIN );
+		pPlayer->SetSuitUpdate("!HEV_DET4", FALSE, SUIT_NEXT_IN_1MIN);
 
+		pPlayer->pev->iuser4 = T_PICKEDUPHEALTH;
+		
 		pPlayer->m_rgItems[ITEM_ANTIDOTE] += 1;
 		return TRUE;
 	}

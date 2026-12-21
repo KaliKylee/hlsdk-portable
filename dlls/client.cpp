@@ -24,6 +24,7 @@
 */
 
 #include "extdll.h"
+#include "hnuked_log.h"
 #include "util.h"
 #include "cbase.h"
 #include "saverestore.h"
@@ -191,6 +192,8 @@ void ClientPutInServer( edict_t *pEntity )
 	CBasePlayer *pPlayer;
 
 	entvars_t *pev = &pEntity->v;
+
+	HNuked_Log( "ClientPutInServer: jogador entrou (mapa %s)", STRING( gpGlobals->mapname ) );
 
 	pPlayer = GetClassPtr( (CBasePlayer *)pev );
 	pPlayer->SetCustomDecalFrames( -1 ); // Assume none;
@@ -703,6 +706,7 @@ static int g_serveractive = 0;
 
 void ServerDeactivate( void )
 {
+	HNuked_Log( "ServerDeactivate" );
 	//ALERT( at_console, "ServerDeactivate()\n" );
 
 	// It's possible that the engine will call this function more times than is necessary
@@ -724,6 +728,7 @@ void ServerActivate( edict_t *pEdictList, int edictCount, int clientMax )
 	CBaseEntity	*pClass;
 
 	//ALERT( at_console, "ServerActivate()\n" );
+	HNuked_Log( "ServerActivate: mapa=%s clientMax=%d edicts=%d", STRING( gpGlobals->mapname ), clientMax, edictCount );
 
 	// Every call to ServerActivate should be matched by a call to ServerDeactivate
 	g_serveractive = 1;
@@ -827,6 +832,10 @@ void ClientPrecache( void )
 
 	PRECACHE_SOUND( "player/pl_fallpain2.wav" );
 	PRECACHE_SOUND( "player/pl_fallpain3.wav" );
+	PRECACHE_SOUND( "player/duke/pain39.wav" );		//fallpain
+	PRECACHE_SOUND( "player/duke/DSCREM04.wav" );	//fallscream
+	PRECACHE_SOUND( "player/duke/DMDEATH.wav" );	//death
+	PRECACHE_SOUND( "player/duke/LAND.wav" );		//landing sound
 
 	PRECACHE_SOUND( "player/pl_step1.wav" );		// walk on concrete
 	PRECACHE_SOUND( "player/pl_step2.wav" );
@@ -911,7 +920,9 @@ void ClientPrecache( void )
 	PRECACHE_SOUND( "player/pl_pain6.wav" );
 	PRECACHE_SOUND( "player/pl_pain7.wav" );
 
-	PRECACHE_MODEL( "models/player.mdl" );
+	PRECACHE_MODEL("models/player.mdl");
+	PRECACHE_MODEL("models/duke.mdl");
+	PRECACHE_MODEL("models/player/duke/duke.mdl");
 
 	// hud sounds
 	PRECACHE_SOUND( "common/wpn_hudoff.wav" );
@@ -921,15 +932,113 @@ void ClientPrecache( void )
 	PRECACHE_SOUND( "common/wpn_denyselect.wav" );
 
 	// geiger sounds
-	PRECACHE_SOUND( "player/geiger6.wav" );
-	PRECACHE_SOUND( "player/geiger5.wav" );
-	PRECACHE_SOUND( "player/geiger4.wav" );
-	PRECACHE_SOUND( "player/geiger3.wav" );
-	PRECACHE_SOUND( "player/geiger2.wav" );
-	PRECACHE_SOUND( "player/geiger1.wav" );
 
-	if( giPrecacheGrunt )
-		UTIL_PrecacheOther( "monster_human_grunt" );
+	PRECACHE_SOUND("player/geiger6.wav");
+	PRECACHE_SOUND("player/geiger5.wav");
+	PRECACHE_SOUND("player/geiger4.wav");
+	PRECACHE_SOUND("player/geiger3.wav");
+	PRECACHE_SOUND("player/geiger2.wav");
+	PRECACHE_SOUND("player/geiger1.wav");
+
+	if (giPrecacheGrunt)
+		UTIL_PrecacheOther("monster_human_grunt");
+
+
+	//REGULAR TAUNTS
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/EATSHT01.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/FORCE01.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/GOTHRT01.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/HOLYCW01.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/HOLYSH02.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/HURTSTOBEYOU.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/IMGOOD12.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/INHELL01.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/PIECE02.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/RIPEM08.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/ROCKIN02.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/VO_E5L5_Duke_ICU.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/VO_MQ_Duke_BigBang.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/VO_MQ_Duke_Cobra.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/VO_MQ_Duke_GranTorino.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/BONVOYAGE.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/FROMLASVEGAS.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/MOREWHERECAMEFROM.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/DUKESENTYA.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/icameisaw.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/asskickingtime.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/allyougot.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/bringiton.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/TERMIN01.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/YIPPIE01.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/YOUSUCK.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/headsup.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/damnimgood.wav");
+	//GIBBED
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/LOTOFGUTS.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/QUITBLEEDING.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/WHOSNEXT.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/ANOTHERDAY.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/BRAINANDBLOOD.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/CHETLANDS.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/DOUCHE.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/SUKIT01.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/bigbleed.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/gutsglory.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/whatamess.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/fallenapart.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedenemy/restinpieces.wav");
+	//KILLED FRIENDS
+	PRECACHE_SOUND("player/duke/taunts/killedfriend/HAPPEN01.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedfriend/DAMN03.wav");
+	PRECACHE_SOUND("player/duke/taunts/killedfriend/DAMNIT04.wav");
+	//PICKUPS
+	PRECACHE_SOUND("player/duke/taunts/pickup/GROOVY02.wav");
+	PRECACHE_SOUND("player/duke/taunts/pickup/HAIL01.wav");
+	PRECACHE_SOUND("player/duke/taunts/pickup/NEEDED03.wav");
+	PRECACHE_SOUND("player/duke/taunts/pickup/ComeGetSome.wav");
+	PRECACHE_SOUND("player/duke/taunts/pickup/Convenient.wav");
+	PRECACHE_SOUND("player/duke/taunts/pickup/FreshHardware.wav");
+	PRECACHE_SOUND("player/duke/taunts/pickup/Groovy.wav");
+	PRECACHE_SOUND("player/duke/taunts/pickup/JustLikeChristmas.wav");
+	PRECACHE_SOUND("player/duke/taunts/pickup/MoreEquipement.wav");
+	PRECACHE_SOUND("player/duke/taunts/pickup/MuchBetter.wav");
+	PRECACHE_SOUND("player/duke/taunts/pickup/PAYBACKTIME.wav");
+	PRECACHE_SOUND("player/duke/taunts/pickup/COOL01.wav");
+	PRECACHE_SOUND("player/duke/taunts/pickup/WANSOM4A.wav");
+	//SPECIAL
+	PRECACHE_SOUND("player/duke/taunts/special/WHIPYU01.wav");
+	PRECACHE_SOUND("player/duke/taunts/special/VO_E5L7_Duke_FlamingAlienBitch.wav");
+	PRECACHE_SOUND("player/duke/taunts/special/DIESOB03.wav");
+	PRECACHE_SOUND("player/duke/taunts/special/wontbeinthesequel.wav");
+	PRECACHE_SOUND("player/duke/taunts/special/acrowbar.wav");
+	//OTHER
+	PRECACHE_SOUND("player/duke/taunts/WHRSIT05.wav");
+	PRECACHE_SOUND("player/duke/taunts/USEDENY.wav");
+	//INTRO
+	PRECACHE_SOUND("player/duke/taunts/intro/ABORT01.wav");
+	PRECACHE_SOUND("player/duke/taunts/intro/behere.wav");
+	PRECACHE_SOUND("player/duke/taunts/intro/behere2.wav");
+	PRECACHE_SOUND("player/duke/taunts/intro/bornready.wav");
+	PRECACHE_SOUND("player/duke/taunts/intro/CHEW05.wav");
+	PRECACHE_SOUND("player/duke/taunts/intro/CON03.wav");
+	PRECACHE_SOUND("player/duke/taunts/intro/dejavu.wav");
+	PRECACHE_SOUND("player/duke/taunts/intro/dreams.wav");
+	PRECACHE_SOUND("player/duke/taunts/intro/old.wav");
+	PRECACHE_SOUND("player/duke/taunts/intro/seatbelts.wav");
+	PRECACHE_SOUND("player/duke/taunts/intro/VACATN01.wav");
+	//PAIN
+	PRECACHE_SOUND("player/duke/taunts/pain/GASPS07.wav");
+	PRECACHE_SOUND("player/duke/taunts/pain/DSCREM15.wav");
+	PRECACHE_SOUND("player/duke/taunts/pain/DSCREM16.wav");
+	PRECACHE_SOUND("player/duke/taunts/pain/DSCREM17.wav");
+	PRECACHE_SOUND("player/duke/taunts/pain/DSCREM38.wav");
+
+	//MISSING PRECACHE
+	PRECACHE_MODEL("models/w_grenade.mdl");	// grenade
+	PRECACHE_SOUND("weapons/hks1.wav");
+	PRECACHE_SOUND("weapons/hks2.wav");
+	PRECACHE_SOUND("weapons/hks3.wav");
+
 }
 
 /*

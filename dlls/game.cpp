@@ -13,6 +13,7 @@
 *
 ****/
 #include "extdll.h"
+#include "hnuked_log.h"
 #include "eiface.h"
 #include "util.h"
 #include "game.h"
@@ -55,6 +56,10 @@ cvar_t allow_spectators = { "allow_spectators", "0", FCVAR_SERVER };	// 0 preven
 cvar_t multibyte_only = { "mp_multibyte_only", "0", FCVAR_SERVER };
 
 cvar_t mp_chattime	= { "mp_chattime","10", FCVAR_SERVER };
+
+// DUKE
+
+cvar_t	nosuitcharger = { "duke_nosuitcharger", "1", FCVAR_SERVER };
 
 // Engine Cvars
 cvar_t *g_psv_gravity;
@@ -403,6 +408,14 @@ cvar_t	sk_battery1	= { "sk_battery1","0" };
 cvar_t	sk_battery2	= { "sk_battery2","0" };			
 cvar_t	sk_battery3	= { "sk_battery3","0" };			
 
+cvar_t	sk_kevlar1	= { "sk_kevlar1","0" };			
+cvar_t	sk_kevlar2 = { "sk_kevlar2", "0" };
+cvar_t	sk_kevlar3 = { "sk_kevlar3", "0" };
+
+cvar_t	sk_kevlarused1 = { "sk_kevlarused1", "0" };
+cvar_t	sk_kevlarused2 = { "sk_kevlarused2", "0" };
+cvar_t	sk_kevlarused3 = { "sk_kevlarused3", "0" };
+
 cvar_t	sk_healthcharger1	= { "sk_healthcharger1","0" };		
 cvar_t	sk_healthcharger2	= { "sk_healthcharger2","0" };		
 cvar_t	sk_healthcharger3	= { "sk_healthcharger3","0" };		
@@ -467,6 +480,8 @@ cvar_t sv_busters = { "sv_busters", "0" };
 // This gets called one time when the game is initialied
 void GameDLLInit( void )
 {
+	HNuked_Log( "GameDLLInit" );
+
 	g_psv_gravity = CVAR_GET_POINTER( "sv_gravity" );
 	g_psv_aim = CVAR_GET_POINTER( "sv_aim" );
 	g_psv_allow_autoaim = CVAR_GET_POINTER( "sv_allow_autoaim" );
@@ -513,6 +528,10 @@ void GameDLLInit( void )
 	CVAR_REGISTER( &mp_chattime );
 	CVAR_REGISTER( &sv_busters );
 
+
+	//DUKE
+
+	CVAR_REGISTER(&nosuitcharger);
 
 // REGISTER CVARS FOR SKILL LEVEL STUFF
 	// Agrunt
@@ -834,6 +853,14 @@ void GameDLLInit( void )
 	CVAR_REGISTER( &sk_battery2 );
 	CVAR_REGISTER( &sk_battery3 );
 
+	CVAR_REGISTER( &sk_kevlar1 );
+	CVAR_REGISTER( &sk_kevlar2 );
+	CVAR_REGISTER( &sk_kevlar3 );
+
+	CVAR_REGISTER( &sk_kevlarused1 );
+	CVAR_REGISTER( &sk_kevlarused2 );
+	CVAR_REGISTER( &sk_kevlarused3 );
+
 	CVAR_REGISTER( &sk_healthcharger1 );
 	CVAR_REGISTER( &sk_healthcharger2 );
 	CVAR_REGISTER( &sk_healthcharger3 );
@@ -892,5 +919,6 @@ void GameDLLInit( void )
 	CVAR_REGISTER( &sv_pushable_fixed_tick_fudge );
 
 	SERVER_COMMAND( "exec skill.cfg\n" );
+	SERVER_COMMAND( "exec skill_duke.cfg\n" );
 }
 

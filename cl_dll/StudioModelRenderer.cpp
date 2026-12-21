@@ -448,6 +448,11 @@ void CStudioModelRenderer::StudioSetUpTransform( int trivial_accept )
 
 	VectorCopy( m_pCurrentEntity->origin, modelpos );
 
+	if (m_pCurrentEntity->curstate.renderfx == kRenderFxShrinked)
+	{
+		modelpos[2] = m_pCurrentEntity->origin[2] - 26;
+	}
+
 // TODO: should really be stored with the entity instead of being reconstructed
 // TODO: should use a look-up table
 // TODO: could cache lazily, stored in the entity
@@ -704,6 +709,22 @@ void CStudioModelRenderer::StudioFxTransform( cl_entity_t *ent, float transform[
 			transform[1][1] *= scale;
 			transform[2][1] *= scale;
 		}
+		break;
+	case kRenderFxShrinked:
+	{
+		float scale;
+
+		scale = 0.25;
+		transform[0][0] *= scale;
+		transform[1][0] *= scale;
+		transform[2][0] *= scale;
+		transform[0][1] *= scale;
+		transform[1][1] *= scale;
+		transform[2][1] *= scale;
+		transform[0][2] *= scale;
+		transform[1][2] *= scale;
+		transform[2][2] *= scale;
+	}
 	break;
 	}
 }
@@ -1380,7 +1401,7 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 
 	m_pStudioHeader = (studiohdr_t *)IEngineStudio.Mod_Extradata( m_pRenderModel );
 	IEngineStudio.StudioSetHeader( m_pStudioHeader );
-	IEngineStudio.SetRenderModel( m_pRenderModel );
+	IEngineStudio.SetRenderModel(m_pRenderModel);
 
 	if( pplayer->gaitsequence )
 	{

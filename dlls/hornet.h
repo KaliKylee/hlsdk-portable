@@ -57,4 +57,28 @@ public:
 	int m_iHornetType;
 	float m_flFlySpeed;
 };
+
+class CBlasterProjectile : public CBaseMonster
+{
+public:
+	void Spawn(void);
+	void Precache(void);
+	int	 Classify(void);
+	int  IRelationship(CBaseEntity *pTarget);
+	virtual int		Save(CSave &save);
+	virtual int		Restore(CRestore &restore);
+	static	TYPEDESCRIPTION m_SaveData[];
+
+	void IgniteTrail(void);
+	void EXPORT StartDart(void);
+	void EXPORT DartTouch(CBaseEntity *pOther);
+	void EXPORT DieTouch(CBaseEntity *pOther);
+
+	int TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType);
+
+	float			m_flStopAttack;
+	int				m_iHornetType;
+	float			m_flFlySpeed;
+};
+
 #endif // HORNET_H

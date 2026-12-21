@@ -295,11 +295,11 @@ public:
 	Activity GetSmallFlinchActivity( void );
 	virtual void Killed( entvars_t *pevAttacker, int iGib );
 	virtual void GibMonster( void );
-	BOOL ShouldGibMonster( int iGib );
-	void CallGibMonster( void );
-	virtual BOOL HasHumanGibs( void );
-	virtual BOOL HasAlienGibs( void );
-	virtual void FadeMonster( void );	// Called instead of GibMonster() when gibs are disabled
+	BOOL		 ShouldGibMonster( int iGib );
+	void		 CallGibMonster(void);
+	virtual BOOL	HasHumanGibs( void );
+	virtual BOOL	HasAlienGibs( void );
+	virtual void	FadeMonster( void );	// Called instead of GibMonster() when gibs are disabled
 
 	Vector ShootAtEnemy( const Vector &shootOrigin );
 	virtual Vector BodyTarget( const Vector &posSrc ) { return Center() * 0.75 + EyePosition() * 0.25; };		// position to shoot at

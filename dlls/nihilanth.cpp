@@ -130,6 +130,8 @@ public:
 	float m_flShootTime;
 
 	EHANDLE m_hFriend[3];
+
+	BOOL saidTaunt;
 };
 
 LINK_ENTITY_TO_CLASS( monster_nihilanth, CNihilanth )
@@ -343,7 +345,8 @@ void CNihilanth::Precache( void )
 	PRECACHE_SOUND_ARRAY( pLaughSounds );
 	PRECACHE_SOUND_ARRAY( pPainSounds );
 	PRECACHE_SOUND_ARRAY( pDeathSounds );
-	PRECACHE_SOUND( "debris/beamstart7.wav" );
+	PRECACHE_SOUND("debris/beamstart7.wav");
+	saidTaunt = FALSE;
 }
 
 void CNihilanth::UpdateOnRemove()
@@ -455,7 +458,22 @@ void CNihilanth::DyingThink( void )
 	{
 		Flight();
 
-		if( fabs( pev->origin.z - m_flMaxZ ) < 16 )
+		if (!saidTaunt)
+		{
+
+			CBaseEntity *pPlayer = NULL;
+			if ((pPlayer = UTIL_FindEntityInSphere(pPlayer, pev->origin, 50000)) != NULL)
+			{
+				if (FClassnameIs(pPlayer->pev, "player"))
+				{
+					pPlayer->pev->iuser4 = T_KILLEDBOSS;
+					ALERT(at_aiconsole, "[TAUNT] :: [%s] was the boss\n", STRING(pev->classname));
+					saidTaunt = TRUE;
+				}
+			}
+		}
+
+		if (fabs( pev->origin.z - m_flMaxZ ) < 16)
 		{
 			pev->velocity = Vector( 0, 0, 0 );
 			FireTargets( m_szDeadUse, this, this, USE_ON, 1.0 );

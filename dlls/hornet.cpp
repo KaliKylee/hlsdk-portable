@@ -433,3 +433,216 @@ void CHornet::DieTouch( CBaseEntity *pOther )
 	SetThink( &CBaseEntity::SUB_Remove );
 	pev->nextthink = gpGlobals->time + 1.0f;// stick around long enough for the sound to finish!
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+int iBlasterTrail;
+int iBlasterPuff;
+
+LINK_ENTITY_TO_CLASS(blasterprojectile, CBlasterProjectile);
+
+//=========================================================
+// Save/Restore
+//=========================================================
+TYPEDESCRIPTION	CBlasterProjectile::m_SaveData[] =
+{
+	DEFINE_FIELD(CBlasterProjectile, m_flStopAttack, FIELD_TIME),
+	DEFINE_FIELD(CBlasterProjectile, m_iHornetType, FIELD_INTEGER),
+	DEFINE_FIELD(CBlasterProjectile, m_flFlySpeed, FIELD_FLOAT),
+};
+
+IMPLEMENT_SAVERESTORE(CBlasterProjectile, CBaseMonster);
+
+//=========================================================
+// don't let hornets gib, ever.
+//=========================================================
+int CBlasterProjectile::TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType)
+{
+	// filter these bits a little.
+	bitsDamageType &= ~(DMG_ALWAYSGIB);
+	bitsDamageType |= DMG_NEVERGIB;
+
+	return CBaseMonster::TakeDamage(pevInflictor, pevAttacker, flDamage, bitsDamageType);
+}
+
+//=========================================================
+//=========================================================
+void CBlasterProjectile::Spawn(void)
+{
+	Precache();
+
+	pev->movetype = MOVETYPE_FLY;
+	pev->solid = SOLID_BBOX;
+	pev->takedamage = DAMAGE_YES;
+	pev->flags |= FL_MONSTER;
+	pev->health = 1;// weak!
+
+	m_flStopAttack = gpGlobals->time + 5.0;
+
+	m_flFieldOfView = 0.9; // +- 25 degrees
+
+	m_iHornetType = HORNET_TYPE_RED;
+	m_flFlySpeed = HORNET_RED_SPEED;
+
+	SET_MODEL(ENT(pev), "models/w_blasterprojectile.mdl");
+	UTIL_SetSize(pev, Vector(-4, -4, -4), Vector(4, 4, 4));
+
+	SetTouch(&CBlasterProjectile::DieTouch);
+	SetThink(&CBlasterProjectile::StartDart);
+
+	edict_t *pSoundEnt = pev->owner;
+	if (!pSoundEnt)
+		pSoundEnt = edict();
+
+	if (!FNullEnt(pev->owner) && (pev->owner->v.flags & FL_CLIENT))
+	{
+		pev->dmg = gSkillData.plrDmgHornet * 3;
+	}
+	else
+	{
+		// no real owner, or owner isn't a client. 
+		pev->dmg = gSkillData.monDmgHornet * 3;
+	}
+
+	pev->nextthink = gpGlobals->time + 0.1;
+	ResetSequenceInfo();
+}
+
+
+void CBlasterProjectile::Precache()
+{
+	PRECACHE_MODEL("models/w_blasterprojectile.mdl");
+
+	PRECACHE_SOUND("weapons/blaster_fire.wav");
+
+	PRECACHE_SOUND("weapons/blaster_hit.wav");
+
+	PRECACHE_SOUND("weapons/shrinkray_effect.wav");
+
+	iBlasterPuff = PRECACHE_MODEL("sprites/muz1.spr");
+	iBlasterTrail = PRECACHE_MODEL("sprites/laserbeam.spr");
+}
+
+//=========================================================
+// hornets will never get mad at each other, no matter who the owner is.
+//=========================================================
+int CBlasterProjectile::IRelationship(CBaseEntity *pTarget)
+{
+	if (pTarget->pev->modelindex == pev->modelindex)
+	{
+		return R_NO;
+	}
+
+	return CBaseMonster::IRelationship(pTarget);
+}
+
+//=========================================================
+// ID's Hornet as their owner
+//=========================================================
+int CBlasterProjectile::Classify(void)
+{
+
+	if (pev->owner && pev->owner->v.flags & FL_CLIENT)
+	{
+		return CLASS_PLAYER_BIOWEAPON;
+	}
+
+	return	CLASS_ALIEN_BIOWEAPON;
+}
+//=========================================================
+// StartDart - starts a hornet out just flying straight.
+//=========================================================
+void CBlasterProjectile::StartDart(void)
+{
+	IgniteTrail();
+
+	SetTouch(&CBlasterProjectile::DartTouch);
+
+	SetThink(&CBlasterProjectile::SUB_Remove);
+	pev->nextthink = gpGlobals->time + 4;
+}
+
+void CBlasterProjectile::IgniteTrail(void)
+{
+	// trail
+	
+	MESSAGE_BEGIN(MSG_BROADCAST, SVC_TEMPENTITY);
+	WRITE_BYTE(TE_BEAMFOLLOW);
+	WRITE_SHORT(entindex());	// entity
+	WRITE_SHORT(iBlasterTrail);	// model
+	WRITE_BYTE(1); // life
+	WRITE_BYTE(4);  // width
+
+	WRITE_BYTE(255);   // r, g, b
+	WRITE_BYTE(150);   // r, g, b
+	WRITE_BYTE(0);   // r, g, b
+
+	WRITE_BYTE(255);	// brightness
+
+	MESSAGE_END();	
+}
+
+void CBlasterProjectile::DartTouch(CBaseEntity *pOther)
+{
+	DieTouch(pOther);
+}
+
+void CBlasterProjectile::DieTouch(CBaseEntity *pOther)
+{
+	if (pOther && pOther->pev->takedamage)
+	{
+		pOther->TakeDamage(pev, VARS(pev->owner), pev->dmg, DMG_BULLET);
+	}
+
+	EMIT_SOUND(ENT(pev), CHAN_VOICE, "weapons/blaster_hit.wav", 1, 2);
+
+	MESSAGE_BEGIN(MSG_PVS, SVC_TEMPENTITY, pev->origin);
+	WRITE_BYTE(TE_SPRITE);
+	WRITE_COORD(pev->origin.x);	// pos
+	WRITE_COORD(pev->origin.y);
+	WRITE_COORD(pev->origin.z);
+	WRITE_SHORT(iBlasterPuff);		// model
+	WRITE_BYTE(8);				// size * 10
+	WRITE_BYTE(128);			// brightness
+	MESSAGE_END();
+
+	pev->modelindex = 0;// so will disappear for the 0.1 secs we wait until NEXTTHINK gets rid
+	pev->solid = SOLID_NOT;
+
+	SetThink(&CBlasterProjectile::SUB_Remove);
+	pev->nextthink = gpGlobals->time + 1;// stick around long enough for the sound to finish!
+}
+

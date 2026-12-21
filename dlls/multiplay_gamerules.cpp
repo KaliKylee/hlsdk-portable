@@ -515,7 +515,7 @@ void CHalfLifeMultiplay::PlayerSpawn( CBasePlayer *pPlayer )
 	iOldAutoWepSwitch = pPlayer->m_iAutoWepSwitch;
 
 	pPlayer->m_iAutoWepSwitch = 1;
-	pPlayer->pev->weapons |= ( 1 << WEAPON_SUIT );
+	//pPlayer->pev->weapons |= ( 1 << WEAPON_SUIT );
 
 	addDefault = TRUE;
 
@@ -527,9 +527,10 @@ void CHalfLifeMultiplay::PlayerSpawn( CBasePlayer *pPlayer )
 
 	if( addDefault )
 	{
-		pPlayer->GiveNamedItem( "weapon_crowbar" );
-		pPlayer->GiveNamedItem( "weapon_9mmhandgun" );
-		pPlayer->GiveAmmo( 68, "9mm", _9MM_MAX_CARRY );// 4 full reloads
+		pPlayer->GiveNamedItem("weapon_crowbar_hl");
+		pPlayer->GiveNamedItem("weapon_kick");
+		pPlayer->GiveNamedItem("weapon_9mmhandgun");
+	//	pPlayer->GiveAmmo( 68, "9mm", _9MM_MAX_CARRY );// 4 full reloads
 	}
 
 	pPlayer->m_iAutoWepSwitch = iOldAutoWepSwitch;

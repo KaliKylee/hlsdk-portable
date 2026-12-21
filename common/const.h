@@ -125,6 +125,32 @@
 #define EF_REQUEST_PHS		(1<<30)	// This entity requested phs bitvector instead of pvsbitvector in AddToFullPack calls
 // g-cont. one reserved bit here for me
 
+// Taunts
+#define T_TAUNTCHANCE			20
+
+#define T_KILLEDENEMY			1
+#define T_KILLEDFRIEND			2
+#define T_KILLEDGIBBED			4
+#define T_ISBIG					8
+#define T_PICKEDUPAMMO			16
+#define T_PICKEDUPHEALTH		32
+#define T_PICKEDUPWEAPON		64
+
+#define T_WHEREISIT				128
+#define T_INTRO					256
+#define T_TOOKDAMAGE			512
+
+#define T_KILLEDBIG				1024
+#define T_KILLEDBOSS			2048
+
+#define T_WAITTIME				5
+#define T_DAMAGEWAITTIME		0.8
+
+#define T_VOLUME				0.85
+#define T_ATTN					ATTN_NORM
+#define T_CHAN					CHAN_VOICE
+
+
 // entity flags
 #define EFLAG_SLERP			1	// do studio interpolation of this entity
 #define EFLAG_FLESH_SOUND		2
@@ -731,7 +757,8 @@ enum
 	kRenderFxExplode,			// Scale up really big!
 	kRenderFxGlowShell,			// Glowing Shell
 	kRenderFxClampMinScale,		// Keep this sprite from getting very small (SPRITES only!)
-	kRenderFxLightMultiplier	//CTM !!!CZERO added to tell the studiorender that the value in iuser2 is a lightmultiplier
+	kRenderFxLightMultiplier,	//CTM !!!CZERO added to tell the studiorender that the value in iuser2 is a lightmultiplier
+	kRenderFxShrinked			// Half-Nuked: shrink ray effect (client studio renderer scales the model)
 };
 
 typedef unsigned int		func_t;

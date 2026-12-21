@@ -22,9 +22,12 @@
 #pragma once
 #if !defined(HUD_H)
 #define HUD_H
-#define RGB_YELLOWISH 0x00FFA000 //255,160,0
-#define RGB_REDISH 0x00FF1010 //255,160,0
-#define RGB_GREENISH 0x0000A000 //0,160,0
+
+//HUDCOLOR (Half-Nuked)
+//DUKEBLUE 0x006181DD
+#define RGB_YELLOWISH 0x0030AAFF	// > original <   0x00FFA000
+#define RGB_REDISH 0x00FF0000		// > original <   0x00FF1010
+#define RGB_GREENISH 0x0000A000		// > original <   0x0000A000
 
 #include "wrect.h"
 #include "cl_dll.h"
@@ -34,7 +37,7 @@
 #define DHN_DRAWZERO 1
 #define DHN_2DIGITS  2
 #define DHN_3DIGITS  4
-#define MIN_ALPHA	 100	
+#define MIN_ALPHA	 150	
 
 #define		HUDELEM_ACTIVE	1
 

@@ -122,6 +122,8 @@ struct skilldata_t
 	float healthchargerCapacity;
 	float healthkitCapacity;
 	float scientistHeal;
+	float kevlarCapacity;
+	float usedKevlarCapacity;
 
 	// monster damage adj
 	float monHead;
@@ -146,4 +148,7 @@ extern DLL_GLOBAL int		g_iSkillLevel;
 #define SKILL_EASY		1
 #define SKILL_MEDIUM	2
 #define SKILL_HARD		3
+
+#define CHARGER_SPEED	0.05
+
 #endif // SKILL_H

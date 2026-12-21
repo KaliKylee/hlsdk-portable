@@ -408,7 +408,7 @@ void CSqueakGrenade::SuperBounceTouch( CBaseEntity *pOther )
 }
 #endif
 
-LINK_ENTITY_TO_CLASS( weapon_snark, CSqueak )
+//LINK_ENTITY_TO_CLASS( weapon_snark, CSqueak ) // Half-Nuked: snark weapon disabled
 
 void CSqueak::Spawn()
 {

@@ -194,12 +194,13 @@ void CGib::SpawnRandomGibs( entvars_t *pevVictim, int cGibs, int human )
 			pGib->pev->origin.z = pevVictim->absmin.z + pevVictim->size.z * ( RANDOM_FLOAT( 0.0f, 1.0f ) ) + 1.0f;	// absmin.z is in the floor because the engine subtracts 1 to enlarge the box
 
 			// make the gib fly away from the attack vector
-			pGib->pev->velocity = g_vecAttackDir * -1.0f;
+			pGib->pev->velocity = g_vecAttackDir * -0.25;
 
 			// mix in some noise
-			pGib->pev->velocity.x += RANDOM_FLOAT( -0.25f, 0.25f );
-			pGib->pev->velocity.y += RANDOM_FLOAT( -0.25f, 0.25f );
-			pGib->pev->velocity.z += RANDOM_FLOAT( -0.25f, 0.25f );
+			pGib->pev->velocity.x += RANDOM_FLOAT ( -0.25, 0.25 );
+			pGib->pev->velocity.y += RANDOM_FLOAT ( -0.25, 0.25 );
+			//pGib->pev->velocity.z += RANDOM_FLOAT ( -0.25, 0.25 );
+			pGib->pev->velocity.z += RANDOM_FLOAT ( 0.25, 0.5 );
 
 			pGib->pev->velocity = pGib->pev->velocity * RANDOM_FLOAT( 300.0f, 400.0f );
 
@@ -564,7 +565,50 @@ void CBaseMonster::Killed( entvars_t *pevAttacker, int iGib )
 	//unsigned int	cCount = 0;
 	//BOOL		fDone = FALSE;
 
-	if( HasMemory( bits_MEMORY_KILLED ) )
+
+
+	// TAUNT STUFF
+	string_t playerclass = MAKE_STRING("player");
+
+
+
+	if ((pevAttacker->classname == playerclass) && (m_IdealMonsterState != MONSTERSTATE_DEAD))
+	{
+
+		//SPECIAL
+		if (FClassnameIs(ENT(pev), "monster_gargantua") || FClassnameIs(ENT(pev), "monster_gargantua_emperor"))
+		{
+			pevAttacker->iuser4 = T_KILLEDBIG;
+			ALERT(at_aiconsole, "[TAUNT] :: [%s] was a big trashcan\n", STRING(pev->classname));
+		}
+
+
+		//ENEMY
+		else if (Classify() != CLASS_HUMAN_PASSIVE && Classify() != CLASS_PLAYER_ALLY)
+		{
+			if (iGib == GIB_ALWAYS)
+				pevAttacker->iuser4 = T_KILLEDGIBBED;
+			else
+				pevAttacker->iuser4 = T_KILLEDENEMY;
+			ALERT(at_aiconsole, "[TAUNT] :: [%s] was a standard enemy\n", STRING(pev->classname));
+		}
+
+		//ALLY
+		else
+		{
+			pevAttacker->iuser4 = T_KILLEDFRIEND;
+			ALERT(at_aiconsole, "[TAUNT] :: [%s] was friendly\n", STRING(pev->classname));
+		}
+
+		//ALERT(at_aiconsole, "[TAUNT] :: a [%s] was killed by a [%s]\n[TAUNT] :: MESSAGE: %d\n", STRING(pev->classname), STRING(pevAttacker->classname), pevAttacker->iuser4);
+	}
+	else if (pevAttacker->classname == playerclass)
+		ALERT(at_aiconsole, "[TAUNT] :: [%s] was already dead\n", STRING(pev->classname));
+	// END OF TAUNT STUFF
+
+
+
+	if ( HasMemory( bits_MEMORY_KILLED ) )
 	{
 		if( ShouldGibMonster( iGib ) )
 			CallGibMonster();
@@ -899,9 +943,16 @@ int CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, f
 	// react to the damage (get mad)
 	if( ( pev->flags & FL_MONSTER ) && !FNullEnt( pevAttacker ) )
 	{
-		if( pevAttacker->flags & ( FL_MONSTER | FL_CLIENT ) )
+
+		if (bitsDamageType == 1<<24)
 		{
-			// only if the attack was a monster or client!
+			EMIT_SOUND(ENT(pev), CHAN_ITEM, "weapons/shrinkray_effect.wav", 1.0, ATTN_NORM);
+			pev->renderfx = kRenderFxShrinked;
+			UTIL_SetSize(pev, Vector(-12, -12, 0), Vector(12, 12, 24));
+		}
+		if ( pevAttacker->flags & (FL_MONSTER | FL_CLIENT) )
+		{// only if the attack was a monster or client!
+			
 			// enemy's last known position is somewhere down the vector that the attack came from.
 			if( pevInflictor )
 			{
