@@ -377,7 +377,7 @@ void CSatchel::PickupSatchel()
 		m_pPlayer->pev->viewmodel = MAKE_STRING("models/v_pipebomb.mdl");
 		m_pPlayer->pev->weaponmodel = MAKE_STRING("models/p_satchel.mdl");
 #else
-		LoadVModel("models/v_satchel.mdl", m_pPlayer);
+		LoadVModel("models/v_pipebomb.mdl", m_pPlayer);
 #endif
 
 		SendWeaponAnim(SATCHEL_DRAW);
@@ -548,7 +548,7 @@ void CSatchel::WeaponIdle( void )
 					m_pPlayer->pev->viewmodel = MAKE_STRING("models/v_pipebomb_button.mdl");
 					m_pPlayer->pev->weaponmodel = MAKE_STRING("models/p_satchel_radio.mdl");
 			#else
-					LoadVModel("models/v_satchel_radio.mdl", m_pPlayer);
+					LoadVModel("models/v_pipebomb_button.mdl", m_pPlayer);
 			#endif
 
 			m_chargeReady = 1;
@@ -561,7 +561,7 @@ void CSatchel::WeaponIdle( void )
 		m_pPlayer->pev->viewmodel = MAKE_STRING("models/v_pipebomb.mdl");
 		m_pPlayer->pev->weaponmodel = MAKE_STRING("models/p_satchel.mdl");
 #else
-		LoadVModel ( "models/v_satchel.mdl", m_pPlayer );
+		LoadVModel ( "models/v_pipebomb.mdl", m_pPlayer );
 #endif
 
 		SendWeaponAnim( SATCHEL_DRAW );
