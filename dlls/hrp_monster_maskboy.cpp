@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Maskboy
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -22,30 +19,22 @@
 #include "monsters.h"
 #include "zombie.h"
 
-//=========================================================
-// Monster's Class Declaration Go Here
-//=========================================================
 class CMaskboy : public CZombie
 {
 public:
-	// Spawn and precache
 	void Spawn( void );
 	void Precache( void );
 
-	// Relationship and yaw speed
 	int Classify( void ) { return CLASS_ALIEN_MONSTER; }
 
-	// Animation and damage stuff
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 
-	// Sound stuff
 	void AlertSound( void );
 	void AttackSound( void );
 	void IdleSound( void );
 	void PainSound( void );
 
-	// Sounds arrays
 	static const char *pAlertSounds[];
 	static const char *pAttackHitSounds[];
 	static const char *pAttackMissSounds[];
@@ -55,9 +44,6 @@ public:
 };
 LINK_ENTITY_TO_CLASS( monster_maskboy, CMaskboy );
 
-//=========================================================
-// Monster's Sounds Arrays Go Here
-//=========================================================
 const char *CMaskboy::pAlertSounds[] =
 {
 	"maskboy/mb_alert1.wav",
@@ -102,7 +88,7 @@ void CMaskboy::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/maskboy.mdl" );
 
@@ -126,7 +112,7 @@ void CMaskboy::Precache( void )
 	int i;
 
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/maskboy.mdl" );
 
@@ -201,7 +187,6 @@ void CMaskboy::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 int CMaskboy::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	// HACK HACK --- until we fix this.
 	if ( IsAlive() )
 		PainSound();
 

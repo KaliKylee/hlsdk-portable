@@ -22,7 +22,7 @@ namespace
 class Handler : public ActionSignal
 {
 private:
-	
+
 	ConsolePanel* _consolePanel;
 
 public:
@@ -48,11 +48,11 @@ public:
 ConsolePanel::ConsolePanel(int x,int y,int wide,int tall) : Panel(x,y,wide,tall)
 {
 	setBorder(new EtchedBorder());
-	
+
 	_textGrid=new TextGrid(80,21,5,5,200,100);
 	_textGrid->setBorder(new LoweredBorder());
 	_textGrid->setParent(this);
-	
+
 	_textEntry=new TextEntry("",5,5,200,20);
 	_textEntry->setParent(this);
 	_textEntry->addActionSignal(new Handler(this));
@@ -88,7 +88,7 @@ void ConsolePanel::doExecCommand()
 void ConsolePanel::setSize(int wide,int tall)
 {
 	Panel::setSize(wide,tall);
-		
+
 	getPaintSize(wide,tall);
 
 	_textGrid->setBounds(5,5,wide-10,tall-35);

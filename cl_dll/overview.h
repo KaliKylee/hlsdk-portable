@@ -10,9 +10,6 @@
 #pragma once
 
 
-//-----------------------------------------------------------------------------
-// Purpose: Handles the drawing of the top-down map and all the things on it
-//-----------------------------------------------------------------------------
 class CHudOverview : public CHudBase
 {
 public:
@@ -28,4 +25,4 @@ private:
 };
 
 
-#endif // OVERVIEW_H
+#endif

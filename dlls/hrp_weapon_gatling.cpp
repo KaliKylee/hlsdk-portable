@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Gatling
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -25,8 +22,8 @@
 #include "hrp_weapon_gatling.h"
 
 LINK_ENTITY_TO_CLASS( weapon_gatling, CGatling );
-LINK_ENTITY_TO_CLASS( weapon_rpg, CGatling ) // Backward compatibility with Half-Life maps
-LINK_ENTITY_TO_CLASS( ammo_rpgclip, CGatling ) // Backward compatibility with Half-Life maps
+LINK_ENTITY_TO_CLASS( weapon_rpg, CGatling )
+LINK_ENTITY_TO_CLASS( ammo_rpgclip, CGatling )
 
 enum gatling_e {
 	GATLING_IDLE = 0,
@@ -100,7 +97,6 @@ void CGatling::PrimaryAttack( void )
 {
 	m_pPlayer->SetSpeed( PLAYER_SPEED_GATLING );
 
-	// Don't fire underwater
 	if ( m_pPlayer->pev->waterlevel == 3 || m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
 	{
 		PlayEmptySound();
@@ -139,7 +135,7 @@ void CGatling::PrimaryAttack( void )
 	m_pPlayer->pev->punchangle.x -= 2.0f;
 
 	if ( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
-		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 ); // HEV suit - indicate out of ammo condition
+		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
 	m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.12f;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.0f;

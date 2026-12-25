@@ -12,11 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-// Train.cpp
-//
-// implementation of CHudAmmo class
-//
 
 #include "hud.h"
 #include "cl_util.h"
@@ -57,7 +52,6 @@ int CHudTrain::Draw(float fTime)
 		UnpackRGB(r,g,b, RGB_YELLOWISH);
 		SPR_Set(m_hSprite, r, g, b );
 
-		// This should show up to the right and part way up the armor number
 		y = ScreenHeight - SPR_Height(m_hSprite,0) - gHUD.m_iFontHeight;
 		x = ScreenWidth/3 + SPR_Width(m_hSprite,0)/4;
 
@@ -73,7 +67,6 @@ int CHudTrain::MsgFunc_Train(const char *pszName,  int iSize, void *pbuf)
 {
 	BEGIN_READ( pbuf, iSize );
 
-	// update Train data
 	m_iPos = READ_BYTE();
 
 	if (m_iPos)

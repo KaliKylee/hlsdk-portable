@@ -12,17 +12,11 @@
 #include "com_model.h"
 #include "studio_util.h"
 
-/*
-====================
-AngleMatrix
-
-====================
-*/
 void AngleMatrix (const float *angles, float (*matrix)[4] )
 {
 	float		angle;
 	float		sr, sp, sy, cr, cp, cy;
-	
+
 	angle = angles[YAW] * (M_PI*2 / 360);
 	sy = sin(angle);
 	cy = cos(angle);
@@ -33,7 +27,6 @@ void AngleMatrix (const float *angles, float (*matrix)[4] )
 	sr = sin(angle);
 	cr = cos(angle);
 
-	// matrix = (YAW * PITCH) * ROLL
 	matrix[0][0] = cp*cy;
 	matrix[1][0] = cp*sy;
 	matrix[2][0] = -sp;
@@ -48,29 +41,17 @@ void AngleMatrix (const float *angles, float (*matrix)[4] )
 	matrix[2][3] = 0.0;
 }
 
-/*
-====================
-VectorCompare
-
-====================
-*/
 int VectorCompare (const float *v1, const float *v2)
 {
 	int		i;
-	
+
 	for (i=0 ; i<3 ; i++)
 		if (v1[i] != v2[i])
 			return 0;
-			
+
 	return 1;
 }
 
-/*
-====================
-CrossProduct
-
-====================
-*/
 void CrossProduct (const float *v1, const float *v2, float *cross)
 {
 	cross[0] = v1[1]*v2[2] - v1[2]*v2[1];
@@ -78,12 +59,6 @@ void CrossProduct (const float *v1, const float *v2, float *cross)
 	cross[2] = v1[0]*v2[1] - v1[1]*v2[0];
 }
 
-/*
-====================
-VectorTransform
-
-====================
-*/
 void VectorTransform (const float *in1, float in2[3][4], float *out)
 {
 	out[0] = DotProduct(in1, in2[0]) + in2[0][3];
@@ -91,12 +66,6 @@ void VectorTransform (const float *in1, float in2[3][4], float *out)
 	out[2] = DotProduct(in1, in2[2]) + in2[2][3];
 }
 
-/*
-================
-ConcatTransforms
-
-================
-*/
 void ConcatTransforms (float in1[3][4], float in2[3][4], float out[3][4])
 {
 	out[0][0] = in1[0][0] * in2[0][0] + in1[0][1] * in2[1][0] +
@@ -125,20 +94,11 @@ void ConcatTransforms (float in1[3][4], float in2[3][4], float out[3][4])
 				in1[2][2] * in2[2][3] + in1[2][3];
 }
 
-// angles index are not the same as ROLL, PITCH, YAW
-
-/*
-====================
-AngleQuaternion
-
-====================
-*/
 void AngleQuaternion( float *angles, vec4_t quaternion )
 {
 	float		angle;
 	float		sr, sp, sy, cr, cp, cy;
 
-	// FIXME: rescale the inputs to 1/2 angle
 	angle = angles[2] * 0.5;
 	sy = sin(angle);
 	cy = cos(angle);
@@ -149,24 +109,17 @@ void AngleQuaternion( float *angles, vec4_t quaternion )
 	sr = sin(angle);
 	cr = cos(angle);
 
-	quaternion[0] = sr*cp*cy-cr*sp*sy; // X
-	quaternion[1] = cr*sp*cy+sr*cp*sy; // Y
-	quaternion[2] = cr*cp*sy-sr*sp*cy; // Z
-	quaternion[3] = cr*cp*cy+sr*sp*sy; // W
+	quaternion[0] = sr*cp*cy-cr*sp*sy;
+	quaternion[1] = cr*sp*cy+sr*cp*sy;
+	quaternion[2] = cr*cp*sy-sr*sp*cy;
+	quaternion[3] = cr*cp*cy+sr*sp*sy;
 }
 
-/*
-====================
-QuaternionSlerp
-
-====================
-*/
 void QuaternionSlerp( vec4_t p, vec4_t q, float t, vec4_t qt )
 {
 	int i;
 	float	omega, cosom, sinom, sclp, sclq;
 
-	// decide if one of the quaternions is backwards
 	float a = 0;
 	float b = 0;
 
@@ -218,12 +171,6 @@ void QuaternionSlerp( vec4_t p, vec4_t q, float t, vec4_t qt )
 	}
 }
 
-/*
-====================
-QuaternionMatrix
-
-====================
-*/
 void QuaternionMatrix( vec4_t quaternion, float (*matrix)[4] )
 {
 	matrix[0][0] = 1.0 - 2.0 * quaternion[1] * quaternion[1] - 2.0 * quaternion[2] * quaternion[2];
@@ -239,12 +186,6 @@ void QuaternionMatrix( vec4_t quaternion, float (*matrix)[4] )
 	matrix[2][2] = 1.0 - 2.0 * quaternion[0] * quaternion[0] - 2.0 * quaternion[1] * quaternion[1];
 }
 
-/*
-====================
-MatrixCopy
-
-====================
-*/
 void MatrixCopy( float in[3][4], float out[3][4] )
 {
 	memcpy( out, in, sizeof( float ) * 3 * 4 );

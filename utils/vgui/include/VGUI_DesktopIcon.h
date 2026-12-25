@@ -25,7 +25,7 @@ public:
 public:
 	virtual void doActivate();
 	virtual void setImage(Image* image);
-public: //bullshit public
+public:
 	virtual void     setDesktop(Desktop* desktop);
 	virtual MiniApp* getMiniApp();
 protected:

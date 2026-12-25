@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// HR:P player stuff
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -27,7 +24,6 @@
 
 #include "hrp_weapon_saber.h"
 
-// Constants for items
 #define COCAINE_DURATION			10.0f
 #define COCAINE_SWITCH_TIME			2.0f
 
@@ -47,7 +43,6 @@
 #define WHISKEY_DRUNK_AMOUNT_SP		2
 #define WHISKEY_FLASH_TIME			2.0f
 
-// HUD messages
 int gmsgBuyZone = 0;
 int gmsgConcuss = 0;
 int gmsgGameEnd = 0;
@@ -64,14 +59,12 @@ int gmsgSetBody = 0;
 int gmsgVGUIMenu = 0;
 int gmsgWeapShot = 0;
 
-// HUD messages from player.cpp
 extern int gmsgFlashBattery;
 extern int gmsgFlashlight;
 extern int gmsgShowMenu;
 
 void LinkUserMessagesHRP( void )
 {
-	// Already taken care of?
 	if ( gmsgBuyZone )
 		return;
 
@@ -94,14 +87,11 @@ void LinkUserMessagesHRP( void )
 
 BOOL CBasePlayer::IsBlocking( CBaseEntity *pAttacker )
 {
-	// Check we are using the Saber
 	if ( m_pActiveItem && m_pActiveItem->m_iId == WEAPON_SABER )
 	{
-		// Are we blocking?
 		CSaber *pSaber = (CSaber *)m_pActiveItem;
 		if ( pSaber->m_iParaExtraStuff == SABER_BLOCK_STATE_BLOCKING )
 		{
-			// Check the LoS and the direction of the attack
 			Vector2D vec2LoS;
 			float flDot;
 
@@ -110,7 +100,6 @@ BOOL CBasePlayer::IsBlocking( CBaseEntity *pAttacker )
 			vec2LoS = vec2LoS.Normalize();
 			flDot = DotProduct( vec2LoS, gpGlobals->v_forward.Make2D() );
 
-			// Check if we're not being attacked from the side or the back
 			if ( flDot > m_flFieldOfView )
 			{
 				pSaber->m_bPlayBlockHitAnim = true;
@@ -137,19 +126,18 @@ BOOL CBasePlayer::IsInBuyZone( void )
 
 float CBasePlayer::GetDamageBoost( void )
 {
-	if ( m_flCocaineTime > gpGlobals->time && m_flDrymeatTime > gpGlobals->time ) // Cocaine + dried meat
+	if ( m_flCocaineTime > gpGlobals->time && m_flDrymeatTime > gpGlobals->time )
 		return DMG_BOOST_COCAINE_DRYMEAT;
-	else if ( m_flCocaineTime > gpGlobals->time ) // Cocaine
+	else if ( m_flCocaineTime > gpGlobals->time )
 		return DMG_BOOST_COCAINE;
-	else if ( m_flDrymeatTime > gpGlobals->time ) // Dried meat
+	else if ( m_flDrymeatTime > gpGlobals->time )
 		return DMG_BOOST_DRYMEAT;
-	else // Nothing
+	else
 		return 0.0f;
 }
 
 void CBasePlayer::ApplyItem( const int iItemID )
 {
-	// Don't use an item if frozen
 	if ( pev->flags & FL_FROZEN )
 		return;
 
@@ -228,7 +216,6 @@ void CBasePlayer::ApplyItem( const int iItemID )
 
 void CBasePlayer::ForceClientDllUpdateHRP( void )
 {
-	// Reset all client variables
 	m_iClientBuyZone = -1;
 	m_iClientGameEnd = -1;
 	m_iClientHenryIronsight = -1;
@@ -245,12 +232,9 @@ void CBasePlayer::ForceClientDllUpdateHRP( void )
 
 void CBasePlayer::PreThinkHRP( void )
 {
-	//ALERT( at_console, "%2f %2f %2f - %2f %2f %2f\n", pev->origin.x, pev->origin.y, pev->origin.z, pev->angles.x, pev->angles.y, pev->angles.z );
 
-	// Under cocaine effect
 	if ( m_flCocaineTime >= gpGlobals->time )
 	{
-		// Just fade in/out the screen to red at a certain interval
 		if ( m_flCocaineSwitchTime < gpGlobals->time )
 		{
 			if ( m_flCinematicFadeTime < gpGlobals->time )
@@ -261,11 +245,9 @@ void CBasePlayer::PreThinkHRP( void )
 		}
 	}
 
-	// Mutator : "Always drunk"
 	if ( m_iGameEnd == 1 && CVAR_GET_FLOAT( "sv_hrp_bonus_drunk" ) > 0.0f && (m_iWhiskeyCount < 2 || m_iWhiskeyCount > 3) )
 		m_iWhiskeyCount = 2;
 
-	// Under whiskey effect (handle Half-Rats drunk insults)
 	if ( m_iWhiskeyCount > 0 && m_flWhiskeyTime < gpGlobals->time )
 	{
 		if ( m_iWhiskeyCount > 1 && gpGlobals->time > CTalkMonster::g_talkWaitTime )
@@ -279,7 +261,7 @@ void CBasePlayer::PreThinkHRP( void )
 			case 4: EMIT_SOUND( ENT( pev ), CHAN_VOICE, "items/drunk5.wav", 1.0f, ATTN_NORM ); break;
 			}
 		}
-		if ( m_iGameEnd == 1 && CVAR_GET_FLOAT( "sv_hrp_bonus_drunk" ) > 0.0f ) // Mutator : "Always drunk"
+		if ( m_iGameEnd == 1 && CVAR_GET_FLOAT( "sv_hrp_bonus_drunk" ) > 0.0f )
 			m_iWhiskeyCount = m_iWhiskeyCount == 3 ? 2 : 3;
 		else
 			m_iWhiskeyCount--;
@@ -287,7 +269,6 @@ void CBasePlayer::PreThinkHRP( void )
 		m_flWhiskeyTime = gpGlobals->time + WHISKEY_DURATION;
 	}
 
-	// Under whiskey effect (handle the concussion and flashing screen)
 	if ( (g_pGameRules->IsMultiplayer() && m_iWhiskeyCount >= WHISKEY_DRUNK_AMOUNT_MP) ||
 		(!g_pGameRules->IsMultiplayer() && m_iWhiskeyCount >= WHISKEY_DRUNK_AMOUNT_SP) )
 	{
@@ -302,15 +283,13 @@ void CBasePlayer::PreThinkHRP( void )
 			m_flWhiskeyNextDrunkTime = gpGlobals->time + WHISKEY_FLASH_TIME;
 		}
 	}
-	else // No longer under whiskey effect (denies the concussion)
+	else
 	{
-		// TODO : Don't send the message every frame
 		MESSAGE_BEGIN( MSG_ONE, gmsgConcuss, NULL, pev );
 			WRITE_BYTE( 0 );
 		MESSAGE_END();
 	}
 
-	// Handle Teddy freeze attack
 	if ( gpGlobals->time >= m_flTeddyUnfreezeTime )
 	{
 		g_engfuncs.pfnSetPhysicsKeyValue( edict(), "freeze", "0" );
@@ -319,7 +298,7 @@ void CBasePlayer::PreThinkHRP( void )
 	else
 		g_engfuncs.pfnSetPhysicsKeyValue( edict(), "freeze", pev->movetype == MOVETYPE_NOCLIP ? "0" : "1" );
 
-	if ( m_pActiveItem && m_pActiveItem->m_iId == WEAPON_GATLING ) // Shepard : Fix Gatling gun speed reduction not being applied while firing
+	if ( m_pActiveItem && m_pActiveItem->m_iId == WEAPON_GATLING )
 		SetSpeed( PLAYER_SPEED_GATLING );
 	else
 		SetSpeed();
@@ -423,7 +402,6 @@ void CBasePlayer::SwitchItem( void )
 
 void CBasePlayer::UpdateClientDataHRP( void )
 {
-	// Update lantern fuel
 	if ( m_iFlashBattery != m_iClientFlashlightBattery )
 	{
 		MESSAGE_BEGIN( MSG_ONE, gmsgFlashBattery, NULL, pev );
@@ -432,7 +410,6 @@ void CBasePlayer::UpdateClientDataHRP( void )
 		m_iClientFlashlightBattery = m_iFlashBattery;
 	}
 
-	// Update lantern state
 	if ( FlashlightIsOn() != m_iClientFlashlightState )
 	{
 		MESSAGE_BEGIN( MSG_ONE, gmsgFlashlight, NULL, pev );
@@ -445,7 +422,6 @@ void CBasePlayer::UpdateClientDataHRP( void )
 	if ( g_pGameRules->IsMultiplayer() )
 		return;
 
-	// Update buy zone icon
 	if ( (int)IsInBuyZone() != m_iClientBuyZone )
 	{
 		MESSAGE_BEGIN( MSG_ONE, gmsgBuyZone, NULL, pev );
@@ -454,7 +430,6 @@ void CBasePlayer::UpdateClientDataHRP( void )
 		m_iClientBuyZone = (int)IsInBuyZone();
 	}
 
-	// Update amount of cocaine
 	if ( m_rgItems[ITEM_COCAINE] != m_iClientItemCocaine )
 	{
 		MESSAGE_BEGIN( MSG_ONE, gmsgItemCocaine, NULL, pev );
@@ -463,7 +438,6 @@ void CBasePlayer::UpdateClientDataHRP( void )
 		m_iClientItemCocaine = m_rgItems[ITEM_COCAINE];
 	}
 
-	// Update amount of dried meat
 	if ( m_rgItems[ITEM_DRYMEAT] != m_iClientItemDrymeat )
 	{
 		MESSAGE_BEGIN( MSG_ONE, gmsgItemDrymeat, NULL, pev );
@@ -472,7 +446,6 @@ void CBasePlayer::UpdateClientDataHRP( void )
 		m_iClientItemDrymeat = m_rgItems[ITEM_DRYMEAT];
 	}
 
-	// Update amount of meat pies
 	if ( m_rgItems[ITEM_MEATPIE] != m_iClientItemMeatpie )
 	{
 		MESSAGE_BEGIN( MSG_ONE, gmsgItemMeatpie, NULL, pev );
@@ -481,7 +454,6 @@ void CBasePlayer::UpdateClientDataHRP( void )
 		m_iClientItemMeatpie = m_rgItems[ITEM_MEATPIE];
 	}
 
-	// Update amount of whiskey
 	if ( m_rgItems[ITEM_WHISKEY] != m_iClientItemWhiskey )
 	{
 		MESSAGE_BEGIN( MSG_ONE, gmsgItemWhiskey, NULL, pev );
@@ -490,7 +462,6 @@ void CBasePlayer::UpdateClientDataHRP( void )
 		m_iClientItemWhiskey = m_rgItems[ITEM_WHISKEY];
 	}
 
-	// Update amount of whale oil
 	if ( m_rgItems[ITEM_WHALEOIL] != m_iClientItemWhaleOil )
 	{
 		MESSAGE_BEGIN( MSG_ONE, gmsgItemWhaleOil, NULL, pev );
@@ -499,7 +470,6 @@ void CBasePlayer::UpdateClientDataHRP( void )
 		m_iClientItemWhaleOil = m_rgItems[ITEM_WHALEOIL];
 	}
 
-	// Update selected item
 	if ( m_iSelectedItem != m_iClientSelectedItem )
 	{
 		MESSAGE_BEGIN( MSG_ONE, gmsgItemSelect, NULL, pev );
@@ -509,7 +479,6 @@ void CBasePlayer::UpdateClientDataHRP( void )
 		m_iClientSelectedItem = m_iSelectedItem;
 	}
 
-	// Update amount of money
 	if ( m_iMoney != m_iClientMoney )
 	{
 		MESSAGE_BEGIN( MSG_ONE, gmsgMoney, NULL, pev );
@@ -518,7 +487,6 @@ void CBasePlayer::UpdateClientDataHRP( void )
 		m_iClientMoney = m_iMoney;
 	}
 
-	// Update game end state
 	if ( m_iGameEnd != m_iClientGameEnd )
 	{
 		MESSAGE_BEGIN( MSG_ONE, gmsgGameEnd, NULL, pev );
@@ -527,7 +495,6 @@ void CBasePlayer::UpdateClientDataHRP( void )
 		m_iClientGameEnd = m_iGameEnd;
 	}
 
-	// Trigger New Game+ specific entities
 	if ( !m_bNewGamePlusTriggersEnabled && gpGlobals->time >= 3.0f && m_iGameEnd == 1 )
 	{
 		FireTargets( "new_game_plus", this, this, USE_TOGGLE, 0.0f );
@@ -537,11 +504,9 @@ void CBasePlayer::UpdateClientDataHRP( void )
 
 void CBasePlayer::UseItem( void )
 {
-	// Don't use an item if frozen
 	if ( pev->flags & FL_FROZEN )
 		return;
 
-	// Don't use an item if we don't have it anymore
 	if ( m_rgItems[m_iSelectedItem] <= 0 )
 		return;
 

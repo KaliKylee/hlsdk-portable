@@ -12,9 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P VGUI buy menu
-//=========================================================
 
 #include "vgui_int.h"
 #include "hud.h"
@@ -44,22 +41,18 @@
 
 CHRPBuyMenuPanel::CHRPBuyMenuPanel( int iTrans, int iRemoveMe, int x, int y, int wide, int tall ) : CMenuPanel( iTrans, iRemoveMe, x, y, wide, tall )
 {
-	// Create the base window
 	m_pWindow = new CTransparentPanel( 255, BUYMENU_WINDOW_X, BUYMENU_WINDOW_Y, BUYMENU_WINDOW_SIZE_X, BUYMENU_WINDOW_SIZE_Y );
 	m_pWindow->setParent( this );
 	m_pWindow->setBorder( new LineBorder( Color( 255 * 0.7, 255 * 0.7, 255 * 0.7, 0 ) ) );
 
-	// Get the scheme
 	CSchemeManager *pSchemes = gViewPort->GetSchemeManager();
 	SchemeHandle_t hTitleScheme = pSchemes->getSchemeHandle( "Title Font" );
 	SchemeHandle_t hTextScheme = pSchemes->getSchemeHandle( "Briefing Text" );
 
-	// Get the fonts
 	Font *pTitleFont = pSchemes->getFont( hTitleScheme );
 	Font *pTextFont = pSchemes->getFont( hTextScheme );
 	int iRed, iGreen, iBlue, iAlpha;
 
-	// Create the title
 	m_pTitle = new Label( "", BUYMENU_TITLE_X, BUYMENU_TITLE_Y );
 	m_pTitle->setFont( pTitleFont );
 	m_pTitle->setParent( m_pWindow );
@@ -70,22 +63,18 @@ CHRPBuyMenuPanel::CHRPBuyMenuPanel( int iTrans, int iRemoveMe, int x, int y, int
 	m_pTitle->setContentAlignment( vgui::Label::a_west );
 	m_pTitle->setText( gHUD.m_TextMessage.BufferedLocaliseTextString( "#VGUI_BuyMenu_Title" ) );
 
-	// Create the buttons
 	int i;
 	for ( i = 0; i < BUYMENU_MAX_BUTTONS; i++ )
 	{
-		// Set button's core stuff
 		m_pButtons[i] = new CommandButton( "", 0, 0, BUYMENU_BUTTON_SIZE_X, BUYMENU_BUTTON_SIZE_Y, true );
 		m_pButtons[i]->setParent( m_pWindow );
 		m_pButtons[i]->setContentAlignment( vgui::Label::a_west );
 		m_pButtons[i]->setBorder( new LineBorder( Color( 255 * 0.7, 255 * 0.7, 255 * 0.7, 0 ) ) );
 
-		// Set button's slot input
 		char cButton[2];
 		sprintf( cButton, "%d", i + 1 );
 		m_pButtons[i]->setBoundKey( cButton[0] );
 
-		// If this isn't the close button, set the buy command
 		if ( i < BUYMENU_MAX_BUTTONS - 1 )
 		{
 			char cCommand[6];
@@ -95,7 +84,6 @@ CHRPBuyMenuPanel::CHRPBuyMenuPanel( int iTrans, int iRemoveMe, int x, int y, int
 		else
 			m_pButtons[i]->addActionSignal( new CMenuHandler_TextWindow( HIDE_TEXTWINDOW ) );
 
-		// Make those buttons close the menu and also set the appropriate names
 		m_pButtons[i]->addInputSignal( new CHandler_MenuButtonOver( this, i ) );
 		char cItemName[32];
 		switch ( i )
@@ -113,13 +101,11 @@ CHRPBuyMenuPanel::CHRPBuyMenuPanel( int iTrans, int iRemoveMe, int x, int y, int
 		m_pButtons[i]->setPos( BUYMENU_BUTTON_X, (BUYMENU_BUTTON_Y + ((BUYMENU_BUTTON_SIZE_Y + 10) * i)) );
 	}
 
-	// Create the description container
 	m_pScrollPanel = new CTFScrollPanel( BUYMENU_SCROLL_PANEL_X, BUYMENU_SCROLL_PANEL_Y, BUYMENU_SCROLL_PANEL_SIZE_X, BUYMENU_SCROLL_PANEL_SIZE_Y );
 	m_pScrollPanel->setParent( m_pWindow );
 	m_pScrollPanel->setScrollBarAutoVisible( false, false );
 	m_pScrollPanel->setScrollBarVisible( false, false );
 
-	//m_pInfoText = new TextPanel( "", BUYMENU_SCROLL_PANEL_X, BUYMENU_SCROLL_PANEL_Y, BUYMENU_SCROLL_PANEL_SIZE_X, BUYMENU_SCROLL_PANEL_SIZE_Y );
 	m_pInfoText = new TextPanel( "", 0, 0, BUYMENU_SCROLL_PANEL_SIZE_X, BUYMENU_SCROLL_PANEL_SIZE_Y );
 	m_pInfoText->setParent( m_pScrollPanel->getClient() );
 	m_pInfoText->setFont( pTextFont );
@@ -130,7 +116,6 @@ CHRPBuyMenuPanel::CHRPBuyMenuPanel( int iTrans, int iRemoveMe, int x, int y, int
 	m_pInfoText->setText( "" );
 	m_pScrollPanel->validate();
 
-	// Create the images
 	memset( m_pItemsImages, 0, sizeof( m_pItemsImages ) );
 	m_pItemsImages[0] = new CImageLabel( "cocaine", BUYMENU_IMAGE_X, BUYMENU_IMAGE_Y );
 	m_pItemsImages[1] = new CImageLabel( "drymeat", BUYMENU_IMAGE_X, BUYMENU_IMAGE_Y );
@@ -141,12 +126,10 @@ CHRPBuyMenuPanel::CHRPBuyMenuPanel( int iTrans, int iRemoveMe, int x, int y, int
 	m_pItemsImages[6] = new CImageLabel( "ammo_buckshot", BUYMENU_IMAGE_X, BUYMENU_IMAGE_Y );
 	for ( i = 0; i < BUYMENU_MAX_IMAGES; i++ )
 	{
-		//m_pItemsImages[i]->setSize( m_pItemsImages[i]->getImageWide(), m_pItemsImages[i]->getImageTall() );
 		m_pItemsImages[i]->setParent( m_pWindow );
 		m_pItemsImages[i]->setVisible( false );
 	}
 
-	// Finalize
 	Initialize();
 }
 
@@ -161,7 +144,6 @@ void CHRPBuyMenuPanel::Reset( void )
 
 bool CHRPBuyMenuPanel::SlotInput( int iSlot ) 
 { 
-	// Not part of a bind
 	if ( iSlot < 0 || iSlot > BUYMENU_MAX_BUTTONS - 1 )
 		return false;
 

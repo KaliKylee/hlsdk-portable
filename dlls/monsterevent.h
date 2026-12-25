@@ -31,4 +31,4 @@ typedef struct
 
 #define MONSTER_EVENT_SWISHSOUND		2010
 
-#endif		// MONSTEREVENT_H
+#endif

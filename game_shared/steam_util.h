@@ -1,29 +1,21 @@
-// steam_util.h
-// Steam utility classes
-// Author: Michael S. Booth (mike@turtlerockstudios.com), April 2003
-
 #ifndef _STEAM_UTIL_H_
 #define _STEAM_UTIL_H_
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Used to load a file via Steam
- */
 class SteamFile
 {
 public:
 	SteamFile( const char *filename );
 	~SteamFile();
 
-	bool IsValid( void ) const				{ return (m_fileData) ? true : false; }	///< returns true if this file object is attached to a file
-	bool Read( void *data, int length );		///< read 'length' bytes from the file
+	bool IsValid( void ) const				{ return (m_fileData) ? true : false; }
+	bool Read( void *data, int length );
 
 private:
-	byte *m_fileData;												///< the file read into memory
-	int m_fileDataLength;										///< the length of the file
-	
-	byte *m_cursor;													///< where we are in the file
-	int m_bytesLeft;												///< the number of bytes left in the file
+	byte *m_fileData;
+	int m_fileDataLength;
+
+	byte *m_cursor;
+	int m_bytesLeft;
 };
 
 inline SteamFile::SteamFile( const char *filename )
@@ -55,4 +47,4 @@ inline bool SteamFile::Read( void *data, int length )
 	return true;
 }
 
-#endif // _STEAM_UTIL_H_
+#endif

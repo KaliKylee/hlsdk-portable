@@ -5,10 +5,6 @@
 // $NoKeywords: $
 //=============================================================================
 
-// cl.input.c  -- builds an intended movement command to send to the server
-
-//xxxxxx Move bob and pitch drifting code here and other stuff from view if needed
-
 // Quake is a trademark of Id Software, Inc., (c) 1996 Id Software, Inc. All
 // rights reserved.
 
@@ -24,7 +20,6 @@ extern "C"
 #include "const.h"
 #include "camera.h"
 #include "in_defs.h"
-//#include "view.h"
 #include <string.h>
 #include <ctype.h>
 
@@ -43,7 +38,6 @@ extern int g_iAlive;
 extern int g_weaponselect;
 extern cl_enginefunc_t gEngfuncs;
 
-// Defined in pm_math.c
 extern "C" float anglemod( float a );
 
 void IN_Init( void );
@@ -53,7 +47,6 @@ void V_Init( void );
 void VectorAngles( const float *forward, float *angles );
 int CL_ButtonBits( int );
 
-// xxx need client dll function to get and clear impuse
 extern cvar_t *in_joystick;
 
 int	in_impulse = 0;
@@ -77,27 +70,6 @@ cvar_t	*cl_yawspeed;
 cvar_t	*cl_pitchspeed;
 cvar_t	*cl_anglespeedkey;
 cvar_t	*cl_vsmoothing;
-
-/*
-===============================================================================
-
-KEY BUTTONS
-
-Continuous button event tracking is complicated by the fact that two different
-input sources (say, mouse button 1 and the control key) can both press the
-same button, but the button should only be released when both of the
-pressing key have been released.
-
-When a key event issues a button command (+forward, +attack, etc), it appends
-its key number as a parameter to the command so it can be matched up with
-the release.
-
-state bit 0 is the current state of the key
-state bit 1 is edge triggered on the up to down transition
-state bit 2 is edge triggered on the down to up transition
-
-===============================================================================
-*/
 
 kbutton_t	in_mlook;
 kbutton_t	in_klook;
@@ -123,7 +95,7 @@ kbutton_t	in_reload;
 kbutton_t	in_alt1;
 kbutton_t	in_score;
 kbutton_t	in_break;
-kbutton_t	in_graph;  // Display the netgraph
+kbutton_t	in_graph;
 
 typedef struct kblist_s
 {
@@ -134,15 +106,6 @@ typedef struct kblist_s
 
 kblist_t *g_kbkeys = NULL;
 
-/*
-============
-KB_ConvertString
-
-Removes references to +use and replaces them with the keyname in the output string.  If
- a binding is unfound, then the original text is retained.
-NOTE:  Only works for text with +word in it.
-============
-*/
 int KB_ConvertString( char *in, char **ppout )
 {
 	char sz[4096];
@@ -173,7 +136,6 @@ int KB_ConvertString( char *in, char **ppout )
 			pBinding = NULL;
 			if( binding[1] != '\0' )
 			{
-				// See if there is a binding for binding?
 				pBinding = gEngfuncs.Key_LookupBinding( binding + 1 );
 			}
 
@@ -212,13 +174,6 @@ int KB_ConvertString( char *in, char **ppout )
 	return 1;
 }
 
-/*
-============
-KB_Find
-
-Allows the engine to get a kbutton_t directly ( so it can check +mlook state, etc ) for saving out to .cfg files
-============
-*/
 struct kbutton_s DLLEXPORT *KB_Find( const char *name )
 {
 	kblist_t *p;
@@ -233,13 +188,6 @@ struct kbutton_s DLLEXPORT *KB_Find( const char *name )
 	return NULL;
 }
 
-/*
-============
-KB_Add
-
-Add a kbutton_t * to the list of pointers the engine can retrieve via KB_Find
-============
-*/
 void KB_Add( const char *name, kbutton_t *pkb )
 {
 	kblist_t *p;	
@@ -260,13 +208,6 @@ void KB_Add( const char *name, kbutton_t *pkb )
 	g_kbkeys = p;
 }
 
-/*
-============
-KB_Init
-
-Add kbutton_t definitions that the engine can query if needed
-============
-*/
 void KB_Init( void )
 {
 	g_kbkeys = NULL;
@@ -276,13 +217,6 @@ void KB_Init( void )
 	KB_Add( "in_jlook", &in_jlook );
 }
 
-/*
-============
-KB_Shutdown
-
-Clear kblist
-============
-*/
 void KB_Shutdown( void )
 {
 	kblist_t *p, *n;
@@ -296,11 +230,6 @@ void KB_Shutdown( void )
 	g_kbkeys = NULL;
 }
 
-/*
-============
-KeyDown
-============
-*/
 void KeyDown( kbutton_t *b )
 {
 	int	k;
@@ -310,11 +239,11 @@ void KeyDown( kbutton_t *b )
 	if( c[0] )
 		k = atoi( c );
 	else
-		k = -1;		// typed manually at the console for continuous down
+		k = -1;
 
 	if( k == b->down[0] || k == b->down[1] )
-		return;		// repeating key
-	
+		return;
+
 	if( !b->down[0] )
 		b->down[0] = k;
 	else if( !b->down[1] )
@@ -324,30 +253,24 @@ void KeyDown( kbutton_t *b )
 		gEngfuncs.Con_DPrintf( "Three keys down for a button '%c' '%c' '%c'!\n", b->down[0], b->down[1], c );
 		return;
 	}
-	
+
 	if( b->state & 1 )
-		return;		// still down
-	b->state |= 1 + 2;	// down + impulse down
+		return;
+	b->state |= 1 + 2;
 }
 
-/*
-============
-KeyUp
-============
-*/
 void KeyUp( kbutton_t *b )
 {
 	int	k;
 	char	*c;
-	
+
 	c = gEngfuncs.Cmd_Argv( 1 );
 	if( c[0] )
 		k = atoi(c);
 	else
 	{
-		// typed manually at the console, assume for unsticking, so clear all
 		b->down[0] = b->down[1] = 0;
-		b->state = 4;	// impulse up
+		b->state = 4;
 		return;
 	}
 
@@ -356,27 +279,19 @@ void KeyUp( kbutton_t *b )
 	else if( b->down[1] == k )
 		b->down[1] = 0;
 	else
-		return;		// key up without coresponding down (menu pass through)
+		return;
 	if( b->down[0] || b->down[1] )
 	{
-		//Con_Printf ( "Keys down for button: '%c' '%c' '%c' (%d,%d,%d)!\n", b->down[0], b->down[1], c, b->down[0], b->down[1], c );
-		return;		// some other key is still holding it down
+		return;
 	}
 
 	if( !( b->state & 1 ) )
-		return;		// still up (this should not happen)
+		return;
 
-	b->state &= ~1;		// now up
-	b->state |= 4; 		// impulse up
+	b->state &= ~1;
+	b->state |= 4;
 }
 
-/*
-============
-HUD_Key_Event
-
-Return 1 to allow engine to process the key, otherwise, act on it as needed
-============
-*/
 int DLLEXPORT HUD_Key_Event( int down, int keynum, const char *pszCurrentBinding )
 {
 	if (gViewPort)
@@ -547,7 +462,6 @@ void IN_StrafeUp( void )
 	KeyUp( &in_strafe );
 }
 
-// needs capture by hud/vgui also
 extern void __CmdFunc_InputPlayerSpecial( void );
 
 void IN_Attack2Down( void )
@@ -635,7 +549,6 @@ void IN_AttackUp( void )
 	in_cancel = 0;
 }
 
-// Special handling
 void IN_Cancel( void )
 {
 	in_cancel = 1;
@@ -667,16 +580,6 @@ void IN_MLookUp( void )
 	KeyUp( &in_mlook );
 }
 
-/*
-===============
-CL_KeyState
-
-Returns 0.25 if a key was pressed and released during the frame,
-0.5 if it was pressed and held
-0 if held then released, and
-1.0 if held for the entire time
-===============
-*/
 float CL_KeyState( kbutton_t *key )
 {
 	float		val = 0.0;
@@ -688,19 +591,16 @@ float CL_KeyState( kbutton_t *key )
 
 	if( impulsedown && !impulseup )
 	{
-		// pressed and held this frame?
 		val = down ? 0.5 : 0.0;
 	}
 
 	if( impulseup && !impulsedown )
 	{
-		// released this frame?
 		val = down ? 0.0 : 0.0;
 	}
 
 	if( !impulsedown && !impulseup )
 	{
-		// held the entire frame?
 		val = down ? 1.0 : 0.0;
 	}
 
@@ -708,28 +608,18 @@ float CL_KeyState( kbutton_t *key )
 	{
 		if( down )
 		{
-			// released and re-pressed this frame
 			val = 0.75;	
 		}
 		else
 		{
-			// pressed and released this frame
 			val = 0.25;	
 		}
 	}
 
-	// clear impulses
 	key->state &= 1;		
 	return val;
 }
 
-/*
-================
-CL_AdjustAngles
-
-Moves the local angle positions
-================
-*/
 void CL_AdjustAngles( float frametime, float *viewangles )
 {
 	float speed;
@@ -774,15 +664,6 @@ void CL_AdjustAngles( float frametime, float *viewangles )
 		viewangles[ROLL] = -50;
 }
 
-/*
-================
-CL_CreateMove
-
-Send the intended movement message to the server
-if active == 1 then we are 1) not playing back demos ( where our commands are ignored ) and
-2 ) we have finished signing on to server
-================
-*/
 void DLLEXPORT CL_CreateMove( float frametime, struct usercmd_s *cmd, int active )
 {
 	float spd;
@@ -791,8 +672,6 @@ void DLLEXPORT CL_CreateMove( float frametime, struct usercmd_s *cmd, int active
 
 	if( active )
 	{
-		//memset( viewangles, 0, sizeof(vec3_t) );
-		//viewangles[0] = viewangles[1] = viewangles[2] = 0.0;
 		gEngfuncs.GetViewAngles( (float *)viewangles );
 
 		CL_AdjustAngles( frametime, viewangles );
@@ -819,7 +698,6 @@ void DLLEXPORT CL_CreateMove( float frametime, struct usercmd_s *cmd, int active
 			cmd->forwardmove -= cl_backspeed->value * CL_KeyState( &in_back );
 		}
 
-		// adjust for speed key
 		if( in_speed.state & 1 )
 		{
 			cmd->forwardmove *= cl_movespeedkey->value;
@@ -827,11 +705,9 @@ void DLLEXPORT CL_CreateMove( float frametime, struct usercmd_s *cmd, int active
 			cmd->upmove *= cl_movespeedkey->value;
 		}
 
-		// clip to maxspeed
 		spd = gEngfuncs.GetClientMaxspeed();
 		if( spd != 0.0f )
 		{
-			// scale the 3 speeds so that the total velocity is not > cl.maxspeed
 			float fmov = sqrt( ( cmd->forwardmove * cmd->forwardmove ) + ( cmd->sidemove * cmd->sidemove ) + ( cmd->upmove * cmd->upmove ) );
 
 			if( fmov > spd )
@@ -843,7 +719,6 @@ void DLLEXPORT CL_CreateMove( float frametime, struct usercmd_s *cmd, int active
 			}
 		}
 
-		// Allow mice and other controllers to add their inputs
 		IN_Move( frametime, cmd );
 	}
 
@@ -852,16 +727,11 @@ void DLLEXPORT CL_CreateMove( float frametime, struct usercmd_s *cmd, int active
 
 	cmd->weaponselect = g_weaponselect;
 	g_weaponselect = 0;
-	//
-	// set button and flag bits
-	//
 	cmd->buttons = CL_ButtonBits( 1 );
 
-	// If they're in a modal dialog, ignore the attack button.
 	if(GetClientVoiceMgr()->IsInSquelchMode())
 		cmd->buttons &= ~IN_ATTACK;
 
-	// Using joystick?
 	if( in_joystick->value )
 	{
 		if( cmd->forwardmove > 0 )
@@ -875,7 +745,6 @@ void DLLEXPORT CL_CreateMove( float frametime, struct usercmd_s *cmd, int active
 	}
 
 	gEngfuncs.GetViewAngles( (float *)viewangles );
-	// Set current view angles.
 
 	if( g_iAlive )
 	{
@@ -889,26 +758,11 @@ void DLLEXPORT CL_CreateMove( float frametime, struct usercmd_s *cmd, int active
 
 }
 
-/*
-============
-CL_IsDead
-
-Returns 1 if health is <= 0
-============
-*/
 int CL_IsDead( void )
 {
 	return ( gHUD.m_Health.m_iHealth <= 0 ) ? 1 : 0;
 }
 
-/*
-============
-CL_ButtonBits
-
-Returns appropriate button info for keyboard and mouse state
-Set bResetState to 1 to clear old state info
-============
-*/
 int CL_ButtonBits( int bResetState )
 {
 	int bits = 0;
@@ -952,7 +806,7 @@ int CL_ButtonBits( int bResetState )
 	{
 		bits |= IN_LEFT;
 	}
-	
+
 	if( in_right.state & 3 )
 	{
 		bits |= IN_RIGHT;
@@ -962,7 +816,7 @@ int CL_ButtonBits( int bResetState )
 	{
 		bits |= IN_MOVELEFT;
 	}
-	
+
 	if( in_moveright.state & 3 )
 	{
 		bits |= IN_MOVERIGHT;
@@ -988,7 +842,6 @@ int CL_ButtonBits( int bResetState )
 		bits |= IN_SCORE;
 	}
 
-	// Dead or in intermission? Shore scoreboard, too
 	if( CL_IsDead() || gHUD.m_iIntermission )
 	{
 		bits |= IN_SCORE;
@@ -1015,37 +868,23 @@ int CL_ButtonBits( int bResetState )
 	return bits;
 }
 
-/*
-============
-CL_ResetButtonBits
-
-============
-*/
 void CL_ResetButtonBits( int bits )
 {
 	int bitsNew = CL_ButtonBits( 0 ) ^ bits;
 
-	// Has the attack button been changed
 	if( bitsNew & IN_ATTACK )
 	{
-		// Was it pressed? or let go?
 		if( bits & IN_ATTACK )
 		{
 			KeyDown( &in_attack );
 		}
 		else
 		{
-			// totally clear state
 			in_attack.state &= ~7;
 		}
 	}
 }
 
-/*
-============
-InitInput
-============
-*/
 void InitInput( void )
 {
 	gEngfuncs.pfnAddCommand( "+moveup", IN_UpDown );
@@ -1122,21 +961,12 @@ void InitInput( void )
 	m_forward		= gEngfuncs.pfnRegisterVariable( "m_forward","1", FCVAR_ARCHIVE );
 	m_side			= gEngfuncs.pfnRegisterVariable( "m_side","0.8", FCVAR_ARCHIVE );
 
-	// Initialize third person camera controls.
 	CAM_Init();
-	// Initialize inputs
 	IN_Init();
-	// Initialize keyboard
 	KB_Init();
-	// Initialize view system
 	V_Init();
 }
 
-/*
-============
-ShutdownInput
-============
-*/
 void ShutdownInput( void )
 {
 	IN_Shutdown();

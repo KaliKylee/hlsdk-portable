@@ -12,11 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-// MOTD.cpp
-//
-// for displaying a server-sent message of the day
-//
 
 #include "hud.h"
 #include "cl_util.h"
@@ -32,7 +27,7 @@ int CHudMOTD::Init( void )
 
 	m_bShow = false;
 
-	m_iFlags &= ~HUD_ACTIVE;  // start out inactive
+	m_iFlags &= ~HUD_ACTIVE;
 	m_szMOTD[0] = 0;
 
 	return 1;
@@ -40,13 +35,12 @@ int CHudMOTD::Init( void )
 
 int CHudMOTD::VidInit( void )
 {
-	// Load sprites here
 	return 1;
 }
 
 void CHudMOTD::Reset( void )
 {
-	m_iFlags &= ~HUD_ACTIVE;  // start out inactive
+	m_iFlags &= ~HUD_ACTIVE;
 	m_szMOTD[0] = 0;
 	m_iLines = 0;
 	m_bShow = 0;
@@ -62,9 +56,7 @@ int CHudMOTD::Draw( float fTime )
 	if( !m_bShow )
 		return 1;
 	gHUD.m_iNoConsolePrint |= 1 << 1;
-	//bool bScroll;
-	// find the top of where the MOTD should be drawn,  so the whole thing is centered in the screen
-	int ypos = ( ScreenHeight - LINE_HEIGHT * m_iLines ) / 2; // shift it up slightly
+	int ypos = ( ScreenHeight - LINE_HEIGHT * m_iLines ) / 2;
 	unsigned char *ch = (unsigned char*)m_szMOTD;
 	int xpos = ( ScreenWidth - gHUD.m_scrinfo.charWidths['M'] * m_iMaxLength ) / 2;
 	if( xpos < 30 )
@@ -82,7 +74,6 @@ int CHudMOTD::Draw( float fTime )
 		ypos_r = ROW_RANGE_MIN;
 		height = ROW_RANGE_MAX;
 	}
-	// int ymax = ypos + height;
 	if( xmax > ScreenWidth - 30 ) xmax = ScreenWidth - 30;
 	gHUD.DrawDarkRectangle( xpos - 5, ypos_r - 5, xmax - xpos + 10, height + 10 );
 	while( *ch )
@@ -90,29 +81,25 @@ int CHudMOTD::Draw( float fTime )
 		unsigned char *next_line;
 		for( next_line = ch; *next_line != '\n' && *next_line != 0; next_line++ )
 			;
-		// int line_length = 0;  // count the length of the current line
-		// for( next_line = ch; *next_line != '\n' && *next_line != 0; next_line++ )
-		//	line_length += gHUD.m_scrinfo.charWidths[*next_line];
 		unsigned char *top = next_line;
 		if( *top == '\n' )
 			*top = 0;
 		else
 			top = NULL;
 
-		// find where to start drawing the line
 		if( ( ypos > ROW_RANGE_MIN ) && ( ypos + LINE_HEIGHT <= ypos_r + height ) )
 			DrawUtfString( xpos, ypos, xmax, (const char*)ch, 255, 180, 0 );
 
 		ypos += LINE_HEIGHT;
 
-		if( top )  // restore
+		if( top )
 			*top = '\n';
 		ch = next_line;
 		if( *ch == '\n' )
 			ch++;
 
 		if( ypos > ( ScreenHeight - 20 ) )
-			break;  // don't let it draw too low
+			break;
 	}
 
 	return 1;
@@ -122,7 +109,7 @@ bool CHudMOTD::HandleMOTDMessage( const char *pszName, int iSize, void *pbuf )
 {
 	if( m_iFlags & HUD_ACTIVE )
 	{
-		Reset(); // clear the current MOTD in prep for this one
+		Reset();
 	}
 
 	BEGIN_READ( pbuf, iSize );
@@ -137,7 +124,7 @@ bool CHudMOTD::HandleMOTDMessage( const char *pszName, int iSize, void *pbuf )
 		m_iMaxLength = 0;
 		m_iFlags |= HUD_ACTIVE;
 
-		for( char *sz = m_szMOTD; *sz != 0; sz++ )  // count the number of lines in the MOTD
+		for( char *sz = m_szMOTD; *sz != 0; sz++ )
 		{
 			if( *sz == '\n' )
 			{
@@ -155,7 +142,6 @@ bool CHudMOTD::HandleMOTDMessage( const char *pszName, int iSize, void *pbuf )
 		if( length > m_iMaxLength )
 		{
 			m_iMaxLength = length;
-			// length = 0;
 		}
 	}
 

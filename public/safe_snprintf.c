@@ -2,9 +2,6 @@
 #if XASH_WIN32
 #include <stdarg.h>
 #include <stdio.h>
-// Microsoft's _snprintf works doesn't like C99's snprintf
-// and behaviour of this function is similar to strncpy.
-// For more information read _snprintf article on MSDN.
 int safe_snprintf(char *buffer, int buffersize, const char *format, ...)
 {
 	va_list	args;
@@ -25,4 +22,4 @@ int safe_snprintf(char *buffer, int buffersize, const char *format, ...)
 
 	return result;
 }
-#endif // XASH_WIN32
+#endif

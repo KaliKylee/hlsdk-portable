@@ -21,10 +21,6 @@ using namespace vgui;
 
 
 
-// ------------------------------------------------------------------------------ //
-// CGrid::CGridEntry.
-// ------------------------------------------------------------------------------ //
-
 CGrid::CGridEntry::CGridEntry()
 {
 	m_pPanel = NULL;
@@ -35,10 +31,6 @@ CGrid::CGridEntry::~CGridEntry()
 {
 }
 
-
-// ------------------------------------------------------------------------------ //
-// CGrid.
-// ------------------------------------------------------------------------------ //
 
 CGrid::CGrid()
 {
@@ -291,7 +283,6 @@ void CGrid::paint()
 
 	Panel::paint();
 
-	// walk the grid looking for underlined rows
 	int x = 0, y = 0;
 	for (int row = 0; row < m_yRows; row++)
 	{
@@ -311,9 +302,6 @@ void CGrid::paintBackground()
 	Panel::paintBackground();
 }
 
-//-----------------------------------------------------------------------------
-// Purpose: sets underline color for a particular row
-//-----------------------------------------------------------------------------
 void CGrid::SetRowUnderline(int row, bool enabled, int offset, int r, int g, int b, int a)
 {
 	CGridEntry *cell = GridEntry(0, row);
@@ -391,7 +379,7 @@ bool CGrid::getCellAtPoint(int worldX, int worldY, int &row, int &col)
 			}
 		}
 	}
-		
+
 	return false;
 }
 

@@ -25,7 +25,6 @@ public:
 	virtual void  seekRelative(int count,bool& success);
 	virtual void  seekEnd(bool& success);
 	virtual int   getAvailable(bool& success);
-	//virtual uchar readUChar(bool& success);
 	virtual void  readUChar(uchar* buf,int count,bool& success);
 	virtual void  close(bool& success);
 	virtual void  close();

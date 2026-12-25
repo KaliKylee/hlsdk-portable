@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Dynamite
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -26,7 +23,7 @@
 #include "hrp_weapon_dynamite.h"
 
 LINK_ENTITY_TO_CLASS( weapon_dynamite, CDynamite );
-LINK_ENTITY_TO_CLASS( weapon_handgrenade, CDynamite ); // Half-Life backward compatibility maps
+LINK_ENTITY_TO_CLASS( weapon_handgrenade, CDynamite );
 
 enum dynamite_e
 {
@@ -103,7 +100,6 @@ void CDynamite::Holster( int skiplocal )
 
 void CDynamite::PrimaryAttack( void )
 {
-	// I still have some dynamites and I'm not throwing one already, so lit the fuse
 	if ( !m_flStartThrow && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] > 0 )
 	{
 		m_flStartThrow = gpGlobals->time;
@@ -117,7 +113,6 @@ void CDynamite::PrimaryAttack( void )
 
 void CDynamite::SecondaryAttack( void )
 {
-	// I still have some dynamites and I'm not throwing one already, so lit the fuse
 	if ( !m_flStartThrow && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] > 0 )
 	{
 		m_flStartThrow = gpGlobals->time;
@@ -137,7 +132,6 @@ void CDynamite::WeaponIdle( void )
 	if ( m_flTimeWeaponIdle > UTIL_WeaponTimeBase() )
 		return;
 
-	// I'm holding a dynamite in my hand
 	if ( m_flStartThrow )
 	{
 		Vector vecAngThrow = m_pPlayer->pev->v_angle + m_pPlayer->pev->punchangle;
@@ -160,12 +154,10 @@ void CDynamite::WeaponIdle( void )
 			vecThrow = gpGlobals->v_forward * 274.0f + m_pPlayer->pev->velocity;
 		}
 
-		// Always explode 3 seconds after the fuse was lit
 		float flTime = m_flStartThrow - gpGlobals->time + 3.0f;
 		if ( flTime < 0.0f )
 			flTime = 0.0f;
 
-		// Spawn the "real dynamite"
 		CGrenade::ShootTimed( m_pPlayer->pev, vecSrc, vecThrow, flTime );
 
 		if ( m_bToss )
@@ -182,29 +174,22 @@ void CDynamite::WeaponIdle( void )
 				SendWeaponAnim( DYNAMITE_THROW3, UseDecrement(), 0 );
 		}
 
-		// Third person anim
 		m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
 
-		// Reset everything and timings
 		m_flReleaseThrow = 0.0f;
 		m_flStartThrow = 0.0f;
 		m_flNextPrimaryAttack = m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.5f;
 
-		// Remove a dynamite from my pocket
 		m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
 
 		if ( !m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )
 		{
-			// Just threw last dynamite
-			// Set attack times in the future, and weapon idle in the future so we can see the whole throw
-			// animation, weapon idle will automatically retire the weapon for us.
-			m_flTimeWeaponIdle = m_flNextSecondaryAttack = m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5f; // Ensure that the animation can finish playing
+			m_flTimeWeaponIdle = m_flNextSecondaryAttack = m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5f;
 		}
 		return;
 	}
 	else if ( m_flReleaseThrow > 0.0f )
 	{
-		// We've finished the throw, restart.
 		m_flStartThrow = 0.0f;
 
 		if ( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )

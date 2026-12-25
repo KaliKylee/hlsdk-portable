@@ -22,10 +22,10 @@ import sys
 
 ANDROID_NDK_ENVVARS = ['ANDROID_NDK_HOME', 'ANDROID_NDK']
 ANDROID_NDK_SUPPORTED = [10, 19, 20, 23, 25, 27, 28]
-ANDROID_NDK_HARDFP_MAX = 11 # latest version that supports hardfp
-ANDROID_NDK_GCC_MAX = 17 # latest NDK that ships with GCC
+ANDROID_NDK_HARDFP_MAX = 11
+ANDROID_NDK_GCC_MAX = 17
 ANDROID_NDK_UNIFIED_SYSROOT_MIN = 15
-ANDROID_NDK_SYSROOT_FLAG_MAX = 19 # latest NDK that need --sysroot flag
+ANDROID_NDK_SYSROOT_FLAG_MAX = 19
 ANDROID_NDK_API_MIN = {
 	10: 3,
 	19: 16,
@@ -34,10 +34,10 @@ ANDROID_NDK_API_MIN = {
 	25: 19,
 	27: 19,
 	28: 21,
-} # minimal API level ndk revision supports
+}
 
-ANDROID_STPCPY_API_MIN = 21 # stpcpy() introduced in SDK 21
-ANDROID_64BIT_API_MIN = 21 # minimal API level that supports 64-bit targets
+ANDROID_STPCPY_API_MIN = 21
+ANDROID_64BIT_API_MIN = 21
 
 NSWITCH_ENVVARS = ['DEVKITPRO']
 
@@ -45,9 +45,8 @@ PSVITA_ENVVARS = ['VITASDK']
 
 PS4_ENVVARS = ['OO_PS4_TOOLCHAIN']
 
-# This class does support ONLY r10e and r19c/r20 NDK
 class Android:
-	ctx            = None # waf context
+	ctx            = None
 	arch           = None
 	toolchain      = None
 	api            = None
@@ -71,9 +70,6 @@ class Android:
 			ctx.fatal('Set %s environment variable pointing to the root of Android NDK!' %
 				' or '.join(ANDROID_NDK_ENVVARS))
 
-		# TODO: this were added at some point of NDK development
-		# but I don't know at which version
-		# r10e don't have it
 		source_prop = os.path.join(self.ndk_home, 'source.properties')
 		if os.path.exists(source_prop):
 			with open(source_prop) as ndk_props_file:
@@ -94,7 +90,7 @@ class Android:
 
 		if self.arch == 'armeabi-v7a-hard':
 			if self.ndk_rev <= ANDROID_NDK_HARDFP_MAX:
-				self.arch = 'armeabi-v7a' # Only armeabi-v7a have hard float ABI
+				self.arch = 'armeabi-v7a'
 				self.is_hardfloat = True
 			else:
 				ctx.fatal('NDK does not support hardfloat ABI')
@@ -168,8 +164,6 @@ class Android:
 		return self.arch
 
 	def gen_host_toolchain(self):
-		# With host toolchain we don't care about OS
-		# so just download NDK for Linux x86_64
 		if 'HOST_TOOLCHAIN' in self.ctx.environ:
 			return self.ctx.environ['HOST_TOOLCHAIN']
 		if self.is_host():
@@ -271,7 +265,6 @@ class Android:
 		return os.path.join(self.gen_binutils_path(), 'ar' + self.exe)
 
 	def system_stl(self):
-		# TODO: proper STL support
 		return os.path.abspath(os.path.join(self.ndk_home, 'sources', 'cxx-stl', 'system', 'include'))
 
 	def libsysroot(self):
@@ -310,38 +303,27 @@ class Android:
 			cflags += ['-fno-sized-deallocation']
 
 		if self.is_clang():
-			# stpcpy() isn't available in early Android versions
-			# disable it here so Clang won't use it
 			if self.api < ANDROID_STPCPY_API_MIN:
 				cflags += ['-fno-builtin-stpcpy']
 
 		if self.is_arm():
 			if self.arch == 'armeabi-v7a':
-				# ARMv7 support
 				cflags += ['-mthumb', '-mfpu=neon', '-mcpu=cortex-a9']
 
 				if self.is_hardfp():
 					cflags += ['-D_NDK_MATH_NO_SOFTFP=1', '-mfloat-abi=hard', '-DLOAD_HARDFP', '-DSOFTFP_LINK']
 
 					if self.is_host():
-						# Clang builtin redefine w/ different calling convention bug
-						# NOTE: I did not added complex.h functions here, despite
-						# that NDK devs forgot to put __NDK_FPABI_MATH__ for complex
-						# math functions
-						# I personally don't need complex numbers support, but if you want it
-						# just run sed to patch header
 						for f in ['strtod', 'strtof', 'strtold']:
 							cflags += ['-fno-builtin-%s' % f]
 				else:
 					cflags += ['-mfloat-abi=softfp']
 			else:
-				# ARMv5 support
 				cflags += ['-march=armv5te', '-msoft-float']
 		elif self.is_x86():
 			cflags += ['-mtune=atom', '-march=atom', '-mssse3', '-mfpmath=sse']
 		return cflags
 
-	# they go before object list
 	def linkflags(self):
 		linkflags = []
 		if self.is_host():
@@ -373,7 +355,7 @@ class Android:
 			if self.arch == 'armeabi-v7a':
 				ldflags += ['-march=armv7-a', '-mthumb']
 
-				if not self.is_clang() and not self.is_host(): # lld only
+				if not self.is_clang() and not self.is_host():
 					ldflags += ['-Wl,--fix-cortex-a8']
 
 				if self.is_hardfp():
@@ -383,7 +365,7 @@ class Android:
 		return ldflags
 
 class NintendoSwitch:
-	ctx          = None # waf context
+	ctx          = None
 	arch         = "arm64"
 	dkp_dir      = None
 	portlibs_dir = None
@@ -431,41 +413,31 @@ class NintendoSwitch:
 		return self.gen_gcc_toolchain_path() + 'strip'
 
 	def pkgconfig(self):
-		# counter-intuitively, this motherfucker is in $DEVKITPRO/portlibs/switch/bin
 		return os.path.join(self.portlibs_dir, 'bin', self.gen_toolchain_prefix() + 'pkg-config')
 
 	def cflags(self, cxx = False):
 		cflags = []
-		# arch flags
 		cflags += ['-D__SWITCH__', '-march=armv8-a+crc+crypto', '-mtune=cortex-a57', '-mtp=soft', '-ftls-model=local-exec', '-fPIE']
-		# help the linker out
 		cflags += ['-ffunction-sections', '-fdata-sections']
-		# base include dirs
 		cflags += ['-isystem %s/include' % self.libnx_dir, '-I%s/include' % self.portlibs_dir]
-		# the game wants GNU extensions
 		if cxx:
 			cflags += ['-std=gnu++17', '-D_GNU_SOURCE']
 		else:
 			cflags += ['-std=gnu11', '-D_GNU_SOURCE']
 		return cflags
 
-	# they go before object list
 	def linkflags(self):
 		linkflags = ['-fPIE', '-specs=%s/switch.specs' % self.libnx_dir]
-		# libsolder only supports sysv hashes and we need to build everything with -rdynamic
 		linkflags += ['-Wl,--hash-style=sysv', '-rdynamic']
-		# avoid pulling in and exposing mesa's internals, that crashes it for some god forsaken reason
 		linkflags += ['-Wl,--exclude-libs=libglapi.a', '-Wl,--exclude-libs=libdrm_nouveau.a']
 		return linkflags
 
 	def ldflags(self):
-		# NOTE: shared libraries should be built without standard libs, so that they could import their contents from the NRO,
-		# but executables, including the SDL2 sanity check, will generally require libstdc++ and libm, which we will add manually
-		ldflags = [] # ['-lm', '-lstdc++']
+		ldflags = []
 		return ldflags
 
 class PSVita:
-	ctx          = None # waf context
+	ctx          = None
 	arch         ='armeabi-v7a-hard'
 	vitasdk_dir  = None
 
@@ -503,24 +475,16 @@ class PSVita:
 
 	def cflags(self, cxx = False):
 		cflags = []
-		# arch flags
 		cflags += ['-D__vita__', '-mtune=cortex-a9', '-mfpu=neon']
-		# necessary linker flags
 		cflags += ['-Wl,-q', '-Wl,-z,nocopyreloc']
-		# this optimization is broken in vitasdk
 		cflags += ['-fno-optimize-sibling-calls']
-		# disable some ARM bullshit
 		cflags += ['-fno-short-enums', '-Wno-attributes']
-		# base include dir
 		cflags += ['-isystem %s/arm-vita-eabi/include' % self.vitasdk_dir]
-		# SDL include dir
 		cflags += ['-I%s/arm-vita-eabi/include/SDL2' % self.vitasdk_dir]
 		return cflags
 
-	# they go before object list
 	def linkflags(self):
 		linkflags = ['-Wl,--hash-style=sysv', '-Wl,-q', '-Wl,-z,nocopyreloc', '-mtune=cortex-a9', '-mfpu=neon']
-		# enforce no-short-enums again
 		linkflags += ['-Wl,-no-enum-size-warning', '-fno-short-enums']
 		return linkflags
 
@@ -529,7 +493,7 @@ class PSVita:
 		return ldflags
 
 class PS4:
-	ctx       = None # waf context
+	ctx       = None
 	toolchain = None
 	target    = 'x86_64-pc-freebsd12-elf'
 
@@ -551,27 +515,21 @@ class PS4:
 		if not os.path.exists(os.path.join(self.toolchain, 'link.x')):
 			ctx.fatal('OpenOrbis toolchain not found in `%s`!' % self.toolchain)
 
-		# compilers are given as usual: CC=clang-18 CXX=clang++-18 ./waf configure --ps4
 		self.cc_cmd = os.getenv('CC', 'clang')
 		self.cxx_cmd = os.getenv('CXX', 'clang++')
 		self.llvm_bin = self.installed_dir()
 
 	def installed_dir(self):
-		# LLVM tools of the same version as the compiler are installed next to it,
-		# distributions link versioned binaries to /usr/bin, so the link is resolved
 		cc = shutil.which(self.cc_cmd.split()[0])
 		if not cc:
 			self.ctx.fatal('C compiler `%s` not found, set it with CC environment variable!' % self.cc_cmd)
 		return os.path.dirname(os.path.realpath(cc))
 
 	def llvm_tool(self, name):
-		# OpenOrbis libraries are built with LLVM 18, tools must match the compiler
-		# (newer lld picks musl's lite_malloc), the clang driver itself takes ld.lld from PATH
 		if self.llvm_bin and os.path.exists(os.path.join(self.llvm_bin, name)):
 			return os.path.join(self.llvm_bin, name)
 		return name
 
-	# target and __ORBIS__ are part of compiler command, so waf detects DEST_OS correctly
 	def cc(self):
 		return '%s --target=%s -D__ORBIS__' % (self.cc_cmd, self.target)
 
@@ -589,7 +547,6 @@ class PS4:
 
 	def cflags(self, cxx = False):
 		cflags = ['--target=%s' % self.target, '--sysroot=%s' % self.toolchain]
-		# __ORBIS__ selects XASH_PS4 in build.h
 		cflags += ['-D__ORBIS__', '-fPIC', '-funwind-tables']
 		cflags += ['-isysroot', self.toolchain]
 		if cxx:
@@ -597,13 +554,11 @@ class PS4:
 		cflags += ['-isystem', os.path.join(self.toolchain, 'include')]
 		return cflags
 
-	# they go before object list
 	def linkflags(self):
 		linkflags = ['--target=%s' % self.target, '--sysroot=%s' % self.toolchain, '-fuse-ld=lld', '-nostdlib']
 		lld = self.llvm_tool('ld.lld')
 		if os.path.isabs(lld):
 			linkflags += ['--ld-path=%s' % lld]
-		# OpenOrbis images are PIE, use toolchain linker script and no ELF interpreter
 		linkflags += ['-Wl,--no-dynamic-linker', '-Wl,-m,elf_x86_64', '-Wl,--eh-frame-hdr']
 		linkflags += ['-Wl,--script,%s' % os.path.join(self.toolchain, 'link.x')]
 		linkflags += ['-L%s' % os.path.join(self.toolchain, 'lib')]
@@ -676,12 +631,10 @@ def configure(conf):
 		else: conf.env.LIB_M = ['m']
 
 		conf.msg('Selected Android NDK', '%s, version: %d' % (android.ndk_home, android.ndk_rev))
-		# no need to print C/C++ compiler, as it would be printed by compiler_c/cxx
 		conf.msg('... C/C++ flags', ' '.join(android.cflags()).replace(android.ndk_home, '$NDK/'))
 		conf.msg('... link flags', ' '.join(android.linkflags()).replace(android.ndk_home, '$NDK/'))
 		conf.msg('... ld flags', ' '.join(android.ldflags()).replace(android.ndk_home, '$NDK/'))
 	elif conf.options.MAGX:
-		# useless to change toolchain path, as toolchain meant to be placed in this path
 		toolchain_path = '/opt/toolchains/motomagx/arm-eabi2/lib/'
 		conf.env.INCLUDES_MAGX = [toolchain_path + i for i in ['ezx-z6/include', 'qt-2.3.8/include']]
 		conf.env.LIBPATH_MAGX  = [toolchain_path + i for i in ['ezx-z6/lib', 'qt-2.3.8/lib']]
@@ -739,18 +692,14 @@ def configure(conf):
 		conf.env.LDFLAGS += ps4.ldflags()
 		conf.env.PS4_TOOLCHAIN = ps4.toolchain
 		conf.env.PS4_NM = [ps4.nm()]
-		# never pick up host libraries through pkg-config
 		conf.environ['PKG_CONFIG_LIBDIR'] = os.path.join(ps4.toolchain, 'lib', 'pkgconfig')
 		conf.environ['PKG_CONFIG_PATH'] = ''
 		conf.env.HAVE_M = True
-		conf.env.LIB_M = [] # libm is part of OpenOrbis libc
+		conf.env.LIB_M = []
 		conf.env.DEST_OS = 'ps4'
 		conf.env.DEST_CPU = 'x86_64'
 		conf.msg('Selected OpenOrbis toolchain', ps4.toolchain)
 	elif conf.options.EMSCRIPTEN:
-		# Emscripten compiler is just wrapper to clang
-		# But we need to setup platform modifiers, they all are contained inside c_emscripten.py for now
-		# In future, that could be upstreamed to waf itself and this wouldn't be needed
 		conf.environ['CC'] = 'emcc'
 		conf.environ['CXX'] = 'em++'
 		conf.environ['AR'] = 'emar'
@@ -763,7 +712,7 @@ def configure(conf):
 	conf.env.SAILFISH = conf.options.SAILFISH
 	MACRO_TO_DESTOS = OrderedDict({ '__ORBIS__' : 'ps4', '__ANDROID__' : 'android', '__SWITCH__' : 'nswitch', '__vita__' : 'psvita', '__wasi__': 'wasi', '__EMSCRIPTEN__' : 'emscripten' })
 	for k in c_config.MACRO_TO_DESTOS:
-		MACRO_TO_DESTOS[k] = c_config.MACRO_TO_DESTOS[k] # ordering is important
+		MACRO_TO_DESTOS[k] = c_config.MACRO_TO_DESTOS[k]
 	c_config.MACRO_TO_DESTOS  = MACRO_TO_DESTOS
 
 def post_compiler_cxx_configure(conf):
@@ -820,7 +769,7 @@ def apply_android_soname(self):
 	if self.env.DEST_OS != 'android':
 		return
 
-	setattr(self, 'vnum', None) # remove vnum, so SONAME would not be overwritten
+	setattr(self, 'vnum', None)
 	link = self.link_task
 	node = link.outputs[0]
 	libname = node.name

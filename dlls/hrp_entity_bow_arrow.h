@@ -13,9 +13,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Bow arrow
-//=========================================================
 
 class CBowArrow : public CBaseEntity
 {

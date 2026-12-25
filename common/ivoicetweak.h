@@ -16,25 +16,21 @@
 #if !defined(IVOICETWEAK_H)
 #define IVOICETWEAK_H
 
-// These provide access to the voice controls.
 typedef enum
 {
-	MicrophoneVolume = 0,		// values 0-1.
-	OtherSpeakerScale			// values 0-1. Scales how loud other players are.
+	MicrophoneVolume = 0,
+	OtherSpeakerScale
 } VoiceTweakControl;
 
 typedef struct IVoiceTweak_s
 {
-	// These turn voice tweak mode on and off. While in voice tweak mode, the user's voice is echoed back
-	// without sending to the server. 
-	int	(*StartVoiceTweakMode)( void );	// Returns 0 on error.
+	int	(*StartVoiceTweakMode)( void );
 	void	(*EndVoiceTweakMode)( void );
-	
-	// Get/set control values.
+
 	void	(*SetControlFloat)( VoiceTweakControl iControl, float value );
 	float	(*GetControlFloat)( VoiceTweakControl iControl );
 
 	int	(*GetSpeakingVolume)( void );
 } IVoiceTweak;
 
-#endif//IVOICETWEAK_H
+#endif

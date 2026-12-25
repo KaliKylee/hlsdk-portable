@@ -14,9 +14,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P VGUI credits
-//=========================================================
 
 #define NUMBER_OF_LINES 160
 
@@ -39,4 +36,4 @@ public:
 	bool m_bInitialized;
 };
 
-#endif // HRP_VGUI_CREDITS_INCLUDED
+#endif

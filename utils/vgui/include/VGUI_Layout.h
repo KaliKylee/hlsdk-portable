@@ -17,12 +17,9 @@ class Panel;
 
 class VGUIAPI Layout
 {
-//private:
-//	Panel* _panel;
 public:
 	Layout();
 public:
-	//virtual void setPanel(Panel* panel); //called by Panel::setLayout
 	virtual void performLayout(Panel* panel);
 };
 

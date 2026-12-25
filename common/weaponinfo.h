@@ -16,7 +16,6 @@
 #if !defined(WEAPONINFO_H)
 #define WEAPONINFO_H
 
-// Info about weapons player might have in his/her possession
 typedef struct weapon_data_s
 {
 	int		m_iId;
@@ -47,4 +46,4 @@ typedef struct weapon_data_s
 	float		fuser4;
 } weapon_data_t;
 
-#endif//WEAPONINFO_H
+#endif

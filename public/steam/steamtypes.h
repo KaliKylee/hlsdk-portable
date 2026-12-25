@@ -10,7 +10,6 @@
 #pragma once
 #endif
 
-// Steam-specific types. Defined here so this header file can be included in other code bases.
 #if defined( __GNUC__ ) && !defined(POSIX)
 	#if __GNUC__ < 4
 		#error "Steamworks requires GCC 4.X (4.2 or 4.4 have been tested)"
@@ -22,7 +21,6 @@
 #define X64BITS
 #endif
 
-// Make sure VALVE_BIG_ENDIAN gets set on PS3, may already be set previously in Valve internal code.
 #if !defined(VALVE_BIG_ENDIAN) && defined(_PS3)
 #define VALVE_BIG_ENDIAN
 #endif
@@ -40,14 +38,14 @@ typedef __int64 int64;
 typedef unsigned __int64 uint64;
 
 #ifdef X64BITS
-typedef __int64 intp;				// intp is an integer that can accomodate a pointer
-typedef unsigned __int64 uintp;		// (ie, sizeof(intp) >= sizeof(int) && sizeof(intp) >= sizeof(void *)
+typedef __int64 intp;
+typedef unsigned __int64 uintp;
 #else
 typedef __int32 intp;
 typedef unsigned __int32 uintp;
 #endif
 
-#else // _WIN32
+#else
 
 typedef short int16;
 typedef unsigned short uint16;
@@ -63,7 +61,7 @@ typedef int intp;
 typedef unsigned int uintp;
 #endif
 
-#endif // else _WIN32
+#endif
 
 #ifdef __cplusplus
 const int k_cubSaltSize   = 8;
@@ -73,12 +71,6 @@ const int k_cubSaltSize   = 8;
 
 typedef	uint8 Salt_t[ k_cubSaltSize ];
 
-//-----------------------------------------------------------------------------
-// GID (GlobalID) stuff
-// This is a globally unique identifier.  It's guaranteed to be unique across all
-// racks and servers for as long as a given universe persists.
-//-----------------------------------------------------------------------------
-// NOTE: for GID parsing/rendering and other utils, see gid.h
 typedef uint64 GID_t;
 
 #ifdef __cplusplus
@@ -87,9 +79,8 @@ const GID_t k_GIDNil = 0xfffffffffffffffful;
 #define k_GIDNil 0xffffffffffffffffull;
 #endif
 
-// For convenience, we define a number of types that are just new names for GIDs
-typedef GID_t JobID_t;			// Each Job has a unique ID
-typedef GID_t TxnID_t;			// Each financial transaction has a unique ID
+typedef GID_t JobID_t;
+typedef GID_t TxnID_t;
 
 #ifdef __cplusplus
 const GID_t k_TxnIDNil = k_GIDNil;
@@ -99,8 +90,6 @@ const GID_t k_TxnIDUnknown = 0;
 #define  k_TxnIDUnknown 0;
 #endif
 
-// this is baked into client messages and interfaces as an int, 
-// make sure we never break this.
 typedef uint32 PackageId_t;
 #ifdef __cplusplus
 const PackageId_t k_uPackageIdFreeSub = 0x0;
@@ -110,8 +99,6 @@ const PackageId_t k_uPackageIdInvalid = 0xFFFFFFFF;
 #define k_uPackageIdInvalid 0xFFFFFFFF;
 #endif
 
-// this is baked into client messages and interfaces as an int, 
-// make sure we never break this.
 typedef uint32 AppId_t;
 #ifdef __cplusplus
 const AppId_t k_uAppIdInvalid = 0x0;
@@ -134,10 +121,6 @@ const PhysicalItemId_t k_uPhysicalItemIdInvalid = 0x0;
 #endif
 
 
-// this is baked into client messages and interfaces as an int, 
-// make sure we never break this.  AppIds and DepotIDs also presently
-// share the same namespace, but since we'd like to change that in the future
-// I've defined it seperately here.
 typedef uint32 DepotId_t;
 #ifdef __cplusplus
 const DepotId_t k_uDepotIdInvalid = 0x0;
@@ -145,9 +128,6 @@ const DepotId_t k_uDepotIdInvalid = 0x0;
 #define k_uDepotIdInvalid 0x0;
 #endif
 
-// RTime32
-// We use this 32 bit time representing real world time.
-// It offers 1 second resolution beginning on January 1, 1970 (Unix time)
 typedef uint32 RTime32;
 
 typedef uint32 CellID_t;
@@ -157,7 +137,6 @@ const CellID_t k_uCellIDInvalid = 0xFFFFFFFF;
 #define k_uCellIDInvalid 0x0;
 #endif
 
-// handle to a Steam API call
 typedef uint64 SteamAPICall_t;
 #ifdef __cplusplus
 const SteamAPICall_t k_uAPICallInvalid = 0x0;
@@ -174,4 +153,4 @@ const PartnerId_t k_uPartnerIdInvalid = 0;
 #define k_uPartnerIdInvalid 0x0;
 #endif
 
-#endif // STEAMTYPES_H
+#endif

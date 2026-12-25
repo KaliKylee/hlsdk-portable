@@ -13,15 +13,6 @@
 *
 ****/
 
-//	-------------------------------------------
-//
-//	maprules.cpp
-//
-//	This module contains entities for implementing/changing game
-//	rules dynamically within each map (.BSP)
-//
-//	-------------------------------------------
-
 #include "extdll.h"
 #include "eiface.h"
 #include "util.h"
@@ -84,13 +75,10 @@ BOOL CRuleEntity::CanFireForActivator( CBaseEntity *pActivator )
 		else
 			return FALSE;
 	}
-	
+
 	return TRUE;
 }
 
-// 
-// CRulePointEntity -- base class for all rule "point" entities (not brushes)
-//
 class CRulePointEntity : public CRuleEntity
 {
 public:
@@ -104,10 +92,6 @@ void CRulePointEntity::Spawn( void )
 	pev->model			= 0;
 }
 
-// 
-// CRuleBrushEntity -- base class for all rule "brush" entities (not brushes)
-// Default behavior is to set up like a trigger, invisible, but keep the model for volume testing
-//
 class CRuleBrushEntity : public CRuleEntity
 {
 public:
@@ -122,11 +106,6 @@ void CRuleBrushEntity::Spawn( void )
 	CRuleEntity::Spawn();
 }
 
-
-// CGameScore / game_score	-- award points to player / team 
-//	Points +/- total
-//	Flag: Allow negative scores					SF_SCORE_NEGATIVE
-//	Flag: Award points to team in teamplay		SF_SCORE_TEAM
 
 #define SF_SCORE_NEGATIVE			0x0001
 #define SF_SCORE_TEAM				0x0002
@@ -174,7 +153,6 @@ void CGameScore::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE us
 	if ( !CanFireForActivator( pActivator ) )
 		return;
 
-	// Only players can use this
 	if ( pActivator->IsPlayer() )
 	{
 		if ( AwardToTeam() )
@@ -188,8 +166,6 @@ void CGameScore::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE us
 	}
 }
 
-
-// CGameEnd / game_end	-- Ends the game in MP
 
 class CGameEnd : public CRulePointEntity
 {
@@ -208,12 +184,6 @@ void CGameEnd::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useT
 
 	g_pGameRules->EndMultiplayerGame();
 }
-
-
-//
-// CGameText / game_text	-- NON-Localized HUD Message (use env_message to display a titles.txt message)
-//	Flag: All players					SF_ENVTEXT_ALLPLAYERS
-//
 
 
 #define SF_ENVTEXT_ALLPLAYERS			0x0001
@@ -240,8 +210,6 @@ private:
 
 LINK_ENTITY_TO_CLASS( game_text, CGameText );
 
-// Save parms as a block.  Will break save/restore if the structure changes, but this entity didn't ship with Half-Life, so
-// it can't impact saved Half-Life games.
 TYPEDESCRIPTION	CGameText::m_SaveData[] = 
 {
 	DEFINE_ARRAY( CGameText, m_textParms, FIELD_CHARACTER, sizeof(hudtextparms_t) ),
@@ -336,15 +304,6 @@ void CGameText::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE use
 }
 
 
-//
-// CGameTeamMaster / game_team_master	-- "Masters" like multisource, but based on the team of the activator
-// Only allows mastered entity to fire if the team matches my team
-//
-// team index (pulled from server team list "mp_teamlist"
-// Flag: Remove on Fire
-// Flag: Any team until set?		-- Any team can use this until the team is set (otherwise no teams can use it)
-//
-
 #define SF_TEAMMASTER_FIREONCE			0x0001
 #define SF_TEAMMASTER_ANYTEAM			0x0002
 
@@ -433,10 +392,10 @@ BOOL CGameTeamMaster::IsTriggered( CBaseEntity *pActivator )
 
 const char *CGameTeamMaster::TeamID( void )
 {
-	if ( m_teamIndex < 0 )		// Currently set to "no team"
+	if ( m_teamIndex < 0 )
 		return "";
 
-	return g_pGameRules->GetIndexedTeamName( m_teamIndex );		// UNDONE: Fill this in with the team from the "teamlist"
+	return g_pGameRules->GetIndexedTeamName( m_teamIndex );
 }
 
 
@@ -451,11 +410,6 @@ BOOL CGameTeamMaster::TeamMatch( CBaseEntity *pActivator )
 	return UTIL_TeamsMatch( pActivator->TeamID(), TeamID() );
 }
 
-
-//
-// CGameTeamSet / game_team_set	-- Changes the team of the entity it targets to the activator's team
-// Flag: Fire once
-// Flag: Clear team				-- Sets the team to "NONE" instead of activator
 
 #define SF_TEAMSET_FIREONCE			0x0001
 #define SF_TEAMSET_CLEARTEAM		0x0002
@@ -494,10 +448,6 @@ void CGameTeamSet::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 }
 
 
-//
-// CGamePlayerZone / game_player_zone -- players in the zone fire my target when I'm fired
-//
-// Needs master?
 class CGamePlayerZone : public CRuleBrushEntity
 {
 public:
@@ -610,10 +560,6 @@ void CGamePlayerZone::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 
 
 
-//
-// CGamePlayerHurt / game_player_hurt	-- Damages the player who fires it
-// Flag: Fire once
-
 #define SF_PKILL_FIREONCE			0x0001
 class CGamePlayerHurt : public CRulePointEntity
 {
@@ -639,7 +585,7 @@ void CGamePlayerHurt::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 		else
 			pActivator->TakeDamage( pev, pev, pev->dmg, DMG_GENERIC );
 	}
-	
+
 	SUB_UseTargets( pActivator, useType, value );
 
 	if ( RemoveOnFire() )
@@ -649,11 +595,6 @@ void CGamePlayerHurt::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 }
 
 
-
-//
-// CGameCounter / game_counter	-- Counts events and fires target
-// Flag: Fire once
-// Flag: Reset on Fire
 
 #define SF_GAMECOUNT_FIREONCE			0x0001
 #define SF_GAMECOUNT_RESET				0x0002
@@ -671,7 +612,7 @@ public:
 	inline void ResetCount( void ) { pev->frags = pev->dmg; }
 	inline int  CountValue( void ) { return pev->frags; }
 	inline int	LimitValue( void ) { return pev->health; }
-	
+
 	inline BOOL HitLimit( void ) { return CountValue() == LimitValue(); }
 
 private:
@@ -684,7 +625,6 @@ LINK_ENTITY_TO_CLASS( game_counter, CGameCounter );
 
 void CGameCounter::Spawn( void )
 {
-	// Save off the initial count
 	SetInitialValue( CountValue() );
 	CRulePointEntity::Spawn();
 }
@@ -701,7 +641,7 @@ void CGameCounter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 	case USE_TOGGLE:
 		CountUp();
 		break;
-	
+
 	case USE_OFF:
 		CountDown();
 		break;
@@ -710,7 +650,7 @@ void CGameCounter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 		SetCountValue( (int)value );
 		break;
 	}
-	
+
 	if ( HitLimit() )
 	{
 		SUB_UseTargets( pActivator, USE_TOGGLE, 0 );
@@ -718,7 +658,7 @@ void CGameCounter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 		{
 			UTIL_Remove( this );
 		}
-		
+
 		if ( ResetOnFire() )
 		{
 			ResetCount();
@@ -727,10 +667,6 @@ void CGameCounter::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 }
 
 
-
-//
-// CGameCounterSet / game_counter_set	-- Sets the counter's value
-// Flag: Fire once
 
 #define SF_GAMECOUNTSET_FIREONCE			0x0001
 
@@ -759,10 +695,6 @@ void CGameCounterSet::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 	}
 }
 
-
-//
-// CGamePlayerEquip / game_playerequip	-- Sets the default player equipment
-// Flag: USE Only
 
 #define SF_PLAYEREQUIP_USEONLY			0x0001
 #define MAX_EQUIP		32
@@ -853,12 +785,6 @@ void CGamePlayerEquip::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_T
 }
 
 
-//
-// CGamePlayerTeam / game_player_team	-- Changes the team of the player who fired it
-// Flag: Fire once
-// Flag: Kill Player
-// Flag: Gib Player
-
 #define SF_PTEAM_FIREONCE			0x0001
 #define SF_PTEAM_KILL    			0x0002
 #define SF_PTEAM_GIB     			0x0004
@@ -873,7 +799,7 @@ private:
 	inline BOOL RemoveOnFire( void ) { return (pev->spawnflags & SF_PTEAM_FIREONCE) ? TRUE : FALSE; }
 	inline BOOL ShouldKillPlayer( void ) { return (pev->spawnflags & SF_PTEAM_KILL) ? TRUE : FALSE; }
 	inline BOOL ShouldGibPlayer( void ) { return (pev->spawnflags & SF_PTEAM_GIB) ? TRUE : FALSE; }
-	
+
 	const char *TargetTeamName( const char *pszTargetName );
 };
 
@@ -908,7 +834,7 @@ void CGamePlayerTeam::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 			g_pGameRules->ChangePlayerTeam( pPlayer, pszTargetTeam, ShouldKillPlayer(), ShouldGibPlayer() );
 		}
 	}
-	
+
 	if ( RemoveOnFire() )
 	{
 		UTIL_Remove( this );

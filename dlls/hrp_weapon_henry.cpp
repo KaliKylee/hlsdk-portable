@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Henry rifle
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -27,8 +24,8 @@
 extern int gmsgHenSight;
 
 LINK_ENTITY_TO_CLASS( weapon_henry, CHenry );
-LINK_ENTITY_TO_CLASS( weapon_9mmAR, CHenry ); // Half-Life backward compatibility maps
-LINK_ENTITY_TO_CLASS( weapon_mp5, CHenry ); // Half-Life backward compatibility maps
+LINK_ENTITY_TO_CLASS( weapon_9mmAR, CHenry );
+LINK_ENTITY_TO_CLASS( weapon_mp5, CHenry );
 
 enum henry_e {
 	HENRY_IDLE1 = 0,
@@ -108,7 +105,6 @@ void CHenry::Holster( int skiplocal )
 
 void CHenry::PrimaryAttack( void )
 {
-	// Don't fire underwater
 	if ( m_pPlayer->pev->waterlevel == 3 )
 	{
 		PlayEmptySound();
@@ -153,7 +149,7 @@ void CHenry::PrimaryAttack( void )
 	m_pPlayer->pev->punchangle.x -= 5.0f;
 
 	if ( !m_iClip && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
-		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 ); // HEV suit - indicate out of ammo condition
+		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
 	m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 1.2f;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.7f;
@@ -186,7 +182,6 @@ void CHenry::Reload( void )
 
 void CHenry::WeaponIdle( void )
 {
-	// Set the player's speed according to the iron state
 	m_pPlayer->SetSpeed( m_iParaExtraStuff ? PLAYER_SPEED_SABER : PLAYER_SPEED_NORMAL );
 	ResetEmptySound();
 	m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES );

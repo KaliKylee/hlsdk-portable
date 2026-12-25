@@ -12,18 +12,10 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//			
-//  hud.h
-//
-// class CHud declaration
-//
-// CHud handles the message, calculation, and drawing the HUD
-//
 
-// Shepard : Should name this "RGB_WHITEISH" but 1) I'm lazy and 2) I don't want to mess my merge tool (yet) ^^
-#define RGB_YELLOWISH 0x00FFFFFF // 255, 255, 255
-#define RGB_REDISH 0x00FF1010 //255,160,0
-#define RGB_GREENISH 0x0000A000 //0,160,0
+#define RGB_YELLOWISH 0x00FFFFFF
+#define RGB_REDISH 0x00FF1010
+#define RGB_GREENISH 0x0000A000
 
 #ifndef _WIN32
 #define _cdecl 
@@ -60,22 +52,19 @@ typedef struct cvar_s cvar_t;
 
 #define	MAX_MOTD_LENGTH				1536
 
-//
-//-----------------------------------------------------
-//
 class CHudBase
 {
 public:
 	POSITION  m_pos;
 	int   m_type;
-	int	  m_iFlags; // active, moving, 
+	int	  m_iFlags;
 	virtual		~CHudBase() {}
 	virtual int Init( void ) {return 0;}
 	virtual int VidInit( void ) {return 0;}
 	virtual int Draw(float flTime) {return 0;}
 	virtual void Think(void) {return;}
 	virtual void Reset(void) {return;}
-	virtual void InitHUDData( void ) {}		// called every time a server is connected to
+	virtual void InitHUDData( void ) {}
 
 };
 
@@ -86,16 +75,10 @@ struct HUDLIST {
 
 
 
-//
-//-----------------------------------------------------
-//
-#include "voice_status.h" // base voice handling class
+#include "voice_status.h"
 #include "hud_spectator.h"
 
 
-//
-//-----------------------------------------------------
-//
 class CHudAmmo: public CHudBase
 {
 public:
@@ -125,7 +108,7 @@ public:
 	void _cdecl UserCmd_NextWeapon( void );
 	void _cdecl UserCmd_PrevWeapon( void );
 
-	WEAPON *m_pWeapon; // Shepard : Made this public because I need it for the shotgun shells indicator
+	WEAPON *m_pWeapon;
 private:
 	float m_fFade;
 	RGBA  m_rgba;
@@ -133,10 +116,6 @@ private:
 	int m_HUD_selection;
 
 };
-
-//
-//-----------------------------------------------------
-//
 
 class CHudAmmoSecondary: public CHudBase
 {
@@ -154,7 +133,7 @@ private:
 		MAX_SEC_AMMO_VALUES = 4
 	};
 
-	int m_HUD_ammoicon; // sprite indices
+	int m_HUD_ammoicon;
 	int m_iAmmoAmounts[MAX_SEC_AMMO_VALUES];
 	float m_fFade;
 };
@@ -165,9 +144,6 @@ private:
 
 #define FADE_TIME 100
 
-//
-//-----------------------------------------------------
-//
 class CHudTrain: public CHudBase
 {
 public:
@@ -182,9 +158,6 @@ private:
 
 };
 
-//
-//-----------------------------------------------------
-//
 class CHudStatusBar : public CHudBase
 {
 public:
@@ -204,13 +177,12 @@ protected:
 		MAX_STATUSBAR_LINES = 3,
 	};
 
-	char m_szStatusText[MAX_STATUSBAR_LINES][MAX_STATUSTEXT_LENGTH];  // a text string describing how the status bar is to be drawn
-	char m_szStatusBar[MAX_STATUSBAR_LINES][MAX_STATUSTEXT_LENGTH];	// the constructed bar that is drawn
-	int m_iStatusValues[MAX_STATUSBAR_VALUES];  // an array of values for use in the status bar
+	char m_szStatusText[MAX_STATUSBAR_LINES][MAX_STATUSTEXT_LENGTH];
+	char m_szStatusBar[MAX_STATUSBAR_LINES][MAX_STATUSTEXT_LENGTH];
+	int m_iStatusValues[MAX_STATUSBAR_VALUES];
 
-	int m_bReparseString; // set to TRUE whenever the m_szStatusBar needs to be recalculated
+	int m_bReparseString;
 
-	// an array of colors...one color for each line
 	float *m_pflNameColors[MAX_STATUSBAR_LINES];
 };
 
@@ -219,8 +191,8 @@ struct extra_player_info_t
 	short frags;
 	short deaths;
 	short playerclass;
-	short health; // UNUSED currently, spectator UI would like this
-	bool dead; // UNUSED currently, spectator UI would like this
+	short health;
+	bool dead;
 	short teamnumber;
 	char teamname[MAX_TEAM_NAME];
 };
@@ -241,9 +213,6 @@ struct team_info_t
 
 #include "player_info.h"
 
-//
-//-----------------------------------------------------
-//
 class CHudDeathNotice : public CHudBase
 {
 public:
@@ -254,9 +223,6 @@ public:
 	int MsgFunc_DeathMsg( const char *pszName, int iSize, void *pbuf );
 };
 
-//
-//-----------------------------------------------------
-//
 class CHudMenu : public CHudBase
 {
 public:
@@ -275,9 +241,6 @@ public:
 	int m_fWaitingForMore;
 };
 
-//
-//-----------------------------------------------------
-//
 class CHudSayText : public CHudBase
 {
 public:
@@ -296,9 +259,6 @@ private:
 	struct cvar_s *	m_HUD_saytext_time;
 };
 
-//
-//-----------------------------------------------------
-//
 class CHudBattery: public CHudBase
 {
 public:
@@ -306,7 +266,7 @@ public:
 	int VidInit( void );
 	int Draw(float flTime);
 	int MsgFunc_Battery(const char *pszName,  int iSize, void *pbuf );
-	
+
 private:
 	HLSPRITE m_hSprite1;
 	HLSPRITE m_hSprite2;
@@ -315,13 +275,10 @@ private:
 	int	  m_iBat;	
 	int	  m_iBatMax;
 	float m_fFade;
-	int	  m_iHeight;		// width of the battery innards
+	int	  m_iHeight;
 };
 
 
-//
-//-----------------------------------------------------
-//
 class CHudFlashlight: public CHudBase
 {
 public:
@@ -331,7 +288,7 @@ public:
 	void Reset( void );
 	int MsgFunc_Flashlight(const char *pszName,  int iSize, void *pbuf );
 	int MsgFunc_FlashBat(const char *pszName,  int iSize, void *pbuf );
-	
+
 private:
 	HLSPRITE m_hSprite1;
 	HLSPRITE m_hSprite2;
@@ -343,16 +300,12 @@ private:
 	int	  m_iBat;	
 	int	  m_fOn;
 	float m_fFade;
-	int	  m_iWidth;		// width of the battery innards
+	int	  m_iWidth;
 
-	// HR:P lantern
 	HLSPRITE m_hLanternOff;
 	HLSPRITE m_hLanternOn;
 };
 
-//
-//-----------------------------------------------------
-//
 const int maxHUDMessages = 16;
 struct message_parms_t
 {
@@ -371,10 +324,6 @@ struct message_parms_t
 	float fadeTime;
 };
 
-//
-//-----------------------------------------------------
-//
-
 class CHudTextMessage: public CHudBase
 {
 public:
@@ -384,10 +333,6 @@ public:
 	char *LookupString( const char *msg_name, int *msg_dest = NULL );
 	int MsgFunc_TextMsg(const char *pszName, int iSize, void *pbuf);
 };
-
-//
-//-----------------------------------------------------
-//
 
 class CHudMessage: public CHudBase
 {
@@ -421,9 +366,6 @@ private:
 	int m_HUD_title_half;
 };
 
-//
-//-----------------------------------------------------
-//
 #define MAX_SPRITE_NAME_LENGTH	24
 
 class CHudStatusIcons: public CHudBase
@@ -440,9 +382,7 @@ public:
 		MAX_ICONSPRITES = 4,
 	};
 
-	
-	//had to make these public so CHud could access them (to enable concussion icon)
-	//could use a friend declaration instead...
+
 	void EnableIcon( char *pszIconName, unsigned char red, unsigned char green, unsigned char blue );
 	void DisableIcon( char *pszIconName );
 
@@ -460,9 +400,6 @@ private:
 
 };
 
-//
-//-----------------------------------------------------
-//
 class CHudBenchmark : public CHudBase
 {
 public:
@@ -514,11 +451,6 @@ private:
 	int 	m_nCompositeScore;
 };
 
-//
-//-----------------------------------------------------
-//
-
-// HR:P items
 #include "hrp_hud_buy_zone.h"
 #include "hrp_hud_item_cocaine.h"
 #include "hrp_hud_item_drymeat.h"
@@ -544,9 +476,9 @@ private:
 public:
 
 	HLSPRITE					m_hsprCursor;
-	float m_flTime;	   // the current client time
-	float m_fOldTime;  // the time at which the HUD was last redrawn
-	double m_flTimeDelta; // the difference between flTime and fOldTime
+	float m_flTime;
+	float m_fOldTime;
+	double m_flTimeDelta;
 	Vector	m_vecOrigin;
 	Vector	m_vecAngles;
 	int		m_iKeyBits;
@@ -565,11 +497,9 @@ public:
 	int GetNumWidth(int iNumber, int iFlags);
 
 private:
-	// the memory for these arrays are allocated in the first call to CHud::VidInit(), when the hud.txt and associated sprites are loaded.
-	// freed in ~CHud()
-	HLSPRITE *m_rghSprites;	/*[HUD_SPRITE_COUNT]*/			// the sprites loaded from hud.txt
-	wrect_t *m_rgrcRects;	/*[HUD_SPRITE_COUNT]*/
-	char *m_rgszSpriteNames; /*[HUD_SPRITE_COUNT][MAX_SPRITE_NAME_LENGTH]*/
+	HLSPRITE *m_rghSprites;
+	wrect_t *m_rgrcRects;
+	char *m_rgszSpriteNames;
 
 	struct cvar_s *default_fov;
 public:
@@ -583,8 +513,8 @@ public:
 		return m_rgrcRects[index];
 	}
 
-	
-	int GetSpriteIndex( const char *SpriteName );	// gets a sprite index, for use in the m_rghSprites[] array
+
+	int GetSpriteIndex( const char *SpriteName );
 
 	CHudAmmo		m_Ammo;
 	CHudHealth		m_Health;
@@ -602,7 +532,6 @@ public:
 	CHudStatusIcons m_StatusIcons;
 	CHudBenchmark	m_Benchmark;
 
-	// HR:P items
 	CHudBuyZone			m_BuyZone;
 	CHudItemCocaine		m_ItemCocaine;
 	CHudItemDrymeat		m_ItemDrymeat;
@@ -620,9 +549,8 @@ public:
 	int UpdateClientData( client_data_t *cdata, float time );
 
 	CHud() : m_iSpriteCount(0), m_pHudList(NULL) {}  
-	~CHud();			// destructor, frees allocated memory
+	~CHud();
 
-	// user messages
 	int _cdecl MsgFunc_Damage(const char *pszName, int iSize, void *pbuf );
 	int _cdecl MsgFunc_GameMode(const char *pszName, int iSize, void *pbuf );
 	int _cdecl MsgFunc_Logo(const char *pszName,  int iSize, void *pbuf);
@@ -632,14 +560,12 @@ public:
 	int _cdecl MsgFunc_SetFOV(const char *pszName,  int iSize, void *pbuf);
 	int  _cdecl MsgFunc_Concuss( const char *pszName, int iSize, void *pbuf );
 
-	// Screen information
 	SCREENINFO	m_scrinfo;
 
 	int	m_iWeaponBits;
 	int	m_fPlayerDead;
 	int m_iIntermission;
 
-	// sprite indexes
 	int m_HUD_number_0;
 
 
@@ -647,7 +573,7 @@ public:
 
 	float GetSensitivity();
 
-	int m_iDesiredBody; // Shepard : Client-side MDL body
+	int m_iDesiredBody;
 	int m_iHenryIronsight;
 };
 

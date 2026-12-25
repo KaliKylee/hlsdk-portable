@@ -12,17 +12,11 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-//  parsemsg.h
-//	MDC - copying from cstrike\cl_dll so career-mode stuff can catch messages
-//  in this dll. (and C++ifying it)
-//
 
 #ifndef PARSEMSG_H
 #define PARSEMSG_H
 
 #define ASSERT( x )
-//--------------------------------------------------------------------------------------------------------------
 void BEGIN_READ( void *buf, int size );
 int READ_CHAR( void );
 int READ_BYTE( void );
@@ -36,7 +30,6 @@ float READ_ANGLE( void );
 float READ_HIRESANGLE( void );
 int READ_OK( void );
 
-//--------------------------------------------------------------------------------------------------------------
 class BufferWriter
 {
 public:
@@ -58,9 +51,7 @@ protected:
 	int m_overallLength;
 };
 
-//--------------------------------------------------------------------------------------------------------------
-
-#endif // PARSEMSG_H
+#endif
 
 
 

@@ -24,8 +24,8 @@
 #define FBEAM_SOLID			0x00000020
 #define FBEAM_SHADEIN		0x00000040
 #define FBEAM_SHADEOUT		0x00000080
-#define FBEAM_STARTVISIBLE		0x10000000 // Has this client actually seen this beam's start entity yet?
-#define FBEAM_ENDVISIBLE		0x20000000 // Has this client actually seen this beam's end entity yet?
+#define FBEAM_STARTVISIBLE		0x10000000
+#define FBEAM_ENDVISIBLE		0x20000000
 #define FBEAM_ISACTIVE		0x40000000
 #define FBEAM_FOREVER		0x80000000
 
@@ -38,7 +38,7 @@ struct beam_s
 	vec3_t		source;
 	vec3_t		target;
 	vec3_t		delta;
-	float		t;		// 0 .. 1 over lifetime of beam
+	float		t;
 	float		freq;
 	float		die;
 	float		width;
@@ -57,4 +57,4 @@ struct beam_s
 	struct particle_s	*particles;
 };
 
-#endif//BEAMDEF_H
+#endif

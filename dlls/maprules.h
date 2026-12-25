@@ -18,5 +18,5 @@
 
 
 
-#endif		// MAPRULES_H
+#endif
 

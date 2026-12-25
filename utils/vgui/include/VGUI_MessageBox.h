@@ -24,7 +24,7 @@ class VGUIAPI MessageBox : public Frame
 {
 
 private:
-	
+
 	Label*             _messageLabel;
 	Button*            _okButton;
 	Dar<ActionSignal*> _actionSignalDar;
@@ -34,11 +34,11 @@ public:
 	MessageBox(const char* title,const char* text,int x,int y);
 
 protected:
-	
+
 	virtual void performLayout();
 
 public:
-	
+
 	virtual void addActionSignal(ActionSignal* s);
 	virtual void fireActionSignal();
 

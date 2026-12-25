@@ -12,11 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Huntsman
-//=========================================================
-
-// WARNING: The "shoot bolt code" might be hardcoded, please forgive me
 
 #include "extdll.h"
 #include "util.h"
@@ -28,67 +23,48 @@
 #include "squadmonster.h"
 #include "weapons.h"
 
-//=========================================================
-// Monster's Anim Events Go Here
-//=========================================================
 #define AE_MELEE 6
 
-//=========================================================
-// Monster's Body Group Go Here
-//=========================================================
 #define BODY_GUN_SAFE	0
 #define BODY_GUN_HAND	1
 #define BODY_GUN_NONE	2
 
-//=========================================================
-// Monster's Class Declaration Go Here
-//=========================================================
 class CHuntsman : public CSquadMonster
 {
 public:
-	// Spawn and precache
 	void KeyValue( KeyValueData *pkvd );
 	void Spawn( void );
 	void Precache( void );
 
-	// Relationship and yaw speed
 	int Classify( void ) { return CLASS_ALIEN_MONSTER; }
 	void SetYawSpeed( void );
 
-	// Attack stuff
 	BOOL CheckRangeAttack1( float flDot, float flDist );
 
-	// Animation and damage stuff
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
 	void Killed( entvars_t *pevAttacker, int iGib );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 
-	// Sound stuff
 	void AttackSound( void );
 	void DeathSound( void );
 	void IdleSound( void );
 	void PainSound( void );
 
-	// Schedule stuff
 	Schedule_t *GetSchedule( void );
 	Schedule_t *GetScheduleOfType( int Type );
 	void RunTask( Task_t *pTask );
 
-	// Shooter stuff
 	void CheckAmmo( void );
 	void PrescheduleThink( void );
 
-	// Sounds arrays
 	static const char *pAttackSounds[];
 	static const char *pIdleSounds[];
 	static const char *pPainSounds[];
 
-	// Save/restore stuff
 	int Save( CSave &save );
 	int Restore( CRestore &restore );
 	static TYPEDESCRIPTION m_SaveData[];
 
-	// Define custom schedule
 	CUSTOM_SCHEDULES;
 private:
 	BOOL m_bGunDrawn;
@@ -99,9 +75,6 @@ private:
 };
 LINK_ENTITY_TO_CLASS( monster_huntsman, CHuntsman );
 
-//=========================================================
-// Monster's Save Data Go Here
-//=========================================================
 TYPEDESCRIPTION CHuntsman::m_SaveData[] = 
 {
 	DEFINE_FIELD( CHuntsman, m_bGunDrawn, FIELD_BOOLEAN ),
@@ -111,9 +84,6 @@ TYPEDESCRIPTION CHuntsman::m_SaveData[] =
 };
 IMPLEMENT_SAVERESTORE( CHuntsman, CSquadMonster );
 
-//=========================================================
-// Monster's Schedules And Tasks Go Here
-//=========================================================
 Task_t tlHuntsmanEnemyDraw[] =
 {
 	{ TASK_STOP_MOVING,					0				},
@@ -138,9 +108,6 @@ DEFINE_CUSTOM_SCHEDULES( CHuntsman )
 };
 IMPLEMENT_CUSTOM_SCHEDULES( CHuntsman, CSquadMonster );
 
-//=========================================================
-// Monster's Sounds Arrays Go Here
-//=========================================================
 const char *CHuntsman::pAttackSounds[] =
 {
 	"huntsman/hunt_atk1.wav",
@@ -175,7 +142,7 @@ void CHuntsman::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/huntsman.mdl" );
 
@@ -216,7 +183,7 @@ void CHuntsman::Precache( void )
 	int i;
 
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/huntsman.mdl" );
 
@@ -246,7 +213,6 @@ void CHuntsman::SetYawSpeed( void )
 
 BOOL CHuntsman::CheckRangeAttack1( float flDot, float flDist )
 {
-	// Gun is empty? Reload it
 	if ( m_cAmmoLoaded < 1 )
 	{
 		m_flCheckAttackTime = gpGlobals->time + 3.0f;
@@ -254,14 +220,11 @@ BOOL CHuntsman::CheckRangeAttack1( float flDot, float flDist )
 		return FALSE;
 	}
 
-	// Too soon to perform a range attack
 	if ( gpGlobals->time <= m_flNextRangeAttackTime )
 		return FALSE;
 
-	// Close to my enemy and looking at it
 	if ( flDist <= 1024.0f && flDot >= 0.5f )
 	{
-		// Too soon to check
 		if ( gpGlobals->time > m_flCheckAttackTime )
 		{
 			TraceResult pTr;
@@ -285,22 +248,21 @@ void CHuntsman::HandleAnimEvent( MonsterEvent_t *pEvent )
 {
 	switch ( pEvent->event )
 	{
-		case AE_DRAW: // Draw the gun
+		case AE_DRAW:
 			pev->body = BODY_GUN_HAND;
 			m_bGunDrawn = TRUE;
 			break;
-		case AE_SHOOT: // Shoot the gun
+		case AE_SHOOT:
 		{
 			Vector vecAngDir, vecArmDir, vecArmPos, vecDirToEnemy;
 
 			if ( HasConditions( bits_COND_SEE_ENEMY ) )
 			{
 				vecDirToEnemy = (m_hEnemy->pev->origin - pev->origin);
-				// Taken from HGrunt throw grenade code, predict enemy movement
 				vecDirToEnemy = vecDirToEnemy + ((vecDirToEnemy - pev->origin).Length() / 8192.0f) * m_hEnemy->pev->velocity;
 				vecAngDir = UTIL_VecToAngles( vecDirToEnemy );
 				vecDirToEnemy = vecDirToEnemy.Normalize();
-				vecAngDir.x = -vecAngDir.x; // It seems that pitch is reversed
+				vecAngDir.x = -vecAngDir.x;
 				vecAngDir.x += 5.0f;
 			}
 			else
@@ -323,17 +285,16 @@ void CHuntsman::HandleAnimEvent( MonsterEvent_t *pEvent )
 			m_flNextRangeAttackTime = gpGlobals->time + 10.0f;
 		}
 		break;
-		case AE_HOLSTER: // Holster the gun
+		case AE_HOLSTER:
 			pev->body = BODY_GUN_SAFE;
 			m_bGunDrawn = FALSE;
 			break;
-		case AE_RELOAD: // Reload the gun
+		case AE_RELOAD:
 			m_cAmmoLoaded = 1;
 			ClearConditions( bits_COND_NO_AMMO_LOADED );
 			break;
 		case AE_MELEE:
 		{
-			// do stuff for this event.
 			CBaseEntity *pHurt = CheckTraceHullAttack( 70, gSkillData.huntsmanDmgMelee, DMG_SLASH );
 			if ( pHurt )
 			{
@@ -357,7 +318,7 @@ void CHuntsman::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 void CHuntsman::Killed( entvars_t *pevAttacker, int iGib )
 {
-	if ( pev->body < BODY_GUN_NONE ) // Drop some ammo
+	if ( pev->body < BODY_GUN_NONE )
 		pev->body = BODY_GUN_NONE;
 
 	CSquadMonster::Killed( pevAttacker, iGib );
@@ -449,11 +410,11 @@ void CHuntsman::PrescheduleThink( void )
 	if ( InSquad() && m_hEnemy != NULL )
 	{
 		if ( HasConditions( bits_COND_SEE_ENEMY ) )
-			MySquadLeader()->m_flLastEnemySightTime = gpGlobals->time; // Update the squad's last enemy sighting time.
+			MySquadLeader()->m_flLastEnemySightTime = gpGlobals->time;
 		else
 		{
 			if ( gpGlobals->time - MySquadLeader()->m_flLastEnemySightTime > 5.0f )
-				MySquadLeader()->m_fEnemyEluded = TRUE; // Been a while since we've seen the enemy
+				MySquadLeader()->m_fEnemyEluded = TRUE;
 		}
 	}
 }

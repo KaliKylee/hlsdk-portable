@@ -12,11 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-// flashlight.cpp
-//
-// implementation of CHudFlashlight class
-//
 
 #include "hud.h"
 #include "cl_util.h"
@@ -67,7 +62,6 @@ int CHudFlashlight::VidInit(void)
 	m_prcBeam = &gHUD.GetSpriteRect(HUD_flash_beam);
 	m_iWidth = m_prc2->right - m_prc2->left;
 
-	// HR:P lantern
 	int HUD_lantern_off = gHUD.GetSpriteIndex( "lantern_off" );
 	int HUD_lantern_on = gHUD.GetSpriteIndex( "lantern_on" );
 	m_hLanternOff = gHUD.GetSprite( HUD_lantern_off );
@@ -79,7 +73,7 @@ int CHudFlashlight::VidInit(void)
 int CHudFlashlight:: MsgFunc_FlashBat(const char *pszName,  int iSize, void *pbuf )
 {
 
-	
+
 	BEGIN_READ( pbuf, iSize );
 	int x = READ_BYTE();
 	m_iBat = x;
@@ -126,7 +120,6 @@ int CHudFlashlight::Draw(float flTime)
 	y = (m_prc1->bottom - m_prc2->top)/2;
 	x = ScreenWidth - m_iWidth - m_iWidth/2 ;
 
-	// HR:P lantern
 	rc = *m_prc2;
 	m_prc1 = &gHUD.GetSpriteRect( gHUD.GetSpriteIndex( "flash_empty" ) );
 	m_prc2 = &gHUD.GetSpriteRect( gHUD.GetSpriteIndex( "flash_full" ) );
@@ -144,8 +137,6 @@ int CHudFlashlight::Draw(float flTime)
 		SPR_DrawHoles( 0, x, y - iOffset + (rc.top - m_prc2->top), &rc );
 	}
 
-	// Draw the flashlight beam
-	// Shepard : HACK
 	wrect_t *pFix = &gHUD.GetSpriteRect( m_fOn ? m_hLanternOn : m_hLanternOff );
 	pFix->right += 32.0f;
 	pFix->bottom += 32.0f;

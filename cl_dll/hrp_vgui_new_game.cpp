@@ -12,9 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P VGUI new game
-//=========================================================
 
 #include "vgui_int.h"
 #include "hud.h"
@@ -41,22 +38,18 @@
 
 CHRPNewGameMenuPanel::CHRPNewGameMenuPanel( int iTrans, int iRemoveMe, int x, int y, int wide, int tall ) : CMenuPanel( iTrans, iRemoveMe, x, y, wide, tall )
 {
-	// Create the base window
 	m_pWindow = new CTransparentPanel( 255, NEWGAMEMENU_WINDOW_X, NEWGAMEMENU_WINDOW_Y, NEWGAMEMENU_WINDOW_SIZE_X, NEWGAMEMENU_WINDOW_SIZE_Y );
 	m_pWindow->setParent( this );
 	m_pWindow->setBorder( new LineBorder( Color( 255 * 0.7, 255 * 0.7, 255 * 0.7, 0 ) ) );
 
-	// Get the scheme
 	CSchemeManager *pSchemes = gViewPort->GetSchemeManager();
 	SchemeHandle_t hTitleScheme = pSchemes->getSchemeHandle( "Title Font" );
 	SchemeHandle_t hTextScheme = pSchemes->getSchemeHandle( "Briefing Text" );
 
-	// Get the fonts
 	Font *pTitleFont = pSchemes->getFont( hTitleScheme );
 	Font *pTextFont = pSchemes->getFont( hTextScheme );
 	int iRed, iGreen, iBlue, iAlpha;
 
-	// Create the title
 	m_pTitle = new Label( "", NEWGAMEMENU_TITLE_X, NEWGAMEMENU_TITLE_Y );
 	m_pTitle->setFont( pTitleFont );
 	m_pTitle->setParent( m_pWindow );
@@ -67,14 +60,12 @@ CHRPNewGameMenuPanel::CHRPNewGameMenuPanel( int iTrans, int iRemoveMe, int x, in
 	m_pTitle->setContentAlignment( vgui::Label::a_west );
 	m_pTitle->setText( gHUD.m_TextMessage.BufferedLocaliseTextString( "#VGUI_NewGameMenu_Title" ) );
 
-	// Create the buttons
 	m_pButtonEasy = new CommandButton( "", 0, 0, NEWGAMEMENU_BUTTON_SIZE_X, NEWGAMEMENU_BUTTON_SIZE_Y, true );
 	m_pButtonEasy->setParent( m_pWindow );
 	m_pButtonEasy->setContentAlignment( vgui::Label::a_west );
 	m_pButtonEasy->setBorder( new LineBorder( Color( 255 * 0.7, 255 * 0.7, 255 * 0.7, 0 ) ) );
 	m_pButtonEasy->setBoundKey( '1' );
 	m_pButtonEasy->addActionSignal( new CMenuHandler_StringCommand( "skill 1", true ) );
-	//m_pButtonEasy->addActionSignal( new CMenuHandler_TextWindow( HIDE_TEXTWINDOW ) );
 	m_pButtonEasy->addInputSignal( new CHandler_MenuButtonOver( this, 0 ) );
 	m_pButtonEasy->setText( gHUD.m_TextMessage.BufferedLocaliseTextString( "#VGUI_NewGameMenu_Easy" ) );
 	m_pButtonEasy->setPos( NEWGAMEMENU_BUTTON_X, (NEWGAMEMENU_BUTTON_Y + (NEWGAMEMENU_BUTTON_SIZE_Y + 10)) );
@@ -85,7 +76,6 @@ CHRPNewGameMenuPanel::CHRPNewGameMenuPanel( int iTrans, int iRemoveMe, int x, in
 	m_pButtonMedium->setBorder( new LineBorder( Color( 255 * 0.7, 255 * 0.7, 255 * 0.7, 0 ) ) );
 	m_pButtonMedium->setBoundKey( '2' );
 	m_pButtonMedium->addActionSignal( new CMenuHandler_StringCommand( "skill 2", true ) );
-	//m_pButtonMedium->addActionSignal( new CMenuHandler_TextWindow( HIDE_TEXTWINDOW ) );
 	m_pButtonMedium->addInputSignal( new CHandler_MenuButtonOver( this, 1 ) );
 	m_pButtonMedium->setText( gHUD.m_TextMessage.BufferedLocaliseTextString( "#VGUI_NewGameMenu_Medium" ) );
 	m_pButtonMedium->setPos( NEWGAMEMENU_BUTTON_X, (NEWGAMEMENU_BUTTON_Y + ((NEWGAMEMENU_BUTTON_SIZE_Y + 10) * 2)) );
@@ -96,12 +86,10 @@ CHRPNewGameMenuPanel::CHRPNewGameMenuPanel( int iTrans, int iRemoveMe, int x, in
 	m_pButtonHard->setBorder( new LineBorder( Color( 255 * 0.7, 255 * 0.7, 255 * 0.7, 0 ) ) );
 	m_pButtonHard->setBoundKey( '3' );
 	m_pButtonHard->addActionSignal( new CMenuHandler_StringCommand( "skill 3", true ) );
-	//m_pButtonHard->addActionSignal( new CMenuHandler_TextWindow( HIDE_TEXTWINDOW ) );
 	m_pButtonHard->addInputSignal( new CHandler_MenuButtonOver( this, 2 ) );
 	m_pButtonHard->setText( gHUD.m_TextMessage.BufferedLocaliseTextString( "#VGUI_NewGameMenu_Hard" ) );
 	m_pButtonHard->setPos( NEWGAMEMENU_BUTTON_X, (NEWGAMEMENU_BUTTON_Y + ((NEWGAMEMENU_BUTTON_SIZE_Y + 10) * 3)) );
 
-	// Create the description container
 	m_pScrollPanel = new CTFScrollPanel( NEWGAMEMENU_SCROLL_PANEL_X, NEWGAMEMENU_SCROLL_PANEL_Y, NEWGAMEMENU_SCROLL_PANEL_SIZE_X, NEWGAMEMENU_SCROLL_PANEL_SIZE_Y );
 	m_pScrollPanel->setParent( m_pWindow );
 	m_pScrollPanel->setScrollBarAutoVisible( false, false );
@@ -147,7 +135,6 @@ CHRPNewGameMenuPanel::CHRPNewGameMenuPanel( int iTrans, int iRemoveMe, int x, in
 	m_pCheckBoxBonusFragile->addInputSignal( new CHandler_MenuButtonOver( this, 5 ) );
 	m_pCheckBoxBonusFragile->SetHandler( this );
 
-	// Finalize
 	Initialize();
 }
 
@@ -162,7 +149,6 @@ void CHRPNewGameMenuPanel::Reset( void )
 
 bool CHRPNewGameMenuPanel::SlotInput( int iSlot ) 
 { 
-	// Not part of a bind
 	if ( iSlot < 0 || iSlot > 2 )
 		return false;
 

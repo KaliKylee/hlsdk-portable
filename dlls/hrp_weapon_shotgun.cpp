@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Shotgun
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -27,7 +24,7 @@
 extern int gmsgSetBody;
 extern int gmsgWeapShot;
 
-LINK_ENTITY_TO_CLASS( weapon_shotgun, CShotgun ); // Half-Life backward compatibility maps
+LINK_ENTITY_TO_CLASS( weapon_shotgun, CShotgun );
 
 enum shotgun_e {
 	SHOTGUN_IDLE1 = 0,
@@ -114,7 +111,6 @@ void CShotgun::Holster( int skiplocal )
 
 void CShotgun::PrimaryAttack( void )
 {
-	// Don't fire underwater
 	if ( m_pPlayer->pev->waterlevel == 3 || m_iParaExtraStuff & 1 )
 	{
 		PlayEmptySound();
@@ -161,7 +157,7 @@ void CShotgun::PrimaryAttack( void )
 	m_pPlayer->pev->punchangle.x -= 5.0f;
 
 	if ( !m_iClip && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
-		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 ); // HEV suit - indicate out of ammo condition
+		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
 	UpdateHUD();
 	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 1.0f;
@@ -170,7 +166,6 @@ void CShotgun::PrimaryAttack( void )
 
 void CShotgun::SecondaryAttack( void )
 {
-	// Don't fire underwater
 	if ( m_pPlayer->pev->waterlevel == 3 || m_iParaExtraStuff & 2 )
 	{
 		PlayEmptySound();
@@ -217,7 +212,7 @@ void CShotgun::SecondaryAttack( void )
 	EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, "weapons/shotgun_fire.wav", 1.0f, ATTN_NORM );
 
 	if ( !m_iClip && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
-		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 ); // HEV suit - indicate out of ammo condition
+		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
 	UpdateHUD();
 	m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 1.0f;

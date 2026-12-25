@@ -1,6 +1,3 @@
-// studio_model.cpp
-// routines for setting up to draw 3DStudio models
-
 #include "hud.h"
 #include "cl_util.h"
 #include "const.h"
@@ -26,7 +23,6 @@ extern cvar_t *tfc_newmodels;
 
 extern extra_player_info_t  g_PlayerExtraInfo[MAX_PLAYERS+1];
 
-// team colors for old TFC models
 #define TEAM1_COLOR		150
 #define TEAM2_COLOR		250
 #define TEAM3_COLOR		45
@@ -34,21 +30,10 @@ extern extra_player_info_t  g_PlayerExtraInfo[MAX_PLAYERS+1];
 
 int m_nPlayerGaitSequences[MAX_CLIENTS];
 
-// Global engine <-> studio model rendering code interface
 engine_studio_api_t IEngineStudio;
 
-/////////////////////
-// Implementation of CStudioModelRenderer.h
-
-/*
-====================
-Init
-
-====================
-*/
 void CStudioModelRenderer::Init( void )
 {
-	// Set up some variables shared with engine
 	m_pCvarHiModels			= IEngineStudio.GetCvar( "cl_himodels" );
 	m_pCvarDeveloper		= IEngineStudio.GetCvar( "developer" );
 	m_pCvarDrawEntities		= IEngineStudio.GetCvar( "r_drawentities" );
@@ -57,19 +42,12 @@ void CStudioModelRenderer::Init( void )
 
 	IEngineStudio.GetModelCounters( &m_pStudioModelCount, &m_pModelsDrawn );
 
-	// Get pointers to engine data structures
 	m_pbonetransform		= (float (*)[MAXSTUDIOBONES][3][4])IEngineStudio.StudioGetBoneTransform();
 	m_plighttransform		= (float (*)[MAXSTUDIOBONES][3][4])IEngineStudio.StudioGetLightTransform();
 	m_paliastransform		= (float (*)[3][4])IEngineStudio.StudioGetAliasTransform();
 	m_protationmatrix		= (float (*)[3][4])IEngineStudio.StudioGetRotationMatrix();
 }
 
-/*
-====================
-CStudioModelRenderer
-
-====================
-*/
 CStudioModelRenderer::CStudioModelRenderer( void )
 {
 	m_fDoInterp			= 1;
@@ -92,28 +70,16 @@ CStudioModelRenderer::CStudioModelRenderer( void )
 	m_pRenderModel		= NULL;
 }
 
-/*
-====================
-~CStudioModelRenderer
-
-====================
-*/
 CStudioModelRenderer::~CStudioModelRenderer( void )
 {
 }
 
-/*
-====================
-StudioCalcBoneAdj
-
-====================
-*/
 void CStudioModelRenderer::StudioCalcBoneAdj( float dadt, float *adj, const byte *pcontroller1, const byte *pcontroller2, byte mouthopen )
 {
 	int					i, j;
 	float				value;
 	mstudiobonecontroller_t *pbonecontroller;
-	
+
 	pbonecontroller = (mstudiobonecontroller_t *)((byte *)m_pStudioHeader + m_pStudioHeader->bonecontrollerindex);
 
 	for (j = 0; j < m_pStudioHeader->numbonecontrollers; j++)
@@ -121,7 +87,6 @@ void CStudioModelRenderer::StudioCalcBoneAdj( float dadt, float *adj, const byte
 		i = pbonecontroller[j].index;
 		if (i <= 3)
 		{
-			// check for 360% wrapping
 			if (pbonecontroller[j].type & STUDIO_RLOOP)
 			{
 				if (abs(pcontroller1[i] - pcontroller2[i]) > 128)
@@ -143,14 +108,12 @@ void CStudioModelRenderer::StudioCalcBoneAdj( float dadt, float *adj, const byte
 				if (value > 1.0) value = 1.0;
 				value = (1.0 - value) * pbonecontroller[j].start + value * pbonecontroller[j].end;
 			}
-			// Con_DPrintf( "%d %d %f : %f\n", m_pCurrentEntity->curstate.controller[j], m_pCurrentEntity->latched.prevcontroller[j], value, dadt );
 		}
 		else
 		{
 			value = mouthopen / 64.0;
 			if (value > 1.0) value = 1.0;				
 			value = (1.0 - value) * pbonecontroller[j].start + value * pbonecontroller[j].end;
-			// Con_DPrintf("%d %f\n", mouthopen, value );
 		}
 		switch(pbonecontroller[j].type & STUDIO_TYPES)
 		{
@@ -169,12 +132,6 @@ void CStudioModelRenderer::StudioCalcBoneAdj( float dadt, float *adj, const byte
 }
 
 
-/*
-====================
-StudioCalcBoneQuaterion
-
-====================
-*/
 void CStudioModelRenderer::StudioCalcBoneQuaterion( int frame, float s, mstudiobone_t *pbone, mstudioanim_t *panim, float *adj, float *q )
 {
 	int					j, k;
@@ -186,24 +143,21 @@ void CStudioModelRenderer::StudioCalcBoneQuaterion( int frame, float s, mstudiob
 	{
 		if (panim->offset[j+3] == 0)
 		{
-			angle2[j] = angle1[j] = pbone->value[j+3]; // default;
+			angle2[j] = angle1[j] = pbone->value[j+3];
 		}
 		else
 		{
 			panimvalue = (mstudioanimvalue_t *)((byte *)panim + panim->offset[j+3]);
 			k = frame;
-			// DEBUG
 			if (panimvalue->num.total < panimvalue->num.valid)
 				k = 0;
 			while (panimvalue->num.total <= k)
 			{
 				k -= panimvalue->num.total;
 				panimvalue += panimvalue->num.valid + 1;
-				// DEBUG
 				if (panimvalue->num.total < panimvalue->num.valid)
 					k = 0;
 			}
-			// Bah, missing blend!
 			if (panimvalue->num.valid > k)
 			{
 				angle1[j] = panimvalue[k+1].value;
@@ -255,12 +209,6 @@ void CStudioModelRenderer::StudioCalcBoneQuaterion( int frame, float s, mstudiob
 	}
 }
 
-/*
-====================
-StudioCalcBonePosition
-
-====================
-*/
 void CStudioModelRenderer::StudioCalcBonePosition( int frame, float s, mstudiobone_t *pbone, mstudioanim_t *panim, float *adj, float *pos )
 {
 	int					j, k;
@@ -268,32 +216,23 @@ void CStudioModelRenderer::StudioCalcBonePosition( int frame, float s, mstudiobo
 
 	for (j = 0; j < 3; j++)
 	{
-		pos[j] = pbone->value[j]; // default;
+		pos[j] = pbone->value[j];
 		if (panim->offset[j] != 0)
 		{
 			panimvalue = (mstudioanimvalue_t *)((byte *)panim + panim->offset[j]);
-			/*
-			if (i == 0 && j == 0)
-				Con_DPrintf("%d  %d:%d  %f\n", frame, panimvalue->num.valid, panimvalue->num.total, s );
-			*/
-			
+
 			k = frame;
-			// DEBUG
 			if (panimvalue->num.total < panimvalue->num.valid)
 				k = 0;
-			// find span of values that includes the frame we want
 			while (panimvalue->num.total <= k)
 			{
 				k -= panimvalue->num.total;
 				panimvalue += panimvalue->num.valid + 1;
-  				// DEBUG
 				if (panimvalue->num.total < panimvalue->num.valid)
 					k = 0;
 			}
-			// if we're inside the span
 			if (panimvalue->num.valid > k)
 			{
-				// and there's more data in the span
 				if (panimvalue->num.valid > k + 1)
 				{
 					pos[j] += (panimvalue[k+1].value * (1.0 - s) + s * panimvalue[k+2].value) * pbone->scale[j];
@@ -305,7 +244,6 @@ void CStudioModelRenderer::StudioCalcBonePosition( int frame, float s, mstudiobo
 			}
 			else
 			{
-				// are we at the end of the repeating values section and there's another section with data?
 				if (panimvalue->num.total <= k + 1)
 				{
 					pos[j] += (panimvalue[panimvalue->num.valid].value * (1.0 - s) + s * panimvalue[panimvalue->num.valid + 2].value) * pbone->scale[j];
@@ -323,12 +261,6 @@ void CStudioModelRenderer::StudioCalcBonePosition( int frame, float s, mstudiobo
 	}
 }
 
-/*
-====================
-StudioSlerpBones
-
-====================
-*/
 void CStudioModelRenderer::StudioSlerpBones( vec4_t q1[], float pos1[][3], vec4_t q2[], float pos2[][3], float s )
 {
 	int			i;
@@ -353,12 +285,6 @@ void CStudioModelRenderer::StudioSlerpBones( vec4_t q1[], float pos1[][3], vec4_
 	}
 }
 
-/*
-====================
-StudioGetAnim
-
-====================
-*/
 mstudioanim_t *CStudioModelRenderer::StudioGetAnim( model_t *m_pSubModel, mstudioseqdesc_t *pseqdesc )
 {
 	mstudioseqgroup_t	*pseqgroup;
@@ -375,7 +301,7 @@ mstudioanim_t *CStudioModelRenderer::StudioGetAnim( model_t *m_pSubModel, mstudi
 
 	if (paSequences == NULL)
 	{
-		paSequences = (cache_user_t *)IEngineStudio.Mem_Calloc( 16, sizeof( cache_user_t ) ); // UNDONE: leak!
+		paSequences = (cache_user_t *)IEngineStudio.Mem_Calloc( 16, sizeof( cache_user_t ) );
 		m_pSubModel->submodels = (dmodel_t *)paSequences;
 	}
 
@@ -387,15 +313,8 @@ mstudioanim_t *CStudioModelRenderer::StudioGetAnim( model_t *m_pSubModel, mstudi
 	return (mstudioanim_t *)((byte *)paSequences[pseqdesc->seqgroup].data + pseqdesc->animindex);
 }
 
-/*
-====================
-StudioPlayerBlend
-
-====================
-*/
 void CStudioModelRenderer::StudioPlayerBlend( mstudioseqdesc_t *pseqdesc, int *pBlend, float *pPitch )
 {
-	// calc up/down pointing
 	*pBlend = (*pPitch * 3);
 	if (*pBlend < pseqdesc->blendstart[0])
 	{
@@ -409,7 +328,7 @@ void CStudioModelRenderer::StudioPlayerBlend( mstudioseqdesc_t *pseqdesc, int *p
 	}
 	else
 	{
-		if (pseqdesc->blendend[0] - pseqdesc->blendstart[0] < 0.1) // catch qc error
+		if (pseqdesc->blendend[0] - pseqdesc->blendstart[0] < 0.1)
 			*pBlend = 127;
 		else
 			*pBlend = 255 * (*pBlend - pseqdesc->blendstart[0]) / (pseqdesc->blendend[0] - pseqdesc->blendstart[0]);
@@ -417,53 +336,31 @@ void CStudioModelRenderer::StudioPlayerBlend( mstudioseqdesc_t *pseqdesc, int *p
 	}
 }
 
-/*
-====================
-StudioSetUpTransform
-
-====================
-*/
 void CStudioModelRenderer::StudioSetUpTransform (int trivial_accept)
 {
 	int				i;
 	vec3_t			angles;
 	vec3_t			modelpos;
 
-// tweek model origin	
-	//for (i = 0; i < 3; i++)
-	//	modelpos[i] = m_pCurrentEntity->origin[i];
-
 	VectorCopy( m_pCurrentEntity->origin, modelpos );
 
-// TODO: should really be stored with the entity instead of being reconstructed
-// TODO: should use a look-up table
-// TODO: could cache lazily, stored in the entity
 	angles[ROLL] = m_pCurrentEntity->curstate.angles[ROLL];
 	angles[PITCH] = m_pCurrentEntity->curstate.angles[PITCH];
 	angles[YAW] = m_pCurrentEntity->curstate.angles[YAW];
 
-	//Con_DPrintf("Angles %4.2f prev %4.2f for %i\n", angles[PITCH], m_pCurrentEntity->index);
-	//Con_DPrintf("movetype %d %d\n", m_pCurrentEntity->movetype, m_pCurrentEntity->aiment );
 	if (m_pCurrentEntity->curstate.movetype == MOVETYPE_STEP) 
 	{
 		float			f = 0;
 		float			d;
 
-		// don't do it if the goalstarttime hasn't updated in a while.
-
-		// NOTE:  Because we need to interpolate multiplayer characters, the interpolation time limit
-		//  was increased to 1.0 s., which is 2x the max lag we are accounting for.
-
 		if ( ( m_clTime < m_pCurrentEntity->curstate.animtime + 1.0f ) &&
 			 ( m_pCurrentEntity->curstate.animtime != m_pCurrentEntity->latched.prevanimtime ) )
 		{
 			f = (m_clTime - m_pCurrentEntity->curstate.animtime) / (m_pCurrentEntity->curstate.animtime - m_pCurrentEntity->latched.prevanimtime);
-			//Con_DPrintf("%4.2f %.2f %.2f\n", f, m_pCurrentEntity->curstate.animtime, m_clTime);
 		}
 
 		if (m_fDoInterp)
 		{
-			// ugly hack to interpolate angle, position. current is reached 0.1 seconds after being set
 			f = f - 1.0;
 		}
 		else
@@ -476,11 +373,6 @@ void CStudioModelRenderer::StudioSetUpTransform (int trivial_accept)
 			modelpos[i] += (m_pCurrentEntity->origin[i] - m_pCurrentEntity->latched.prevorigin[i]) * f;
 		}
 
-		// NOTE:  Because multiplayer lag can be relatively large, we don't want to cap
-		//  f at 1.5 anymore.
-		//if (f > -1.0 && f < 1.5) {}
-
-//			Con_DPrintf("%.0f %.0f\n",m_pCurrentEntity->msg_angles[0][YAW], m_pCurrentEntity->msg_angles[1][YAW] );
 		for (i = 0; i < 3; i++)
 		{
 			float ang1, ang2;
@@ -500,15 +392,11 @@ void CStudioModelRenderer::StudioSetUpTransform (int trivial_accept)
 
 			angles[i] += d * f;
 		}
-		//Con_DPrintf("%.3f \n", f );
 	}
 	else if ( m_pCurrentEntity->curstate.movetype != MOVETYPE_NONE ) 
 	{
 		VectorCopy( m_pCurrentEntity->angles, angles );
 	}
-
-	//Con_DPrintf("%.0f %0.f %0.f\n", modelpos[0], modelpos[1], modelpos[2] );
-	//Con_DPrintf("%.0f %0.f %0.f\n", angles[0], angles[1], angles[2] );
 
 	angles[PITCH] = -angles[PITCH];
 	AngleMatrix (angles, (*m_protationmatrix));
@@ -528,11 +416,6 @@ void CStudioModelRenderer::StudioSetUpTransform (int trivial_accept)
 
 		ConcatTransforms (viewmatrix, (*m_protationmatrix), (*m_paliastransform));
 
-		// do the scaling up of x and y to screen coordinates as part of the transform
-		// for the unclipped case (it would mess up clipping in the clipped case).
-		// Also scale down z, so 1/z is scaled 31 bits for free, and scale down x and y
-		// correspondingly so the projected x and y come out right
-		// FIXME: make this work for clipped case too?
 		if (trivial_accept)
 		{
 			for (i=0 ; i<4 ; i++)
@@ -553,12 +436,6 @@ void CStudioModelRenderer::StudioSetUpTransform (int trivial_accept)
 }
 
 
-/*
-====================
-StudioEstimateInterpolant
-
-====================
-*/
 float CStudioModelRenderer::StudioEstimateInterpolant( void )
 {
 	float dadt = 1.0;
@@ -574,12 +451,6 @@ float CStudioModelRenderer::StudioEstimateInterpolant( void )
 	return dadt;
 }
 
-/*
-====================
-StudioCalcRotations
-
-====================
-*/
 void CStudioModelRenderer::StudioCalcRotations ( float pos[][3], vec4_t *q, mstudioseqdesc_t *pseqdesc, mstudioanim_t *panim, float f )
 {
 	int					i;
@@ -592,11 +463,8 @@ void CStudioModelRenderer::StudioCalcRotations ( float pos[][3], vec4_t *q, mstu
 
 	if (f > pseqdesc->numframes - 1)
 	{
-		f = 0;	// bah, fix this bug with changing sequences too fast
+		f = 0;
 	}
-	// BUG ( somewhere else ) but this code should validate this data.
-	// This could cause a crash if the frame # is negative, so we'll go ahead
-	//  and clamp it here
 	else if ( f < -0.01 )
 	{
 		f = -0.01;
@@ -604,17 +472,9 @@ void CStudioModelRenderer::StudioCalcRotations ( float pos[][3], vec4_t *q, mstu
 
 	frame = (int)f;
 
-	// Con_DPrintf("%d %.4f %.4f %.4f %.4f %d\n", m_pCurrentEntity->curstate.sequence, m_clTime, m_pCurrentEntity->animtime, m_pCurrentEntity->frame, f, frame );
-
-	// Con_DPrintf( "%f %f %f\n", m_pCurrentEntity->angles[ROLL], m_pCurrentEntity->angles[PITCH], m_pCurrentEntity->angles[YAW] );
-
-	// Con_DPrintf("frame %d %d\n", frame1, frame2 );
-
-
 	dadt = StudioEstimateInterpolant( );
 	s = (f - frame);
 
-	// add in programtic controllers
 	pbone		= (mstudiobone_t *)((byte *)m_pStudioHeader + m_pStudioHeader->boneindex);
 
 	StudioCalcBoneAdj( dadt, adj, m_pCurrentEntity->curstate.controller, m_pCurrentEntity->latched.prevcontroller, m_pCurrentEntity->mouth.mouthopen );
@@ -624,8 +484,6 @@ void CStudioModelRenderer::StudioCalcRotations ( float pos[][3], vec4_t *q, mstu
 		StudioCalcBoneQuaterion( frame, s, pbone, panim, adj, q[i] );
 
 		StudioCalcBonePosition( frame, s, pbone, panim, adj, pos[i] );
-		// if (0 && i == 0)
-		//	Con_DPrintf("%d %d %d %d\n", m_pCurrentEntity->curstate.sequence, frame, j, k );
 	}
 
 	if (pseqdesc->motiontype & STUDIO_X)
@@ -657,12 +515,6 @@ void CStudioModelRenderer::StudioCalcRotations ( float pos[][3], vec4_t *q, mstu
 	}
 }
 
-/*
-====================
-Studio_FxTransform
-
-====================
-*/
 void CStudioModelRenderer::StudioFxTransform( cl_entity_t *ent, float transform[3][4] )
 {
 	switch( ent->curstate.renderfx )
@@ -672,7 +524,7 @@ void CStudioModelRenderer::StudioFxTransform( cl_entity_t *ent, float transform[
 		if ( gEngfuncs.pfnRandomLong(0,49) == 0 )
 		{
 			int axis = gEngfuncs.pfnRandomLong(0,1);
-			if ( axis == 1 ) // Choose between x & z
+			if ( axis == 1 )
 				axis = 2;
 			VectorScale( transform[axis], gEngfuncs.pfnRandomFloat(1,1.484), transform[axis] );
 		}
@@ -680,7 +532,7 @@ void CStudioModelRenderer::StudioFxTransform( cl_entity_t *ent, float transform[
 		{
 			float offset;
 			int axis = gEngfuncs.pfnRandomLong(0,1);
-			if ( axis == 1 ) // Choose between x & z
+			if ( axis == 1 )
 				axis = 2;
 			offset = gEngfuncs.pfnRandomFloat(-10,10);
 			transform[gEngfuncs.pfnRandomLong(0,2)][3] += offset;
@@ -691,7 +543,7 @@ void CStudioModelRenderer::StudioFxTransform( cl_entity_t *ent, float transform[
 			float scale;
 
 			scale = 1.0 + ( m_clTime - ent->curstate.animtime) * 10.0;
-			if ( scale > 2 )	// Don't blow up more than 200%
+			if ( scale > 2 )
 				scale = 2;
 			transform[0][1] *= scale;
 			transform[1][1] *= scale;
@@ -702,12 +554,6 @@ void CStudioModelRenderer::StudioFxTransform( cl_entity_t *ent, float transform[
 	}
 }
 
-/*
-====================
-StudioEstimateFrame
-
-====================
-*/
 float CStudioModelRenderer::StudioEstimateFrame( mstudioseqdesc_t *pseqdesc )
 {
 	double				dfdt, f;
@@ -737,7 +583,7 @@ float CStudioModelRenderer::StudioEstimateFrame( mstudioseqdesc_t *pseqdesc )
 	{
 		f = (m_pCurrentEntity->curstate.frame * (pseqdesc->numframes - 1)) / 256.0;
 	}
- 	
+
 	f += dfdt;
 
 	if (pseqdesc->flags & STUDIO_LOOPING) 
@@ -765,12 +611,6 @@ float CStudioModelRenderer::StudioEstimateFrame( mstudioseqdesc_t *pseqdesc )
 	return f;
 }
 
-/*
-====================
-StudioSetupBones
-
-====================
-*/
 void CStudioModelRenderer::StudioSetupBones ( void )
 {
 	int					i;
@@ -798,27 +638,10 @@ void CStudioModelRenderer::StudioSetupBones ( void )
 
 	pseqdesc = (mstudioseqdesc_t *)((byte *)m_pStudioHeader + m_pStudioHeader->seqindex) + m_pCurrentEntity->curstate.sequence;
 
-	// always want new gait sequences to start on frame zero
-/*	if ( m_pPlayerInfo )
-	{
-		int playerNum = m_pCurrentEntity->index - 1;
-
-		// new jump gaitsequence?  start from frame zero
-		if ( m_nPlayerGaitSequences[ playerNum ] != m_pPlayerInfo->gaitsequence )
-		{
-	//		m_pPlayerInfo->gaitframe = 0.0;
-			gEngfuncs.Con_Printf( "Setting gaitframe to 0\n" );
-		}
-
-		m_nPlayerGaitSequences[ playerNum ] = m_pPlayerInfo->gaitsequence;
-//		gEngfuncs.Con_Printf( "index: %d     gaitsequence: %d\n",playerNum, m_pPlayerInfo->gaitsequence);
-	}
-*/
 	f = StudioEstimateFrame( pseqdesc );
 
 	if (m_pCurrentEntity->latched.prevframe > f)
 	{
-		//Con_DPrintf("%f %f\n", m_pCurrentEntity->prevframe, f );
 	}
 
 	panim = StudioGetAnim( m_pRenderModel, pseqdesc );
@@ -852,13 +675,12 @@ void CStudioModelRenderer::StudioSetupBones ( void )
 			StudioSlerpBones( q, pos, q3, pos3, s );
 		}
 	}
-	
+
 	if (m_fDoInterp &&
 		m_pCurrentEntity->latched.sequencetime &&
 		( m_pCurrentEntity->latched.sequencetime + 0.2 > m_clTime ) && 
 		( m_pCurrentEntity->latched.prevsequence < m_pStudioHeader->numseq ))
 	{
-		// blend from last sequence
 		static float		pos1b[MAXSTUDIOBONES][3];
 		static vec4_t		q1b[MAXSTUDIOBONES];
 		float				s;
@@ -870,7 +692,6 @@ void CStudioModelRenderer::StudioSetupBones ( void )
 
 		pseqdesc = (mstudioseqdesc_t *)((byte *)m_pStudioHeader + m_pStudioHeader->seqindex) + m_pCurrentEntity->latched.prevsequence;
 		panim = StudioGetAnim( m_pRenderModel, pseqdesc );
-		// clip prevframe
 		StudioCalcRotations( pos1b, q1b, pseqdesc, panim, m_pCurrentEntity->latched.prevframe );
 
 		if (pseqdesc->numblends > 1)
@@ -902,13 +723,11 @@ void CStudioModelRenderer::StudioSetupBones ( void )
 	}
 	else
 	{
-		//Con_DPrintf("prevframe = %4.2f\n", f);
 		m_pCurrentEntity->latched.prevframe = f;
 	}
 
 	pbones = (mstudiobone_t *)((byte *)m_pStudioHeader + m_pStudioHeader->boneindex);
 
-	// bounds checking
 	if ( m_pPlayerInfo )
 	{
 		if ( m_pPlayerInfo->gaitsequence >= m_pStudioHeader->numseq )
@@ -917,7 +736,6 @@ void CStudioModelRenderer::StudioSetupBones ( void )
 		}
 	}
 
-	// calc gait animation
 	if ( m_pPlayerInfo && m_pPlayerInfo->gaitsequence != 0 )
 	{ 
 		if (m_pPlayerInfo->gaitsequence >=  m_pStudioHeader->numseq) 
@@ -942,7 +760,7 @@ void CStudioModelRenderer::StudioSetupBones ( void )
 			{
 				copy = 1;
 			}
-				
+
 			if ( copy )
 			{
 				memcpy( pos[i], pos2[i], sizeof( pos[i] ) );
@@ -965,8 +783,6 @@ void CStudioModelRenderer::StudioSetupBones ( void )
 			{
 				ConcatTransforms ((*m_protationmatrix), bonematrix, (*m_pbonetransform)[i]);
 
-				// MatrixCopy should be faster...
-				//ConcatTransforms ((*m_protationmatrix), bonematrix, (*m_plighttransform)[i]);
 				MatrixCopy( (*m_pbonetransform)[i], (*m_plighttransform)[i] );
 			}
 			else
@@ -975,7 +791,6 @@ void CStudioModelRenderer::StudioSetupBones ( void )
 				ConcatTransforms ((*m_protationmatrix), bonematrix, (*m_plighttransform)[i]);
 			}
 
-			// Apply client-side effects to the transformation matrix
 			StudioFxTransform( m_pCurrentEntity, (*m_pbonetransform)[i] );
 		} 
 		else 
@@ -987,12 +802,6 @@ void CStudioModelRenderer::StudioSetupBones ( void )
 }
 
 
-/*
-====================
-StudioSaveBones
-
-====================
-*/
 void CStudioModelRenderer::StudioSaveBones( void )
 {
 	int		i;
@@ -1011,12 +820,6 @@ void CStudioModelRenderer::StudioSaveBones( void )
 }
 
 
-/*
-====================
-StudioMergeBones
-
-====================
-*/
 void CStudioModelRenderer::StudioMergeBones ( model_t *m_pSubModel )
 {
 	int					i, j;
@@ -1042,7 +845,6 @@ void CStudioModelRenderer::StudioMergeBones ( model_t *m_pSubModel )
 
 	if (m_pCurrentEntity->latched.prevframe > f)
 	{
-		//Con_DPrintf("%f %f\n", m_pCurrentEntity->prevframe, f );
 	}
 
 	panim = StudioGetAnim( m_pSubModel, pseqdesc );
@@ -1076,8 +878,6 @@ void CStudioModelRenderer::StudioMergeBones ( model_t *m_pSubModel )
 				{
 					ConcatTransforms ((*m_protationmatrix), bonematrix, (*m_pbonetransform)[i]);
 
-					// MatrixCopy should be faster...
-					//ConcatTransforms ((*m_protationmatrix), bonematrix, (*m_plighttransform)[i]);
 					MatrixCopy( (*m_pbonetransform)[i], (*m_plighttransform)[i] );
 				}
 				else
@@ -1086,7 +886,6 @@ void CStudioModelRenderer::StudioMergeBones ( model_t *m_pSubModel )
 					ConcatTransforms ((*m_protationmatrix), bonematrix, (*m_plighttransform)[i]);
 				}
 
-				// Apply client-side effects to the transformation matrix
 				StudioFxTransform( m_pCurrentEntity, (*m_pbonetransform)[i] );
 			} 
 			else 
@@ -1144,12 +943,6 @@ int GetRemapColor( int iTeam, bool bTopColor )
 }
 #endif 
 
-/*
-====================
-StudioDrawModel
-
-====================
-*/
 int CStudioModelRenderer::StudioDrawModel( int flags )
 {
 	alight_t lighting;
@@ -1170,10 +963,8 @@ int CStudioModelRenderer::StudioDrawModel( int flags )
 		if (m_pCurrentEntity->curstate.renderamt <= 0 || m_pCurrentEntity->curstate.renderamt > gEngfuncs.GetMaxClients() )
 			return 0;
 
-		// get copy of player
-		deadplayer = *(IEngineStudio.GetPlayerState( m_pCurrentEntity->curstate.renderamt - 1 )); //cl.frames[cl.parsecount & CL_UPDATE_MASK].playerstate[m_pCurrentEntity->curstate.renderamt-1];
+		deadplayer = *(IEngineStudio.GetPlayerState( m_pCurrentEntity->curstate.renderamt - 1 ));
 
-		// clear weapon, movement state
 		deadplayer.number = m_pCurrentEntity->curstate.renderamt;
 		deadplayer.weaponmodel = 0;
 		deadplayer.gaitsequence = 0;
@@ -1184,10 +975,9 @@ int CStudioModelRenderer::StudioDrawModel( int flags )
 
 		save_interp = m_fDoInterp;
 		m_fDoInterp = 0;
-		
-		// draw as though it were a player
+
 		result = StudioDrawPlayer( flags, &deadplayer );
-		
+
 		m_fDoInterp = save_interp;
 		return result;
 	}
@@ -1201,12 +991,11 @@ int CStudioModelRenderer::StudioDrawModel( int flags )
 
 	if (flags & STUDIO_RENDER)
 	{
-		// see if the bounding box lets us trivially reject, also sets
 		if (!IEngineStudio.StudioCheckBBox ())
 			return 0;
 
 		(*m_pModelsDrawn)++;
-		(*m_pStudioModelCount)++; // render data cache cookie
+		(*m_pStudioModelCount)++;
 
 		if (m_pStudioHeader->numbodyparts == 0)
 			return 1;
@@ -1226,7 +1015,6 @@ int CStudioModelRenderer::StudioDrawModel( int flags )
 	{
 		StudioCalcAttachments( );
 		IEngineStudio.StudioClientEvents( );
-		// copy attachments into global entity array
 		if ( m_pCurrentEntity->index > 0 )
 		{
 			cl_entity_t *ent = gEngfuncs.GetEntityByIndex( m_pCurrentEntity->index );
@@ -1242,63 +1030,48 @@ int CStudioModelRenderer::StudioDrawModel( int flags )
 
 		IEngineStudio.StudioEntityLight( &lighting );
 
-		// model and frame independant
 		IEngineStudio.StudioSetupLighting (&lighting);
 
-		// get remap colors
 #if defined( _TFC )
 
 		m_nTopColor    = m_pCurrentEntity->curstate.colormap & 0xFF;
 		m_nBottomColor = (m_pCurrentEntity->curstate.colormap & 0xFF00) >> 8;
 
-		// use the old tfc colors for the models (view models)
-		// team 1
 		if ( ( m_nTopColor < 155 ) && ( m_nTopColor > 135 ) )
 		{
 			m_nTopColor    = TEAM1_COLOR;
 			m_nBottomColor = TEAM1_COLOR - 10;
 		}
-		// team 2
 		else if ( ( m_nTopColor < 260 ) && ( ( m_nTopColor > 240 ) || ( m_nTopColor == 5 ) ) )
 		{
 			m_nTopColor    = TEAM2_COLOR;
 			m_nBottomColor = TEAM2_COLOR - 10;
 		}
-		// team 3
 		else if ( ( m_nTopColor < 50 ) && ( m_nTopColor > 40 ) )
 		{
 			m_nTopColor    = TEAM3_COLOR;
 			m_nBottomColor = TEAM3_COLOR - 10;
 		}
-		// team 4
 		else if ( ( m_nTopColor < 110 )  && ( m_nTopColor > 75 ) )
 		{
 			m_nTopColor    = TEAM4_COLOR;
 			m_nBottomColor = TEAM4_COLOR - 10;
 		}
 
-		// is this our view model and should it be glowing? we also fix a remap colors
-		// problem if we're spectating in first-person mode
 		if ( m_pCurrentEntity == gEngfuncs.GetViewModel() )
 		{
 			cl_entity_t *pTarget = NULL;
 
-			// we're spectating someone via first-person mode
 			if ( IS_FIRSTPERSON_SPEC )
 			{
 				pTarget = gEngfuncs.GetEntityByIndex( g_iUser2 );
 
 				if ( pTarget )
 				{
-					// we also need to correct the m_nTopColor and m_nBottomColor for the 
-					// view model here. this is separate from the glowshell stuff, but
-					// the same conditions need to be met (this is the view model and we're
-					// in first-person spectator mode)
 					m_nTopColor = GetRemapColor( g_PlayerExtraInfo[pTarget->index].teamnumber, true );
 					m_nBottomColor = GetRemapColor( g_PlayerExtraInfo[pTarget->index].teamnumber, false );
 				}
 			}
-			// we're not spectating, this is OUR view model
 			else 
 			{
 				pTarget = gEngfuncs.GetLocalPlayer();
@@ -1334,12 +1107,6 @@ int CStudioModelRenderer::StudioDrawModel( int flags )
 	return 1;
 }
 
-/*
-====================
-StudioEstimateGait
-
-====================
-*/
 void CStudioModelRenderer::StudioEstimateGait( entity_state_t *pplayer )
 {
 	float dt;
@@ -1357,7 +1124,6 @@ void CStudioModelRenderer::StudioEstimateGait( entity_state_t *pplayer )
 		return;
 	}
 
-	// VectorAdd( pplayer->velocity, pplayer->prediction_error, est_velocity );
 	if ( m_fGaitEstimation )
 	{
 		VectorSubtract( m_pCurrentEntity->origin, m_pPlayerInfo->prevgaitorigin, est_velocity );
@@ -1406,18 +1172,12 @@ void CStudioModelRenderer::StudioEstimateGait( entity_state_t *pplayer )
 
 }
 
-/*
-====================
-StudioProcessGait
-
-====================
-*/
 void CStudioModelRenderer::StudioProcessGait( entity_state_t *pplayer )
 {
 	mstudioseqdesc_t	*pseqdesc;
 	float dt;
 	int iBlend;
-	float flYaw;	 // view direction relative to movement
+	float flYaw;
 
 	if (m_pCurrentEntity->curstate.sequence >=  m_pStudioHeader->numseq) 
 	{
@@ -1433,8 +1193,6 @@ void CStudioModelRenderer::StudioProcessGait( entity_state_t *pplayer )
 	m_pCurrentEntity->latched.prevblending[0] = m_pCurrentEntity->curstate.blending[0];
 	m_pCurrentEntity->latched.prevseqblending[0] = m_pCurrentEntity->curstate.blending[0];
 
-	// Con_DPrintf("%f %d\n", m_pCurrentEntity->angles[PITCH], m_pCurrentEntity->blending[0] );
-
 	dt = (m_clTime - m_clOldTime);
 	if (dt < 0)
 		dt = 0;
@@ -1443,9 +1201,6 @@ void CStudioModelRenderer::StudioProcessGait( entity_state_t *pplayer )
 
 	StudioEstimateGait( pplayer );
 
-	// Con_DPrintf("%f %f\n", m_pCurrentEntity->angles[YAW], m_pPlayerInfo->gaityaw );
-
-	// calc side to side turning
 	flYaw = m_pCurrentEntity->angles[YAW] - m_pPlayerInfo->gaityaw;
 	flYaw = flYaw - (int)(flYaw / 360) * 360;
 	if (flYaw < -180)
@@ -1466,7 +1221,6 @@ void CStudioModelRenderer::StudioProcessGait( entity_state_t *pplayer )
 		flYaw = flYaw + 180;
 	}
 
-	// adjust torso
 	m_pCurrentEntity->curstate.controller[0] = ((flYaw / 4.0) + 30) / (60.0 / 255.0);
 	m_pCurrentEntity->curstate.controller[1] = ((flYaw / 4.0) + 30) / (60.0 / 255.0);
 	m_pCurrentEntity->curstate.controller[2] = ((flYaw / 4.0) + 30) / (60.0 / 255.0);
@@ -1488,7 +1242,6 @@ void CStudioModelRenderer::StudioProcessGait( entity_state_t *pplayer )
 
 	pseqdesc = (mstudioseqdesc_t *)((byte *)m_pStudioHeader + m_pStudioHeader->seqindex) + pplayer->gaitsequence;
 
-	// calc gait frame
 	if (pseqdesc->linearmovement[0] > 0)
 	{
 		m_pPlayerInfo->gaitframe += (m_flGaitMovement / pseqdesc->linearmovement[0]) * pseqdesc->numframes;
@@ -1498,7 +1251,6 @@ void CStudioModelRenderer::StudioProcessGait( entity_state_t *pplayer )
 		m_pPlayerInfo->gaitframe += pseqdesc->fps * dt;
 	}
 
-	// do modulo
 	m_pPlayerInfo->gaitframe = m_pPlayerInfo->gaitframe - (int)(m_pPlayerInfo->gaitframe / pseqdesc->numframes) * pseqdesc->numframes;
 	if (m_pPlayerInfo->gaitframe < 0)
 		m_pPlayerInfo->gaitframe += pseqdesc->numframes;
@@ -1538,7 +1290,7 @@ char *sNewClassModelFiles[] =
 	"models/player/pyro/pyro.mdl",
 	"models/player/spy/spy.mdl",
 	"models/player/engineer/engineer.mdl",
-	"models/player/scout/scout.mdl",	// PC_RANDOM
+	"models/player/scout/scout.mdl",
 	"models/player/civilian/civilian.mdl",
 };
 
@@ -1554,7 +1306,7 @@ char *sOldClassModelFiles[] =
 	"models/player/pyro/pyro2.mdl",
 	"models/player/spy/spy2.mdl",
 	"models/player/engineer/engineer2.mdl",
-	"models/player/scout/scout2.mdl",	// PC_RANDOM
+	"models/player/scout/scout2.mdl",
 	"models/player/civilian/civilian.mdl",
 };
 
@@ -1606,7 +1358,7 @@ int CStudioModelRenderer :: ReturnDiguisedClass ( int iPlayerIndex )
 
 	if ( !m_pRenderModel )
 		return PC_SCOUT;
-	
+
 	for ( int i = PC_SCOUT ; i < PC_LASTCLASS ;  i++ )
 	{
 		if ( !strcmp ( m_pRenderModel->name, sNewClassModelFiles[ i ] ) )
@@ -1642,12 +1394,6 @@ float g_flSpinDownTime[ 33 ];
 #endif
 
 
-/*
-====================
-StudioDrawPlayer
-
-====================
-*/
 int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 {
 	alight_t lighting;
@@ -1671,14 +1417,12 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 	if ( iSwitchClass == PC_SPY )
 		iSwitchClass = ReturnDiguisedClass( m_nPlayerIndex );
 
-	// do we have a "replacement_model" for this player?
 	if ( pplayer->fuser1 )
 	{
 		m_pRenderModel = IEngineStudio.SetupPlayerModel( m_nPlayerIndex );
 	}
 	else
 	{
-		// get the model pointer using a "corrected" model string based on tfc_newmodels
 		m_pRenderModel = gEngfuncs.CL_LoadModel( ReturnCorrectedModelString( iSwitchClass ), &modelindex );
 	}
 
@@ -1701,7 +1445,7 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 		m_pPlayerInfo = IEngineStudio.PlayerInfo( m_nPlayerIndex );
 
 		VectorCopy( m_pCurrentEntity->angles, orig_angles );
-	
+
 		StudioProcessGait( pplayer );
 
 		m_pPlayerInfo->gaitsequence = pplayer->gaitsequence;
@@ -1720,7 +1464,7 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 		m_pCurrentEntity->latched.prevcontroller[1] = m_pCurrentEntity->curstate.controller[1];
 		m_pCurrentEntity->latched.prevcontroller[2] = m_pCurrentEntity->curstate.controller[2];
 		m_pCurrentEntity->latched.prevcontroller[3] = m_pCurrentEntity->curstate.controller[3];
-		
+
 		m_pPlayerInfo = IEngineStudio.PlayerInfo( m_nPlayerIndex );
 		m_pPlayerInfo->gaitsequence = 0;
 
@@ -1729,12 +1473,11 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 
 	if (flags & STUDIO_RENDER)
 	{
-		// see if the bounding box lets us trivially reject, also sets
 		if (!IEngineStudio.StudioCheckBBox ())
 			return 0;
 
 		(*m_pModelsDrawn)++;
-		(*m_pStudioModelCount)++; // render data cache cookie
+		(*m_pStudioModelCount)++;
 
 		if (m_pStudioHeader->numbodyparts == 0)
 			return 1;
@@ -1751,7 +1494,6 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 	{
 		StudioCalcAttachments( );
 		IEngineStudio.StudioClientEvents( );
-		// copy attachments into global entity array
 		if ( m_pCurrentEntity->index > 0 )
 		{
 			cl_entity_t *ent = gEngfuncs.GetEntityByIndex( m_pCurrentEntity->index );
@@ -1764,13 +1506,12 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 	{
 		if (m_pCvarHiModels->value && m_pRenderModel != m_pCurrentEntity->model  )
 		{
-			// show highest resolution multiplayer model
 			m_pCurrentEntity->curstate.body = 255;
 		}
 
 		if (!(m_pCvarDeveloper->value == 0 && gEngfuncs.GetMaxClients() == 1 ) && ( m_pRenderModel == m_pCurrentEntity->model ) )
 		{
-			m_pCurrentEntity->curstate.body = 1; // force helmet
+			m_pCurrentEntity->curstate.body = 1;
 		}
 
 		lighting.plightvec = dir;
@@ -1778,7 +1519,6 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 
 		IEngineStudio.StudioEntityLight( &lighting );
 
-		// model and frame independant
 		IEngineStudio.StudioSetupLighting (&lighting);
 
 		m_pPlayerInfo = IEngineStudio.PlayerInfo( m_nPlayerIndex );
@@ -1788,28 +1528,23 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 		m_nTopColor    = m_pPlayerInfo->topcolor;
 		m_nBottomColor = m_pPlayerInfo->bottomcolor;
 
-		// get old remap colors
 		if ( tfc_newmodels->value == TFC_MODELS_OLD )
 		{
-			// team 1
 			if ( ( m_nTopColor < 155 ) && ( m_nTopColor > 135 ) )
 			{
 				m_nTopColor    = TEAM1_COLOR;
 				m_nBottomColor = TEAM1_COLOR - 10;
 			}
-			// team 2
 			else if ( ( m_nTopColor < 260 ) && ( ( m_nTopColor > 240 ) || ( m_nTopColor == 5 ) ) )
 			{
 				m_nTopColor    = TEAM2_COLOR;
 				m_nBottomColor = TEAM2_COLOR - 10;
 			}
-			// team 3
 			else if ( ( m_nTopColor < 50 ) && ( m_nTopColor > 40 ) )
 			{
 				m_nTopColor    = TEAM3_COLOR;
 				m_nBottomColor = TEAM3_COLOR - 10;
 			}
-			// team 4
 			else if ( ( m_nTopColor < 110 )  && ( m_nTopColor > 75 ) )
 			{
 				m_nTopColor    = TEAM4_COLOR;
@@ -1818,13 +1553,11 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 		}
 
 #else
-		// get remap colors
 		m_nTopColor    = m_pPlayerInfo->topcolor;
 		m_nBottomColor = m_pPlayerInfo->bottomcolor;
 
 #endif
 
-		// bounds check
 		if (m_nTopColor < 0)
 			m_nTopColor = 0;
 		if (m_nTopColor > 360)
@@ -1848,7 +1581,6 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 #if defined _TFC
 			if ( pweaponmodel )
 			{
-				// if we want to see the old p_models
 				if ( tfc_newmodels->value == TFC_MODELS_OLD )
 				{
 					for ( int i = 0 ; i < NUM_WEAPON_PMODELS ; ++i )
@@ -1867,30 +1599,29 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 			IEngineStudio.StudioSetHeader( m_pStudioHeader );
 
 #ifdef _TFC		
-			//Do spinning stuff for the HWGuy minigun
 			if ( strstr ( m_pStudioHeader->name, "p_mini.mdl" ) )
 			{
 				if ( g_flSpinUpTime[ m_nPlayerIndex ] && g_flSpinUpTime[ m_nPlayerIndex ] > gEngfuncs.GetClientTime() )
 				{
 					float flmod = ( g_flSpinUpTime[ m_nPlayerIndex ] - ( gEngfuncs.GetClientTime() + 3.5 ) );
 					flmod *= -30;
-				
+
 					m_pCurrentEntity->curstate.frame = flmod;
 					m_pCurrentEntity->curstate.sequence = 2;
 				}
-				
+
 				else if ( g_flSpinUpTime[ m_nPlayerIndex ] && g_flSpinUpTime[ m_nPlayerIndex ] <= gEngfuncs.GetClientTime() )
 					g_flSpinUpTime[ m_nPlayerIndex ] = 0.0;
-								
+
 				else if ( g_flSpinDownTime[ m_nPlayerIndex ] && g_flSpinDownTime[ m_nPlayerIndex ] > gEngfuncs.GetClientTime() && !g_flSpinUpTime[ m_nPlayerIndex ] )
 				{
 					float flmod = ( g_flSpinDownTime[ m_nPlayerIndex ] - ( gEngfuncs.GetClientTime() + 3.5 ) );
 					flmod *= -30;
-				
+
 					m_pCurrentEntity->curstate.frame = flmod;
 					m_pCurrentEntity->curstate.sequence = 3;
 				}
-				
+
 				else if ( g_flSpinDownTime[ m_nPlayerIndex ] && g_flSpinDownTime[ m_nPlayerIndex ] <= gEngfuncs.GetClientTime() && !g_flSpinUpTime[ m_nPlayerIndex ] )
 					g_flSpinDownTime[ m_nPlayerIndex ] = 0.0;
 
@@ -1898,7 +1629,7 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 				{
 					if ( g_flSpinUpTime[ m_nPlayerIndex ] )
 						g_flSpinUpTime[ m_nPlayerIndex ] = 0.0;
-				
+
 					m_pCurrentEntity->curstate.sequence = 1;
 				}
 
@@ -1930,12 +1661,6 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 	return 1;
 }
 
-/*
-====================
-StudioCalcAttachments
-
-====================
-*/
 void CStudioModelRenderer::StudioCalcAttachments( void )
 {
 	int i;
@@ -1947,7 +1672,6 @@ void CStudioModelRenderer::StudioCalcAttachments( void )
 		exit( -1 );
 	}
 
-	// calculate attachment points
 	pattachment = (mstudioattachment_t *)((byte *)m_pStudioHeader + m_pStudioHeader->attachmentindex);
 	for (i = 0; i < m_pStudioHeader->numattachments; i++)
 	{
@@ -1955,12 +1679,6 @@ void CStudioModelRenderer::StudioCalcAttachments( void )
 	}
 }
 
-/*
-====================
-StudioRenderModel
-
-====================
-*/
 void CStudioModelRenderer::StudioRenderModel( void )
 {
 	IEngineStudio.SetChromeOrigin();
@@ -1970,7 +1688,7 @@ void CStudioModelRenderer::StudioRenderModel( void )
 	{
 		m_pCurrentEntity->curstate.renderfx = kRenderFxNone;
 		StudioRenderFinal( );
-		
+
 		if ( !IEngineStudio.IsHardware() )
 		{
 			gEngfuncs.pTriAPI->RenderMode( kRenderTransAdd );
@@ -1993,17 +1711,10 @@ void CStudioModelRenderer::StudioRenderModel( void )
 	}
 }
 
-/*
-====================
-StudioRenderFinal_Software
-
-====================
-*/
 void CStudioModelRenderer::StudioRenderFinal_Software( void )
 {
 	int i;
 
-	// Note, rendermode set here has effect in SW
 	IEngineStudio.SetupRenderer( 0 ); 
 
 	if (m_pCvarDrawEntities->value == 2)
@@ -2034,16 +1745,10 @@ void CStudioModelRenderer::StudioRenderFinal_Software( void )
 	{
 		IEngineStudio.StudioDrawAbsBBox( );
 	}
-	
+
 	IEngineStudio.RestoreRenderer();
 }
 
-/*
-====================
-StudioRenderFinal_Hardware
-
-====================
-*/
 void CStudioModelRenderer::StudioRenderFinal_Hardware( void )
 {
 	int i;
@@ -2051,7 +1756,7 @@ void CStudioModelRenderer::StudioRenderFinal_Hardware( void )
 
 	rendermode = IEngineStudio.GetForceFaceFlags() ? kRenderTransAdd : m_pCurrentEntity->curstate.rendermode;
 	IEngineStudio.SetupRenderer( rendermode );
-	
+
 	if (m_pCvarDrawEntities->value == 2)
 	{
 		IEngineStudio.StudioDrawBones();
@@ -2068,7 +1773,6 @@ void CStudioModelRenderer::StudioRenderFinal_Hardware( void )
 
 			if (m_fDoInterp)
 			{
-				// interpolation messes up bounding boxes.
 				m_pCurrentEntity->trivial_accept = 0; 
 			}
 
@@ -2088,12 +1792,6 @@ void CStudioModelRenderer::StudioRenderFinal_Hardware( void )
 	IEngineStudio.RestoreRenderer();
 }
 
-/*
-====================
-StudioRenderFinal
-
-====================
-*/
 void CStudioModelRenderer::StudioRenderFinal(void)
 {
 	if ( IEngineStudio.IsHardware() )

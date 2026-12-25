@@ -42,13 +42,13 @@ typedef struct
 	float		trace_inwater;
 	int		trace_hitgroup;
 	int		trace_flags;
-	int		changelevel;	// transition in progress when true (was msg_entity)
+	int		changelevel;
 	int		cdAudioTrack;
 	int		maxClients;
 	int		maxEntities;
 	const char	*pStringBase;
 
-	void		*pSaveData;	// (SAVERESTOREDATA *) pointer
+	void		*pSaveData;
 	vec3_t		vecLandmarkOffset;
 } globalvars_t;
 
@@ -56,27 +56,25 @@ typedef struct entvars_s
 {
 	string_t		classname;
 	string_t		globalname;
-	
+
 	vec3_t		origin;
 	vec3_t		oldorigin;
 	vec3_t		velocity;
 	vec3_t		basevelocity;
-	vec3_t		clbasevelocity;	// Base velocity that was passed in to server physics so 
-					// client can predict conveyors correctly. Server zeroes it, so we need to store here, too.
+	vec3_t		clbasevelocity;
 	vec3_t		movedir;
 
-	vec3_t		angles;		// Model angles
-	vec3_t		avelocity;	// angle velocity (degrees per second)
-	vec3_t		punchangle;	// auto-decaying view angle adjustment
-	vec3_t		v_angle;		// Viewing angle (player only)
+	vec3_t		angles;
+	vec3_t		avelocity;
+	vec3_t		punchangle;
+	vec3_t		v_angle;
 
-	// For parametric entities
 	vec3_t		endpos;
 	vec3_t		startpos;
 	float		impacttime;
 	float		starttime;
 
-	int		fixangle;		// 0:nothing, 1:force view angles, 2:add avelocity
+	int		fixangle;
 	float		idealpitch;
 	float		pitch_speed;
 	float		ideal_yaw;
@@ -85,14 +83,14 @@ typedef struct entvars_s
 	int		modelindex;
 
 	string_t		model;
-	int		viewmodel;	// player's viewmodel
-	int		weaponmodel;	// what other players see
+	int		viewmodel;
+	int		weaponmodel;
 
-	vec3_t		absmin;		// BB max translated to world coord
-	vec3_t		absmax;		// BB max translated to world coord
-	vec3_t		mins;		// local BB min
-	vec3_t		maxs;		// local BB max
-	vec3_t		size;		// maxs - mins
+	vec3_t		absmin;
+	vec3_t		absmax;
+	vec3_t		mins;
+	vec3_t		maxs;
+	vec3_t		size;
 
 	float		ltime;
 	float		nextthink;
@@ -101,22 +99,22 @@ typedef struct entvars_s
 	int		solid;
 
 	int		skin;
-	int		body;		// sub-model selection for studiomodels
+	int		body;
 	int 		effects;
-	float		gravity;		// % of "normal" gravity
-	float		friction;		// inverse elasticity of MOVETYPE_BOUNCE
+	float		gravity;
+	float		friction;
 
 	int		light_level;
 
-	int		sequence;		// animation sequence
-	int		gaitsequence;	// movement animation sequence for player (0 for none)
-	float		frame;		// % playback position in animation sequences (0..255)
-	float		animtime;		// world time when frame was set
-	float		framerate;	// animation playback rate (-8x to 8x)
-	byte		controller[4];	// bone controller setting (0..255)
-	byte		blending[2];	// blending amount between sub-sequences (0..255)
+	int		sequence;
+	int		gaitsequence;
+	float		frame;
+	float		animtime;
+	float		framerate;
+	byte		controller[4];
+	byte		blending[2];
 
-	float		scale;		// sprites and models rendering scale (0..255)
+	float		scale;
 	int		rendermode;
 	float		renderamt;
 	vec3_t		rendercolor;
@@ -124,26 +122,26 @@ typedef struct entvars_s
 
 	float		health;
 	float		frags;
-	int		weapons;		// bit mask for available weapons
+	int		weapons;
 	float		takedamage;
 
 	int		deadflag;
-	vec3_t		view_ofs;		// eye position
+	vec3_t		view_ofs;
 
 	int		button;
 	int		impulse;
 
-	edict_t		*chain;		// Entity pointer when linked into a linked list
+	edict_t		*chain;
 	edict_t		*dmg_inflictor;
 	edict_t		*enemy;
-	edict_t		*aiment;		// entity pointer when MOVETYPE_FOLLOW
+	edict_t		*aiment;
 	edict_t		*owner;
 	edict_t		*groundentity;
 
 	int		spawnflags;
 	int		flags;
-	
-	int		colormap;		// lowbyte topcolor, highbyte bottomcolor
+
+	int		colormap;
 	int		team;
 
 	float		max_health;
@@ -196,7 +194,6 @@ typedef struct entvars_s
 
 	int		groupinfo;
 
-	// For mods
 	int		iuser1;
 	int		iuser2;
 	int		iuser3;
@@ -215,4 +212,4 @@ typedef struct entvars_s
 	edict_t		*euser4;
 } entvars_t;
 
-#endif//PROGDEFS_H
+#endif

@@ -12,7 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-// mathlib.h
 #pragma once
 #if !defined(MATHLIB_H)
 #define MATHLIB_H
@@ -20,8 +19,8 @@
 #if !__cplusplus
 #if HAVE_TGMATH_H
 #include <tgmath.h>
-#endif // HAVE_TGMATH_H
-#endif // __cplusplus
+#endif
+#endif
 
 typedef float vec_t;
 
@@ -32,7 +31,7 @@ typedef vec_t vec3_t[3];
 
 
 #if !defined(M_PI)
-#define M_PI		3.14159265358979323846	// matches value in gcc v2 math.h
+#define M_PI		3.14159265358979323846
 #endif
 
 #if !defined(M_PI_F)
@@ -65,7 +64,7 @@ void _VectorCopy (vec3_t in, vec3_t out);
 int VectorCompare (const vec3_t v1, const vec3_t v2);
 float Length (const vec3_t v);
 void CrossProduct (const vec3_t v1, const vec3_t v2, vec3_t cross);
-float VectorNormalize (vec3_t v);		// returns vector length
+float VectorNormalize (vec3_t v);
 void VectorInverse (vec3_t v);
 void VectorScale (const vec3_t in, vec_t scale, vec3_t out);
 
@@ -107,4 +106,4 @@ float	anglemod(float a);
 	)										\
 	:										\
 		BoxOnPlaneSide( (emins), (emaxs), (p)))
-#endif // MATHLIB_H
+#endif

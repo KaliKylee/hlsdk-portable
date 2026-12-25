@@ -43,9 +43,9 @@
 #define NEON_MLS_N( acc, b, c )  vmlsq_f32( acc, b, vdupq_n_f32( c ))
 #endif
 
-typedef float32x4_t v4sf;  // vector of 4 float
-typedef uint32x4_t v4su;  // vector of 4 uint32
-typedef int32x4_t v4si;  // vector of 4 uint32
+typedef float32x4_t v4sf;
+typedef uint32x4_t v4su;
+typedef int32x4_t v4si;
 
 #define s4f_x(s4f) vgetq_lane_f32(s4f, 0)
 #define s4f_y(s4f) vgetq_lane_f32(s4f, 1)
@@ -66,29 +66,19 @@ typedef int32x4_t v4si;  // vector of 4 uint32
 #define c_cephes_log_q1 -2.12194440e-4
 #define c_cephes_log_q2 0.693359375
 
-/* natural logarithm computed for 4 simultaneous float 
-   return NaN for x <= 0
-*/
 static inline v4sf log_ps(v4sf x)
 {
   v4sf one = vdupq_n_f32(1.0f);
 
-  x = vmaxq_f32(x, vdupq_n_f32(0.0f)); /* force flush to zero on denormal values */
+  x = vmaxq_f32(x, vdupq_n_f32(0.0f));
   v4su invalid_mask = vcleq_f32(x, vdupq_n_f32(0.0f));
 
   v4si emm0 = vsubq_s32(vshrq_n_s32(vreinterpretq_s32_f32(x), 23), vdupq_n_s32(0x7e));
 
-  /* keep only the fractional part */
   v4si ux = vandq_s32(vreinterpretq_s32_f32(x), vdupq_n_s32(c_inv_mant_mask));
   ux = vorrq_s32(ux, vreinterpretq_s32_f32(vdupq_n_f32(0.5f)));
   x = vreinterpretq_f32_s32(ux);
 
-  /* part2:
-    if( x < SQRTHF ) {
-    e -= 1;
-    x = x + x - 1.0;
-    } else { x = x - 1.0; }
-  */
   v4su mask = vcltq_f32(x, vdupq_n_f32(c_cephes_SQRTHF));
   v4sf tmp = vreinterpretq_f32_u32(vandq_u32(vreinterpretq_u32_f32(x), mask));
   x = vaddq_f32(vsubq_f32(x, one), tmp);
@@ -114,7 +104,7 @@ static inline v4sf log_ps(v4sf x)
 
   x = vaddq_f32(x, y);
   x = NEON_MLA(x, e, vdupq_n_f32(c_cephes_log_q2));
-  x = vreinterpretq_f32_u32(vorrq_u32(vreinterpretq_u32_f32(x), invalid_mask)); // negative arg will be NAN
+  x = vreinterpretq_f32_u32(vorrq_u32(vreinterpretq_u32_f32(x), invalid_mask));
   return x;
 }
 
@@ -132,22 +122,18 @@ static inline v4sf log_ps(v4sf x)
 #define c_cephes_exp_p4 1.6666665459E-1
 #define c_cephes_exp_p5 5.0000001201E-1
 
-/* exp() computed for 4 float at once */
 static inline v4sf exp_ps(v4sf x)
 {
   v4si mm;
   x = vminq_f32(x, vdupq_n_f32(c_exp_hi));
   x = vmaxq_f32(x, vdupq_n_f32(c_exp_lo));
 
-  /* express exp(x) as exp(g + n*log(2)) */
   v4sf t = vmulq_f32(x, vdupq_n_f32(c_cephes_LOG2EF));
 
-  /* perform a floorf */
 #if defined( __aarch64__ ) || defined( _M_ARM64 )
   mm = vcvtnq_s32_f32(t);
 #else
   mm = vcvtq_s32_f32(vaddq_f32(t, vdupq_n_f32(0.5f)));
-  /* if greater, substract 1 */
   v4su mask = vcltq_f32(t, vcvtq_f32_s32(mm));
   mm = vaddq_s32(mm, vreinterpretq_s32_u32(mask));
 #endif
@@ -168,7 +154,6 @@ static inline v4sf exp_ps(v4sf x)
   y = NEON_MLA(x, y, z);
   y = vaddq_f32(y, vdupq_n_f32(1.0f));
 
-  /* build 2^n */
   mm = vaddq_s32(mm, vdupq_n_s32(0x7f));
   return vmulq_f32(y, vreinterpretq_f32_s32(vshlq_n_s32(mm, 23)));
 }
@@ -182,46 +167,20 @@ static inline v4sf exp_ps(v4sf x)
 #define c_coscof_p0  2.443315711809948E-005
 #define c_coscof_p1 -1.388731625493765E-003
 #define c_coscof_p2  4.166664568298827E-002
-#define c_cephes_FOPI 1.27323954473516 // 4 / M_PI
+#define c_cephes_FOPI 1.27323954473516
 
-/* evaluation of 4 sines & cosines at once.
-
-   The code is the exact rewriting of the cephes sinf function.
-   Precision is excellent as long as x < 8192 (I did not bother to
-   take into account the special handling they have for greater values
-   -- it does not return garbage for arguments over 8192, though, but
-   the extra precision is missing).
-
-   Note that it is such that sinf((float)M_PI) = 8.74e-8, which is the
-   surprising but correct result.
-
-   Note also that when you compute sin(x), cos(x) is available at
-   almost no extra price so both sin_ps and cos_ps make use of
-   sincos_ps..
-  */
-static inline void sincos_ps(v4sf x, v4sf *ysin, v4sf *ycos) { // any x
+static inline void sincos_ps(v4sf x, v4sf *ysin, v4sf *ycos) {
   v4su sign_mask_sin = vcltq_f32(x, vdupq_n_f32(0));
   x = vabsq_f32(x);
 
-  /* scale by 4/Pi */
   v4sf y = vmulq_n_f32(x, c_cephes_FOPI);
 
-  /* store the integer part of y in mm0 */
   v4su emm2 = vcvtq_u32_f32(y);
-  /* j=(j+1) & (~1) (see the cephes sources) */
   emm2 = vandq_u32(vaddq_u32(emm2, vdupq_n_u32(1)), vdupq_n_u32(~1));
   y = vcvtq_f32_u32(emm2);
 
-  /* get the polynom selection mask
-     there is one polynom for 0 <= x <= Pi/4
-     and another one for Pi/4<x<=Pi/2
-
-     Both branches will be computed.
-  */
   v4su poly_mask = vtstq_u32(emm2, vdupq_n_u32(2));
 
-  /* The magic pass: "Extended precision modular arithmetic"
-     x = ((x - y * DP1) - y * DP2) - y * DP3; */
   x = NEON_MLA_N(x, y, c_minus_cephes_DP1);
   x = NEON_MLA_N(x, y, c_minus_cephes_DP2);
   x = NEON_MLA_N(x, y, c_minus_cephes_DP3);
@@ -229,8 +188,6 @@ static inline void sincos_ps(v4sf x, v4sf *ysin, v4sf *ycos) { // any x
   sign_mask_sin = veorq_u32(sign_mask_sin, vtstq_u32(emm2, vdupq_n_u32(4)));
   v4su sign_mask_cos = vtstq_u32(vsubq_u32(emm2, vdupq_n_u32(2)), vdupq_n_u32(4));
 
-  /* Evaluate the first polynom  (0 <= x <= Pi/4) in y1,
-     and the second polynom      (Pi/4 <= x <= 0) in y2 */
   v4sf z = vmulq_f32(x, x);
   v4sf y1 = NEON_MLA_N(vdupq_n_f32(c_coscof_p1), z, c_coscof_p0);
   v4sf y2 = NEON_MLA_N(vdupq_n_f32(c_sincof_p1), z, c_sincof_p0);
@@ -243,7 +200,6 @@ static inline void sincos_ps(v4sf x, v4sf *ysin, v4sf *ycos) { // any x
   y2 = NEON_MLA(x, y2, x);
   y1 = vaddq_f32(y1, vdupq_n_f32(1.0f));
 
-  /* select the correct result from the two polynoms */
   v4sf ys = vbslq_f32(poly_mask, y1, y2);
   v4sf yc = vbslq_f32(poly_mask, y2, y1);
   *ysin = vbslq_f32(sign_mask_sin, vnegq_f32(ys), ys);
@@ -321,7 +277,6 @@ static inline void asincos_ps(v4sf x, v4sf *yasin, v4sf *yacos )
 
   v4sf p01 = NEON_MLA(c0, c1, x);
   v4sf p23 = NEON_MLA(c2, c3, x);
-  // v4sf p23 = NEON_MLA(c2, c3, x2);
   v4sf p0123 = NEON_MLA(p01, p23, x2);
   v4sf p45 = NEON_MLA(c4, c5, x);
   v4sf p456 = NEON_MLA(p45, c6, x2);

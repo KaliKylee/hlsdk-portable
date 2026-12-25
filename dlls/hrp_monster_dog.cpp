@@ -12,12 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Dog
-//=========================================================
-
-// Shepard : Dog's jump attack has been disabled, if you can fix
-// the animation, then you can re-enable the code
 
 #include "extdll.h"
 #include "util.h"
@@ -27,39 +21,30 @@
 #include "saverestore.h"
 #include "squadmonster.h"
 
-//=========================================================
-// Monster's Class Declaration Go Here
-//=========================================================
 class CDog : public CSquadMonster
 {
 public:
-	// Spawn and precache
 	void Spawn( void );
 	void Precache( void );
 
-	// Relationship and yaw speed
 	int Classify( void ) { return CLASS_ALIEN_MONSTER; }
 	void SetYawSpeed( void );
 
-	// Animation and damage stuff
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 
-	// Attack stuff
 #ifdef DOG_JUMP_ATTACK
 	BOOL CheckRangeAttack1( float flDot, float flDist );
 #else
 	BOOL CheckRangeAttack1( float flDot, float flDist ) { return FALSE; };
 #endif
 
-	// Sound stuff
 	void AlertSound( void );
 	void AttackSound( void );
 	void DeathSound( void );
 	void IdleSound( void );
 	void PainSound( void );
 
-	// AI stuff
 	int IgnoreConditions( void );
 	void PrescheduleThink( void );
 #ifdef DOG_JUMP_ATTACK
@@ -68,13 +53,11 @@ public:
 	Schedule_t *GetScheduleOfType( int Type );
 #endif
 
-	// Sounds arrays
 	static const char *pAlertSounds[];
 	static const char *pAttackSounds[];
 	static const char *pIdleSounds[];
 	static const char *pPainSounds[];
 
-	// Save/restore stuff
 	int Save( CSave &save );
 	int Restore( CRestore &restore );
 	static TYPEDESCRIPTION m_SaveData[];
@@ -88,9 +71,6 @@ private:
 LINK_ENTITY_TO_CLASS( monster_dog, CDog );
 
 #ifdef DOG_JUMP_ATTACK
-//=========================================================
-// AI Schedules Specific to this monster
-//=========================================================
 Task_t tlDogRangeAttack1[] =
 {
 	{ TASK_STOP_MOVING,			(float)0 },
@@ -120,18 +100,12 @@ DEFINE_CUSTOM_SCHEDULES( CDog )
 IMPLEMENT_CUSTOM_SCHEDULES( CDog, CSquadMonster );
 #endif
 
-//=========================================================
-// Monster's Save Data Go Here
-//=========================================================
 TYPEDESCRIPTION CDog::m_SaveData[] = 
 {
 	DEFINE_FIELD( CDog, m_flNextFlinch, FIELD_TIME )
 };
 IMPLEMENT_SAVERESTORE( CDog, CSquadMonster );
 
-//=========================================================
-// Monster's Sounds Arrays Go Here
-//=========================================================
 const char *CDog::pAlertSounds[] =
 {
 	"dog/dog_alert1.wav",
@@ -160,7 +134,7 @@ void CDog::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/dog.mdl" );
 
@@ -184,7 +158,7 @@ void CDog::Precache( void )
 	int i;
 
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/dog.mdl" );
 
@@ -233,16 +207,14 @@ void CDog::HandleAnimEvent( MonsterEvent_t *pEvent )
 #ifdef DOG_JUMP_ATTACK
 		case 0x02:
 		{
-			// Make Dog a little bit airbone to prevent "engine reset"
 			ClearBits( pev->flags, FL_ONGROUND );
 			UTIL_SetOrigin( pev, pev->origin + Vector( 0.0f, 0.0f, 1.0f ) );
 			UTIL_MakeVectors( pev->angles );
 
-			// Where should I jump ?
 			Vector vecJumpDir;
 			if ( m_hEnemy == NULL )
 			{
-				vecJumpDir = Vector( gpGlobals->v_forward.x, gpGlobals->v_forward.y, gpGlobals->v_forward.z ) * 350.0f; // Just straight ahead
+				vecJumpDir = Vector( gpGlobals->v_forward.x, gpGlobals->v_forward.y, gpGlobals->v_forward.z ) * 350.0f;
 				pev->velocity = vecJumpDir;
 				m_flNextAttack = gpGlobals->time + 2.0f;
 				return;
@@ -252,7 +224,6 @@ void CDog::HandleAnimEvent( MonsterEvent_t *pEvent )
 			if ( flGravity <= 1.0f )
 				flGravity = 1.0f;
 
-			// How fast does Half-Cat need to travel to reach that height given gravity ?
 			float flHeight = (m_hEnemy->pev->origin.z + m_hEnemy->pev->view_ofs.z - pev->origin.z);
 			if ( flHeight < 16.0f )
 				flHeight = 16.0f;
@@ -260,14 +231,11 @@ void CDog::HandleAnimEvent( MonsterEvent_t *pEvent )
 			float flSpeed = sqrt( 2.0f * flGravity * flHeight );
 			float flTime = flSpeed / flGravity;
 
-			// Scale the sideways velocity to get there at the right time
 			vecJumpDir = (m_hEnemy->pev->origin + m_hEnemy->pev->view_ofs - pev->origin);
 			vecJumpDir = vecJumpDir * (1.0f / flTime);
 
-			// Speed to offset gravity at the desired height
 			vecJumpDir.z = flSpeed;
 
-			// Don't jump too far/fast
 			float flDistance = vecJumpDir.Length();
 			if ( flDistance > 650.0f )
 				vecJumpDir = vecJumpDir * (650.0f / flDistance);
@@ -285,7 +253,6 @@ void CDog::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 int CDog::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	// HACK HACK --- until we fix this.
 	if ( IsAlive() )
 		PainSound();
 
@@ -349,11 +316,11 @@ void CDog::PrescheduleThink( void )
 	if ( InSquad() && m_hEnemy != NULL )
 	{
 		if ( HasConditions( bits_COND_SEE_ENEMY ) )
-			MySquadLeader()->m_flLastEnemySightTime = gpGlobals->time; // Update the squad's last enemy sighting time.
+			MySquadLeader()->m_flLastEnemySightTime = gpGlobals->time;
 		else
 		{
 			if ( gpGlobals->time - MySquadLeader()->m_flLastEnemySightTime > 5.0f )
-				MySquadLeader()->m_fEnemyEluded = TRUE; // Been a while since we've seen the enemy
+				MySquadLeader()->m_fEnemyEluded = TRUE;
 		}
 	}
 }

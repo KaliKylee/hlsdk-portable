@@ -34,66 +34,66 @@ extern DLL_GLOBAL int			g_iSkillLevel;
 
 static DLL_FUNCTIONS gFunctionTable = 
 {
-	GameDLLInit,				//pfnGameInit
-	DispatchSpawn,				//pfnSpawn
-	DispatchThink,				//pfnThink
-	DispatchUse,				//pfnUse
-	DispatchTouch,				//pfnTouch
-	DispatchBlocked,			//pfnBlocked
-	DispatchKeyValue,			//pfnKeyValue
-	DispatchSave,				//pfnSave
-	DispatchRestore,			//pfnRestore
-	DispatchObjectCollsionBox,	//pfnAbsBox
+	GameDLLInit,
+	DispatchSpawn,
+	DispatchThink,
+	DispatchUse,
+	DispatchTouch,
+	DispatchBlocked,
+	DispatchKeyValue,
+	DispatchSave,
+	DispatchRestore,
+	DispatchObjectCollsionBox,
 
-	SaveWriteFields,			//pfnSaveWriteFields
-	SaveReadFields,				//pfnSaveReadFields
+	SaveWriteFields,
+	SaveReadFields,
 
-	SaveGlobalState,			//pfnSaveGlobalState
-	RestoreGlobalState,			//pfnRestoreGlobalState
-	ResetGlobalState,			//pfnResetGlobalState
+	SaveGlobalState,
+	RestoreGlobalState,
+	ResetGlobalState,
 
-	ClientConnect,				//pfnClientConnect
-	ClientDisconnect,			//pfnClientDisconnect
-	ClientKill,					//pfnClientKill
-	ClientPutInServer,			//pfnClientPutInServer
-	ClientCommand,				//pfnClientCommand
-	ClientUserInfoChanged,		//pfnClientUserInfoChanged
-	ServerActivate,				//pfnServerActivate
-	ServerDeactivate,			//pfnServerDeactivate
+	ClientConnect,
+	ClientDisconnect,
+	ClientKill,
+	ClientPutInServer,
+	ClientCommand,
+	ClientUserInfoChanged,
+	ServerActivate,
+	ServerDeactivate,
 
-	PlayerPreThink,				//pfnPlayerPreThink
-	PlayerPostThink,			//pfnPlayerPostThink
+	PlayerPreThink,
+	PlayerPostThink,
 
-	StartFrame,					//pfnStartFrame
-	ParmsNewLevel,				//pfnParmsNewLevel
-	ParmsChangeLevel,			//pfnParmsChangeLevel
+	StartFrame,
+	ParmsNewLevel,
+	ParmsChangeLevel,
 
-	GetGameDescription,         //pfnGetGameDescription    Returns string describing current .dll game.
-	PlayerCustomization,        //pfnPlayerCustomization   Notifies .dll of new customization for player.
+	GetGameDescription,
+	PlayerCustomization,
 
-	SpectatorConnect,			//pfnSpectatorConnect      Called when spectator joins server
-	SpectatorDisconnect,        //pfnSpectatorDisconnect   Called when spectator leaves the server
-	SpectatorThink,				//pfnSpectatorThink        Called when spectator sends a command packet (usercmd_t)
+	SpectatorConnect,
+	SpectatorDisconnect,
+	SpectatorThink,
 
-	Sys_Error,					//pfnSys_Error				Called when engine has encountered an error
+	Sys_Error,
 
-	PM_Move,					//pfnPM_Move
-	PM_Init,					//pfnPM_Init				Server version of player movement initialization
-	PM_FindTextureType,			//pfnPM_FindTextureType
-	
-	SetupVisibility,			//pfnSetupVisibility        Set up PVS and PAS for networking for this client
-	UpdateClientData,			//pfnUpdateClientData       Set up data sent only to specific client
-	AddToFullPack,				//pfnAddToFullPack
-	CreateBaseline,				//pfnCreateBaseline			Tweak entity baseline for network encoding, allows setup of player baselines, too.
-	RegisterEncoders,			//pfnRegisterEncoders		Callbacks for network encoding
-	GetWeaponData,				//pfnGetWeaponData
-	CmdStart,					//pfnCmdStart
-	CmdEnd,						//pfnCmdEnd
-	ConnectionlessPacket,		//pfnConnectionlessPacket
-	GetHullBounds,				//pfnGetHullBounds
-	CreateInstancedBaselines,   //pfnCreateInstancedBaselines
-	InconsistentFile,			//pfnInconsistentFile
-	AllowLagCompensation,		//pfnAllowLagCompensation
+	PM_Move,
+	PM_Init,
+	PM_FindTextureType,
+
+	SetupVisibility,
+	UpdateClientData,
+	AddToFullPack,
+	CreateBaseline,
+	RegisterEncoders,
+	GetWeaponData,
+	CmdStart,
+	CmdEnd,
+	ConnectionlessPacket,
+	GetHullBounds,
+	CreateInstancedBaselines,
+	InconsistentFile,
+	AllowLagCompensation,
 };
 
 static void SetObjectCollisionBox( entvars_t *pev );
@@ -106,7 +106,7 @@ extern "C" {
 	{
 		return FALSE;
 	}
-	
+
 	memcpy( pFunctionTable, &gFunctionTable, sizeof( DLL_FUNCTIONS ) );
 	return TRUE;
 }
@@ -115,11 +115,10 @@ int GetEntityAPI2( DLL_FUNCTIONS *pFunctionTable, int *interfaceVersion )
 {
 	if ( !pFunctionTable || *interfaceVersion != INTERFACE_VERSION )
 	{
-		// Tell engine what version we had, so it can figure out who is out of date.
 		*interfaceVersion = INTERFACE_VERSION;
 		return FALSE;
 	}
-	
+
 	memcpy( pFunctionTable, &gFunctionTable, sizeof( DLL_FUNCTIONS ) );
 	return TRUE;
 }
@@ -133,45 +132,36 @@ int DispatchSpawn( edict_t *pent )
 
 	if (pEntity)
 	{
-		// Initialize these or entities who don't link to the world won't have anything in here
 		pEntity->pev->absmin = pEntity->pev->origin - Vector(1,1,1);
 		pEntity->pev->absmax = pEntity->pev->origin + Vector(1,1,1);
 
 		HR_Breadcrumb( "spawn %s (%s) idx=%d", STRING( pEntity->pev->classname ), STRING( pEntity->pev->model ), ENTINDEX( pent ) );
 		pEntity->Spawn();
 
-		// Try to get the pointer again, in case the spawn function deleted the entity.
-		// UNDONE: Spawn() should really return a code to ask that the entity be deleted, but
-		// that would touch too much code for me to do that right now.
 		pEntity = (CBaseEntity *)GET_PRIVATE(pent);
 
 		if ( pEntity )
 		{
 			if ( g_pGameRules && !g_pGameRules->IsAllowedToSpawn( pEntity ) )
-				return -1;	// return that this entity should be deleted
+				return -1;
 			if ( pEntity->pev->flags & FL_KILLME )
 				return -1;
 		}
 
 
-		// Handle global stuff here
 		if ( pEntity && pEntity->pev->globalname ) 
 		{
 			const globalentity_t *pGlobal = gGlobalState.EntityFromTable( pEntity->pev->globalname );
 			if ( pGlobal )
 			{
-				// Already dead? delete
 				if ( pGlobal->state == GLOBAL_DEAD )
 					return -1;
 				else if ( !FStrEq( STRING(gpGlobals->mapname), pGlobal->levelName ) )
-					pEntity->MakeDormant();	// Hasn't been moved to this level yet, wait but stay alive
-				// In this level & not dead, continue on as normal
+					pEntity->MakeDormant();
 			}
 			else
 			{
-				// Spawned entities default to 'On'
 				gGlobalState.EntityAdd( pEntity->pev->globalname, gpGlobals->mapname, GLOBAL_ON );
-//				ALERT( at_console, "Added global entity %s (%s)\n", STRING(pEntity->pev->classname), STRING(pEntity->pev->globalname) );
 			}
 		}
 
@@ -187,12 +177,9 @@ void DispatchKeyValue( edict_t *pentKeyvalue, KeyValueData *pkvd )
 
 	EntvarsKeyvalue( VARS(pentKeyvalue), pkvd );
 
-	// If the key was an entity variable, or there's no class set yet, don't look for the object, it may
-	// not exist yet.
 	if ( pkvd->fHandled || pkvd->szClassName == NULL )
 		return;
 
-	// Get the actualy entity object
 	CBaseEntity *pEntity = (CBaseEntity *)GET_PRIVATE(pentKeyvalue);
 
 	if ( !pEntity )
@@ -202,8 +189,6 @@ void DispatchKeyValue( edict_t *pentKeyvalue, KeyValueData *pkvd )
 }
 
 
-// HACKHACK -- this is a hack to keep the node graph entity from "touching" things (like triggers)
-// while it builds the graph
 BOOL gTouchDisabled = FALSE;
 void DispatchTouch( edict_t *pentTouched, edict_t *pentOther )
 {
@@ -234,7 +219,7 @@ void DispatchThink( edict_t *pent )
 	{
 		if ( FBitSet( pEntity->pev->flags, FL_DORMANT ) )
 			ALERT( at_error, "Dormant entity %s is thinking!!\n", STRING(pEntity->pev->classname) );
-				
+
 		pEntity->Think();
 	}
 }
@@ -251,7 +236,7 @@ void DispatchBlocked( edict_t *pentBlocked, edict_t *pentOther )
 void DispatchSave( edict_t *pent, SAVERESTOREDATA *pSaveData )
 {
 	CBaseEntity *pEntity = (CBaseEntity *)GET_PRIVATE(pent);
-	
+
 	if ( pEntity && pSaveData )
 	{
 		ENTITYTABLE *pTable = &pSaveData->pTable[ pSaveData->currentIndex ];
@@ -262,7 +247,6 @@ void DispatchSave( edict_t *pent, SAVERESTOREDATA *pSaveData )
 		if ( pEntity->ObjectCaps() & FCAP_DONT_SAVE )
 			return;
 
-		// These don't use ltime & nextthink as times really, but we'll fudge around it.
 		if ( pEntity->pev->movetype == MOVETYPE_PUSH )
 		{
 			float delta = pEntity->pev->nextthink - pEntity->pev->ltime;
@@ -270,19 +254,17 @@ void DispatchSave( edict_t *pent, SAVERESTOREDATA *pSaveData )
 			pEntity->pev->nextthink = pEntity->pev->ltime + delta;
 		}
 
-		pTable->location = pSaveData->size;		// Remember entity position for file I/O
-		pTable->classname = pEntity->pev->classname;	// Remember entity class for respawn
+		pTable->location = pSaveData->size;
+		pTable->classname = pEntity->pev->classname;
 
 		CSave saveHelper( pSaveData );
 		pEntity->Save( saveHelper );
 
-		pTable->size = pSaveData->size - pTable->location;	// Size of entity block is data size written to block
+		pTable->size = pSaveData->size - pTable->location;
 	}
 }
 
 
-// Find the matching global entity.  Spit out an error if the designer made entities of
-// different classes with the same global name
 CBaseEntity *FindGlobalEntity( string_t classname, string_t globalname )
 {
 	edict_t *pent = FIND_ENTITY_BY_STRING( NULL, "globalname", STRING(globalname) );
@@ -316,39 +298,26 @@ int DispatchRestore( edict_t *pent, SAVERESTOREDATA *pSaveData, int globalEntity
 			tmpRestore.PrecacheMode( 0 );
 			tmpRestore.ReadEntVars( "ENTVARS", &tmpVars );
 
-			// HACKHACK - reset the save pointers, we're going to restore for real this time
 			pSaveData->size = pSaveData->pTable[pSaveData->currentIndex].location;
 			pSaveData->pCurrentData = pSaveData->pBaseData + pSaveData->size;
-			// -------------------
-
 
 			const globalentity_t *pGlobal = gGlobalState.EntityFromTable( tmpVars.globalname );
-			
-			// Don't overlay any instance of the global that isn't the latest
-			// pSaveData->szCurrentMapName is the level this entity is coming from
-			// pGlobla->levelName is the last level the global entity was active in.
-			// If they aren't the same, then this global update is out of date.
+
 			if ( !FStrEq( pSaveData->szCurrentMapName, pGlobal->levelName ) )
 				return 0;
 
-			// Compute the new global offset
 			oldOffset = pSaveData->vecLandmarkOffset;
 			CBaseEntity *pNewEntity = FindGlobalEntity( tmpVars.classname, tmpVars.globalname );
 			if ( pNewEntity )
 			{
-//				ALERT( at_console, "Overlay %s with %s\n", STRING(pNewEntity->pev->classname), STRING(tmpVars.classname) );
-				// Tell the restore code we're overlaying a global entity from another level
-				restoreHelper.SetGlobalMode( 1 );	// Don't overwrite global fields
+				restoreHelper.SetGlobalMode( 1 );
 				pSaveData->vecLandmarkOffset = (pSaveData->vecLandmarkOffset - pNewEntity->pev->mins) + tmpVars.mins;
-				pEntity = pNewEntity;// we're going to restore this data OVER the old entity
+				pEntity = pNewEntity;
 				pent = ENT( pEntity->pev );
-				// Update the global table to say that the global definition of this entity should come from this level
 				gGlobalState.EntityUpdate( pEntity->pev->globalname, gpGlobals->mapname );
 			}
 			else
 			{
-				// This entity will be freed automatically by the engine.  If we don't do a restore on a matching entity (below)
-				// or call EntityUpdate() to move it to this level, we haven't changed global state at all.
 				return 0;
 			}
 
@@ -365,7 +334,6 @@ int DispatchRestore( edict_t *pent, SAVERESTOREDATA *pSaveData, int globalEntity
 			pEntity->Precache( );
 		}
 
-		// Again, could be deleted, get the pointer again.
 		pEntity = (CBaseEntity *)GET_PRIVATE(pent);
 
 #if 0
@@ -375,10 +343,8 @@ int DispatchRestore( edict_t *pent, SAVERESTOREDATA *pSaveData, int globalEntity
 		}
 #endif
 
-		// Is this an overriding global entity (coming over the transition), or one restoring in a level
 		if ( globalEntity )
 		{
-//			ALERT( at_console, "After: %f %f %f %s\n", pEntity->pev->origin.x, pEntity->pev->origin.y, pEntity->pev->origin.z, STRING(pEntity->pev->model) );
 			pSaveData->vecLandmarkOffset = oldOffset;
 			if ( pEntity )
 			{
@@ -391,19 +357,16 @@ int DispatchRestore( edict_t *pent, SAVERESTOREDATA *pSaveData, int globalEntity
 			const globalentity_t *pGlobal = gGlobalState.EntityFromTable( pEntity->pev->globalname );
 			if ( pGlobal )
 			{
-				// Already dead? delete
 				if ( pGlobal->state == GLOBAL_DEAD )
 					return -1;
 				else if ( !FStrEq( STRING(gpGlobals->mapname), pGlobal->levelName ) )
 				{
-					pEntity->MakeDormant();	// Hasn't been moved to this level yet, wait but stay alive
+					pEntity->MakeDormant();
 				}
-				// In this level & not dead, continue on as normal
 			}
 			else
 			{
 				ALERT( at_error, "Global Entity %s (%s) not in table!!!\n", STRING(pEntity->pev->globalname), STRING(pEntity->pev->classname) );
-				// Spawned entities default to 'On'
 				gGlobalState.EntityAdd( pEntity->pev->globalname, gpGlobals->mapname, GLOBAL_ON );
 			}
 		}
@@ -492,13 +455,11 @@ CBaseEntity * EHANDLE :: operator -> ()
 }
 
 
-// give health
 int CBaseEntity :: TakeHealth( float flHealth, int bitsDamageType )
 {
 	if (!pev->takedamage)
 		return 0;
 
-// heal
 	if ( pev->health >= pev->max_health )
 		return 0;
 
@@ -510,8 +471,6 @@ int CBaseEntity :: TakeHealth( float flHealth, int bitsDamageType )
 	return 1;
 }
 
-// inflict damage on this entity.  bitsDamageType indicates type of damage inflicted, ie: DMG_CRUSH
-
 int CBaseEntity :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType )
 {
 	Vector			vecTemp;
@@ -519,39 +478,29 @@ int CBaseEntity :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, 
 	if (!pev->takedamage)
 		return 0;
 
-	// UNDONE: some entity types may be immune or resistant to some bitsDamageType
-	
-	// if Attacker == Inflictor, the attack was a melee or other instant-hit attack.
-	// (that is, no actual entity projectile was involved in the attack so use the shooter's origin). 
 	if ( pevAttacker == pevInflictor )	
 	{
 		vecTemp = pevInflictor->origin - ( VecBModelOrigin(pev) );
 	}
 	else
-	// an actual missile was involved.
 	{
 		vecTemp = pevInflictor->origin - ( VecBModelOrigin(pev) );
 	}
 
-// this global is still used for glass and other non-monster killables, along with decals.
 	g_vecAttackDir = vecTemp.Normalize();
-		
-// save damage based on the target's armor level
 
-// figure momentum add (don't let hurt brushes or other triggers move player)
 	if ((!FNullEnt(pevInflictor)) && (pev->movetype == MOVETYPE_WALK || pev->movetype == MOVETYPE_STEP) && (pevAttacker->solid != SOLID_TRIGGER) )
 	{
 		Vector vecDir = pev->origin - (pevInflictor->absmin + pevInflictor->absmax) * 0.5;
 		vecDir = vecDir.Normalize();
 
 		float flForce = flDamage * ((32 * 32 * 72.0) / (pev->size.x * pev->size.y * pev->size.z)) * 5;
-		
+
 		if (flForce > 1000.0) 
 			flForce = 1000.0;
 		pev->velocity = pev->velocity + vecDir * flForce;
 	}
 
-// do the damage
 	pev->health -= flDamage;
 	if (pev->health <= 0)
 	{
@@ -582,12 +531,11 @@ CBaseEntity *CBaseEntity::GetNextTarget( void )
 	return Instance( pTarget );
 }
 
-// Global Savedata for Delay
 TYPEDESCRIPTION	CBaseEntity::m_SaveData[] = 
 {
 	DEFINE_FIELD( CBaseEntity, m_pGoalEnt, FIELD_CLASSPTR ),
 
-	DEFINE_FIELD( CBaseEntity, m_pfnThink, FIELD_FUNCTION ),		// UNDONE: Build table of these!!!
+	DEFINE_FIELD( CBaseEntity, m_pfnThink, FIELD_FUNCTION ),
 	DEFINE_FIELD( CBaseEntity, m_pfnTouch, FIELD_FUNCTION ),
 	DEFINE_FIELD( CBaseEntity, m_pfnUse, FIELD_FUNCTION ),
 	DEFINE_FIELD( CBaseEntity, m_pfnBlocked, FIELD_FUNCTION ),
@@ -613,25 +561,24 @@ int CBaseEntity::Restore( CRestore &restore )
     if ( pev->modelindex != 0 && !FStringNull(pev->model) )
 	{
 		Vector mins, maxs;
-		mins = pev->mins;	// Set model is about to destroy these
+		mins = pev->mins;
 		maxs = pev->maxs;
 
 
 		PRECACHE_MODEL( (char *)STRING(pev->model) );
 		SET_MODEL(ENT(pev), STRING(pev->model));
-		UTIL_SetSize(pev, mins, maxs);	// Reset them
+		UTIL_SetSize(pev, mins, maxs);
 	}
 
 	return status;
 }
 
 
-// Initialize absmin & absmax to the appropriate box
 void SetObjectCollisionBox( entvars_t *pev )
 {
 	if ( (pev->solid == SOLID_BSP) && 
 		 (pev->angles.x || pev->angles.y|| pev->angles.z) )
-	{	// expand for rotation
+	{
 		float		max, v;
 		int			i;
 
@@ -687,16 +634,11 @@ int	CBaseEntity :: Intersects( CBaseEntity *pOther )
 void CBaseEntity :: MakeDormant( void )
 {
 	SetBits( pev->flags, FL_DORMANT );
-	
-	// Don't touch
+
 	pev->solid = SOLID_NOT;
-	// Don't move
 	pev->movetype = MOVETYPE_NONE;
-	// Don't draw
 	SetBits( pev->effects, EF_NODRAW );
-	// Don't think
 	pev->nextthink = 0;
-	// Relink
 	UTIL_SetOrigin( pev, pev->origin );
 }
 
@@ -707,14 +649,12 @@ int CBaseEntity :: IsDormant( void )
 
 BOOL CBaseEntity :: IsInWorld( void )
 {
-	// position 
 	if (pev->origin.x >= 4096) return FALSE;
 	if (pev->origin.y >= 4096) return FALSE;
 	if (pev->origin.z >= 4096) return FALSE;
 	if (pev->origin.x <= -4096) return FALSE;
 	if (pev->origin.y <= -4096) return FALSE;
 	if (pev->origin.z <= -4096) return FALSE;
-	// speed
 	if (pev->velocity.x >= 2000) return FALSE;
 	if (pev->velocity.y >= 2000) return FALSE;
 	if (pev->velocity.z >= 2000) return FALSE;
@@ -749,8 +689,6 @@ int	CBaseEntity :: DamageDecal( int bitsDamageType )
 
 
 
-// NOTE: szName must be a pointer to constant memory, e.g. "monster_class" because the entity
-// will keep a pointer to it after this call.
 CBaseEntity * CBaseEntity::Create( char *szName, const Vector &vecOrigin, const Vector &vecAngles, edict_t *pentOwner )
 {
 	edict_t	*pent;

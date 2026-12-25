@@ -13,8 +13,6 @@
 *
 ****/
 
-// Shepard : Fix for GCC 6 and VS 2015 (thanks malortie)
-
 #ifndef VMINMAX_H
 #define VMINMAX_H
 
@@ -22,5 +20,5 @@
 #define V_min(a, b)	((a < b) ? a : b)
 #define V_fabs(x)	((x > 0) ? x : 0 - x)
 
-#endif // VMINMAX_H
+#endif
 

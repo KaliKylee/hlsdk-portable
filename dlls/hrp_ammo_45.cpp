@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// .45 ammo box
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -24,10 +21,10 @@
 #include "hrp_ammo_45.h"
 
 LINK_ENTITY_TO_CLASS( ammo_45, CAmmo45 );
-LINK_ENTITY_TO_CLASS( ammo_357, CAmmo45 ); // Backward compatibility with Half-Life maps
-LINK_ENTITY_TO_CLASS( ammo_9mmAR, CAmmo45 ); // Backward compatibility with Half-Life maps
-LINK_ENTITY_TO_CLASS( ammo_9mmclip, CAmmo45 ); // Backward compatibility with Half-Life maps
-LINK_ENTITY_TO_CLASS( ammo_glockclip, CAmmo45 ); // Backward compatibility with Half-Life maps
+LINK_ENTITY_TO_CLASS( ammo_357, CAmmo45 );
+LINK_ENTITY_TO_CLASS( ammo_9mmAR, CAmmo45 );
+LINK_ENTITY_TO_CLASS( ammo_9mmclip, CAmmo45 );
+LINK_ENTITY_TO_CLASS( ammo_glockclip, CAmmo45 );
 
 void CAmmo45::Spawn( void )
 {

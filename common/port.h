@@ -1,16 +1,11 @@
-// port.h: portability helper
-//
-//////////////////////////////////////////////////////////////////////
-
 #if !defined PORT_H
 #define PORT_H
 
-#include "archtypes.h"     // DAL
+#include "archtypes.h"
 
 #ifdef _WIN32
 
-// Insert your headers here
-#define WIN32_LEAN_AND_MEAN		// Exclude rarely-used stuff from Windows headers
+#define WIN32_LEAN_AND_MEAN
 #define WIN32_EXTRA_LEAN
 
 #include "winsani_in.h"
@@ -24,13 +19,13 @@
 #define snprintf _snprintf
 #define vsnprintf _vsnprintf
 
-#else // _WIN32
+#else
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h> // exit()
-#include <string.h> // strncpy()
-#include <ctype.h> // tolower()
+#include <unistd.h>
+#include <string.h>
+#include <ctype.h>
 #include <limits.h>
 #include <sys/time.h>
 #include <errno.h>
@@ -40,7 +35,6 @@ typedef unsigned char BYTE;
 typedef short int WORD;
 typedef unsigned int DWORD;
 typedef int32 LONG;
-//typedef uint32 ULONG;
 #ifndef ARCHTYPES_H
 typedef uint32 ULONG;
 #endif
@@ -53,7 +47,6 @@ typedef char * LPSTR;
 #define __cdecl
 
 
-//const int MAX_PATH = PATH_MAX;
 #define MAX_PATH PATH_MAX
 
 #ifdef LINUX
@@ -79,13 +72,7 @@ typedef struct RECT_s
 
 #ifdef __cplusplus
 
-//#undef FALSE
-//#undef TRUE
-
 #ifdef OSX
-//#else
-//const bool	FALSE		= false;
-//const bool	TRUE		= true;
 #endif
 #endif
 
@@ -121,4 +108,4 @@ extern char g_szEXEName[ 4096 ];
 #endif
 #endif
 
-#endif // PORT_H
+#endif

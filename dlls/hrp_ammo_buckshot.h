@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Buckshot ammo box
-//=========================================================
 
 #ifndef CAMMOBUCKSHOT_H
 #define CAMMOBUCKSHOT_H
@@ -29,4 +26,4 @@ public:
 	BOOL AddAmmo( CBaseEntity *pOther );
 };
 
-#endif // CAMMOBUCKSHOT_H
+#endif

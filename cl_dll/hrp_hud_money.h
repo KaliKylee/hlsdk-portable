@@ -14,9 +14,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P HUD money
-//=========================================================
 
 class CHudMoney : public CHudBase
 {
@@ -33,4 +30,4 @@ private:
 	int m_iMoney;
 };
 
-#endif // HRP_HUD_MONEY_INCLUDED
+#endif

@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Buckshot ammo box
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -23,7 +20,7 @@
 
 #include "hrp_ammo_buckshot.h"
 
-LINK_ENTITY_TO_CLASS( ammo_buckshot, CAmmoBuckshot ); // Backward compatibility with Half-Life maps
+LINK_ENTITY_TO_CLASS( ammo_buckshot, CAmmoBuckshot );
 
 void CAmmoBuckshot::Spawn( void )
 {

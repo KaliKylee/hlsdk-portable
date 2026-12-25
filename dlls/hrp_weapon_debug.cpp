@@ -12,9 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// Shepard's Debug weapon (aka Thompson 1928)
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -116,9 +113,8 @@ extern int gmsgFMOD;
 
 void CDebug::PrimaryAttack( void )
 {
-	if ( m_iMode == 1 ) // Music
+	if ( m_iMode == 1 )
 	{
-		// 2 "switch" are necessary otherwise GS will yell at you "I can't send a message while you are preparing another one"
 #ifndef CLIENT_DLL
 		MESSAGE_BEGIN( MSG_ALL, gmsgFMOD, NULL );
 			int iMusic = RANDOM_LONG( 0, 8 );
@@ -154,7 +150,7 @@ void CDebug::PrimaryAttack( void )
 		m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.15f;
 		return;
 	}
-	else if ( m_iMode == 3 ) // Just insult
+	else if ( m_iMode == 3 )
 	{
 		float flTime;
 		switch ( RANDOM_LONG( 0, 3 ) )
@@ -177,13 +173,11 @@ void CDebug::PrimaryAttack( void )
 			break;
 		}
 		CSoundEnt::InsertSound( bits_SOUND_PLAYER, m_pPlayer->pev->origin, 512.0f, flTime );
-		// Timings
 		m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + flTime;
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 5.0f;
 		return;
 	}
 
-	// You are not allowed to fire empty
 	if ( m_iClip <= 0 )
 	{
 		PlayEmptySound();
@@ -191,15 +185,12 @@ void CDebug::PrimaryAttack( void )
 		return;
 	}
 
-	// Weapon's volume and muzzleflash
 	m_pPlayer->m_iWeaponFlash = BRIGHT_GUN_FLASH;
 	m_pPlayer->m_iWeaponVolume = LOUD_GUN_VOLUME;
 
-	// Remove a bullet
 	m_iClip--;
 	m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] = 50 - m_iClip;
 
-	// Third person anim and effects and firing sound
 	m_pPlayer->pev->effects = (int)(m_pPlayer->pev->effects) | EF_MUZZLEFLASH;
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
 	switch ( m_iMode )
@@ -209,21 +200,19 @@ void CDebug::PrimaryAttack( void )
 	}
 
 	UTIL_MakeVectors( m_pPlayer->pev->v_angle + m_pPlayer->pev->punchangle );
-	if ( m_iMode == 2 ) // Shoot a grenade
+	if ( m_iMode == 2 )
 	{
 		CGrenade::ShootContact( m_pPlayer->pev, m_pPlayer->pev->origin + m_pPlayer->pev->view_ofs + gpGlobals->v_forward * 16.0f, gpGlobals->v_forward * 800.0f );
 
-		// Punch and firing animation (depending on the mode)
 		m_pPlayer->pev->punchangle.x -= 3.0f;
 		SendWeaponAnim( DEBUG_SHOOT3, UseDecrement(), 0 );
 	}
-	else // Fire that bullet
+	else
 	{
 		Vector vecSrc = m_pPlayer->GetGunPosition();
 		Vector vecAim = m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES );
 		Vector vecDir = m_pPlayer->FireBulletsPlayer( 1, vecSrc, vecAim, VECTOR_CONE_2DEGREES, 8192, BULLET_PLAYER_HENRY, 0, 0, m_pPlayer->pev, m_pPlayer->random_seed );
 
-		// Call the event
 		int iEventFlags;
 #if defined( CLIENT_WEAPONS )
 		iEventFlags = FEV_NOTHOST;
@@ -232,7 +221,6 @@ void CDebug::PrimaryAttack( void )
 #endif
 		PLAYBACK_EVENT_FULL( iEventFlags, m_pPlayer->edict(), m_usEvent, 0.0f, (float *)&g_vecZero, (float *)&g_vecZero, vecDir.x, vecDir.y, WEAPON_DEBUG, 0, 0, 0 );
 
-		// Punch and firing animation (depending on the mode)
 		m_pPlayer->pev->punchangle.x -= 1.0f;
 		switch ( RANDOM_LONG( 0, 1 ) )
 		{
@@ -241,14 +229,12 @@ void CDebug::PrimaryAttack( void )
 		}
 	}
 
-	// Timings
 	m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.1f;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.0f;
 }
 
 void CDebug::SecondaryAttack( void )
 {
-	// Apply the timings
 	if ( m_iMode == 3 )
 		m_iMode = 0;
 	else
@@ -268,24 +254,20 @@ void CDebug::SecondaryAttack( void )
 
 void CDebug::Reload( void )
 {
-	// No more ammo
 	if ( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
 		return;
 
-	// Reload and apply the timings
 	if ( DefaultReload( 50, DEBUG_RELOAD, 3.75f, 0 ) )
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 4.25f;
 }
 
 void CDebug::WeaponIdle( void )
 {
-	// Common to all firing weapons
 	ResetEmptySound();
 	m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES );
 	if ( m_flTimeWeaponIdle > UTIL_WeaponTimeBase() )
 		return;
 
-	// Just play the idle animation
 	SendWeaponAnim( DEBUG_IDLE, UseDecrement(), 0 );
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.0f;
 }

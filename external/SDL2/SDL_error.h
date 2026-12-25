@@ -19,38 +19,20 @@
   3. This notice may not be removed or altered from any source distribution.
 */
 
-/**
- *  \file SDL_error.h
- *  
- *  Simple error message routines for SDL.
- */
-
 #ifndef _SDL_error_h
 #define _SDL_error_h
 
 #include "SDL_stdinc.h"
 
 #include "begin_code.h"
-/* Set up for C function definitions, even when using C++ */
 #ifdef __cplusplus
-/* *INDENT-OFF* */
 extern "C" {
-/* *INDENT-ON* */
 #endif
 
-/* Public functions */
-/* SDL_SetError() unconditionally returns -1. */
 extern DECLSPEC int SDLCALL SDL_SetError(const char *fmt, ...);
 extern DECLSPEC const char *SDLCALL SDL_GetError(void);
 extern DECLSPEC void SDLCALL SDL_ClearError(void);
 
-/**
- *  \name Internal error functions
- *  
- *  \internal 
- *  Private error reporting function - used internally.
- */
-/*@{*/
 #define SDL_OutOfMemory()	SDL_Error(SDL_ENOMEM)
 #define SDL_Unsupported()	SDL_Error(SDL_UNSUPPORTED)
 #define SDL_InvalidParamError(param)	SDL_SetError("Parameter '%s' is invalid", (param))
@@ -63,18 +45,11 @@ typedef enum
     SDL_UNSUPPORTED,
     SDL_LASTERROR
 } SDL_errorcode;
-/* SDL_Error() unconditionally returns -1. */
 extern DECLSPEC int SDLCALL SDL_Error(SDL_errorcode code);
-/*@}*//*Internal error functions*/
 
-/* Ends C function definitions when using C++ */
 #ifdef __cplusplus
-/* *INDENT-OFF* */
 }
-/* *INDENT-ON* */
 #endif
 #include "close_code.h"
 
-#endif /* _SDL_error_h */
-
-/* vi: set ts=4 sw=4 expandtab: */
+#endif

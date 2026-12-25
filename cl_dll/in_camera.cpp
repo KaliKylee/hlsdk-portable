@@ -16,7 +16,7 @@
 #include "in_defs.h"
 
 #if XASH_WIN32
-#define WIN32_LEAN_AND_MEAN		// Exclude rarely-used stuff from Windows headers
+#define WIN32_LEAN_AND_MEAN
 #define WIN32_EXTRA_LEAN
 #define HSPRITE WINDOWS_HSPRITE
 #include <windows.h>
@@ -42,8 +42,6 @@ extern "C"
 
 extern cl_enginefunc_t gEngfuncs;
 
-//-------------------------------------------------- Constants
-
 #define CAM_DIST_DELTA 1.0f
 #define CAM_ANGLE_DELTA 2.5f
 #define CAM_ANGLE_SPEED 2.5f
@@ -62,8 +60,6 @@ enum ECAM_Command
 	CAM_COMMAND_TOFIRSTPERSON = 2
 };
 
-//-------------------------------------------------- Global Variables
-
 cvar_t	*cam_command;
 cvar_t	*cam_snapto;
 cvar_t	*cam_idealyaw;
@@ -78,30 +74,23 @@ cvar_t	*c_minyaw;
 cvar_t	*c_maxdistance;
 cvar_t	*c_mindistance;
 
-// pitch, yaw, dist
 vec3_t cam_ofs;
 
-// In third person
 int cam_thirdperson;
-int cam_mousemove; //true if we are moving the cam with the mouse, False if not
+int cam_mousemove;
 int iMouseInUse = 0;
 int cam_distancemove;
-extern int mouse_x, mouse_y;  //used to determine what the current x and y values are
-int cam_old_mouse_x, cam_old_mouse_y; //holds the last ticks mouse movement
+extern int mouse_x, mouse_y;
+int cam_old_mouse_x, cam_old_mouse_y;
 POINT cam_mouse;
-//-------------------------------------------------- Local Variables
 
 static kbutton_t cam_pitchup, cam_pitchdown, cam_yawleft, cam_yawright;
 static kbutton_t cam_in, cam_out, cam_move;
-
-//-------------------------------------------------- Prototypes
 
 void CAM_ToThirdPerson(void);
 void CAM_ToFirstPerson(void);
 void CAM_StartDistance(void);
 void CAM_EndDistance(void);
-
-//-------------------------------------------------- Local Functions
 
 float MoveToward( float cur, float goal, float maxspeed )
 {
@@ -131,7 +120,6 @@ float MoveToward( float cur, float goal, float maxspeed )
 		}
 	}
 
-	// bring cur back into range
 	if( cur < 0.0f )
 		cur += 360.0f;
 	else if( cur >= 360.0f )
@@ -140,13 +128,11 @@ float MoveToward( float cur, float goal, float maxspeed )
 	return cur;
 }
 
-//-------------------------------------------------- Gobal Functions
-
 typedef struct
 {
-	vec3_t		boxmins, boxmaxs;// enclose the test object along entire move
-	float		*mins, *maxs;	// size of the moving object
-	vec3_t		mins2, maxs2;	// size when clipping against mosnters
+	vec3_t		boxmins, boxmaxs;
+	float		*mins, *maxs;
+	vec3_t		mins2, maxs2;
 	float		*start, *end;
 	trace_t		trace;
 	int		type;
@@ -198,23 +184,14 @@ void DLLEXPORT CAM_Think( void )
 	camAngles[YAW] = cam_idealyaw->value;
 	dist = cam_idealdist->value;
 
-	//
-	//movement of the camera with the mouse
-	//
 	if( cam_mousemove )
 	{
-		//get windows cursor position
 		GetCursorPos( &cam_mouse );
 
-		//check for X delta values and adjust accordingly
-		//eventually adjust YAW based on amount of movement
-		//don't do any movement of the cam using YAW/PITCH if we are zooming in/out the camera
 		if( !cam_distancemove )
 		{
-			//keep the camera within certain limits around the player (ie avoid certain bad viewing angles)  
 			if( cam_mouse.x>gEngfuncs.GetWindowCenterX() )
 			{
-				//if( ( camAngles[YAW] >= 225.0f ) || ( camAngles[YAW] < 135.0f ) )
 				if( camAngles[YAW] < c_maxyaw->value )
 				{
 					camAngles[YAW] += CAM_ANGLE_MOVE * ( ( cam_mouse.x - gEngfuncs.GetWindowCenterX() ) / 2 );
@@ -226,7 +203,6 @@ void DLLEXPORT CAM_Think( void )
 			}
 			else if( cam_mouse.x<gEngfuncs.GetWindowCenterX() )
 			{
-				//if( ( camAngles[YAW] <= 135.0f ) || ( camAngles[YAW] > 225.0f ) )
 				if( camAngles[YAW] > c_minyaw->value )
 				{
 					camAngles[YAW] -= CAM_ANGLE_MOVE * ( ( gEngfuncs.GetWindowCenterX() - cam_mouse.x ) / 2 );
@@ -237,9 +213,6 @@ void DLLEXPORT CAM_Think( void )
 				}
 			}
 
-			//check for y delta values and adjust accordingly
-			//eventually adjust PITCH based on amount of movement
-			//also make sure camera is within bounds
 			if( cam_mouse.y>gEngfuncs.GetWindowCenterY() )
 			{
 				if( camAngles[PITCH] < c_maxpitch->value )
@@ -263,8 +236,6 @@ void DLLEXPORT CAM_Think( void )
 				}
 			}
 
-			//set old mouse coordinates to current mouse coordinates
-			//since we are done with the mouse
 			if( ( flSensitivity = gHUD.GetSensitivity() ) != 0 )
 			{
 				cam_old_mouse_x = cam_mouse.x * flSensitivity;
@@ -279,7 +250,6 @@ void DLLEXPORT CAM_Think( void )
 		}
 	}
 
-	//Nathan code here
 	if( CL_KeyState( &cam_pitchup ) )
 		camAngles[PITCH] += CAM_ANGLE_DELTA;
 	else if( CL_KeyState( &cam_pitchdown ) )
@@ -295,7 +265,6 @@ void DLLEXPORT CAM_Think( void )
 		dist -= CAM_DIST_DELTA;
 		if( dist < CAM_MIN_DIST )
 		{
-			// If we go back into first person, reset the angle
 			camAngles[PITCH] = 0;
 			camAngles[YAW] = 0;
 			dist = CAM_MIN_DIST;
@@ -328,8 +297,6 @@ void DLLEXPORT CAM_Think( void )
 				dist = c_mindistance->value;
 			}
 		}
-		//set old mouse coordinates to current mouse coordinates
-		//since we are done with the mouse
 		cam_old_mouse_x = cam_mouse.x * gHUD.GetSensitivity();
 		cam_old_mouse_y = cam_mouse.y * gHUD.GetSensitivity();
 		SetCursorPos( gEngfuncs.GetWindowCenterX(), gEngfuncs.GetWindowCenterY() );
@@ -337,18 +304,15 @@ void DLLEXPORT CAM_Think( void )
 #if LATER
 	if( cam_contain->value )
 	{
-		// check new ideal
 		VectorCopy( origin, pnt );
 		AngleVectors( camAngles, camForward, camRight, camUp );
 		for( i = 0; i < 3; i++ )
 			pnt[i] += -dist * camForward[i];
 
-		// check line from r_refdef.vieworg to pnt
 		memset( &clip, 0, sizeof(moveclip_t) );
 		clip.trace = SV_ClipMoveToEntity( sv.edicts, r_refdef.vieworg, ext, ext, pnt );
 		if( clip.trace.fraction == 1.0 )
 		{
-			// update ideal
 			cam_idealpitch->value = camAngles[PITCH];
 			cam_idealyaw->value = camAngles[YAW];
 			cam_idealdist->value = dist;
@@ -357,13 +321,11 @@ void DLLEXPORT CAM_Think( void )
 	else
 #endif
 	{
-		// update ideal
 		cam_idealpitch->value = camAngles[PITCH];
 		cam_idealyaw->value = camAngles[YAW];
 		cam_idealdist->value = dist;
 	}
 
-	// Move towards ideal
 	VectorCopy( cam_ofs, camAngles );
 
 	gEngfuncs.GetViewAngles( (float *)viewangles );
@@ -390,7 +352,6 @@ void DLLEXPORT CAM_Think( void )
 #if LATER
 	if( cam_contain->value )
 	{
-		// Test new position
 		dist = camAngles[ROLL];
 		camAngles[ROLL] = 0;
 
@@ -399,7 +360,6 @@ void DLLEXPORT CAM_Think( void )
 		for( i = 0; i < 3; i++ )
 			pnt[i] += -dist * camForward[i];
 
-		// check line from r_refdef.vieworg to pnt
 		memset( &clip, 0, sizeof(moveclip_t) );
 		ext[0] = ext[1] = ext[2] = 0.0f;
 		clip.trace = SV_ClipMoveToEntity( sv.edicts, r_refdef.vieworg, ext, ext, pnt );
@@ -412,8 +372,8 @@ void DLLEXPORT CAM_Think( void )
 	cam_ofs[2] = dist;
 }
 
-extern void KeyDown( kbutton_t *b );	// HACK
-extern void KeyUp( kbutton_t *b );	// HACK
+extern void KeyDown( kbutton_t *b );
+extern void KeyUp( kbutton_t *b );
 
 void CAM_PitchUpDown( void )
 {
@@ -481,7 +441,6 @@ void CAM_ToThirdPerson( void )
 #if !_DEBUG
 	if( gEngfuncs.GetMaxClients() > 1 )
 	{
-		// no thirdperson in multiplayer.
 		return;
 	}
 #endif
@@ -502,7 +461,7 @@ void CAM_ToThirdPerson( void )
 void CAM_ToFirstPerson( void ) 
 { 
 	cam_thirdperson = 0;
-	
+
 	gEngfuncs.Cvar_SetValue( "cam_command", 0 );
 }
 
@@ -533,12 +492,12 @@ void CAM_Init( void )
 	gEngfuncs.pfnAddCommand( "-camdistance", CAM_EndDistance );
 	gEngfuncs.pfnAddCommand( "snapto", CAM_ToggleSnapto );
 
-	cam_command			= gEngfuncs.pfnRegisterVariable( "cam_command", "0", 0 );	 // tells camera to go to thirdperson
-	cam_snapto			= gEngfuncs.pfnRegisterVariable( "cam_snapto", "0", 0 );	 // snap to thirdperson view
-	cam_idealyaw			= gEngfuncs.pfnRegisterVariable( "cam_idealyaw", "0", 0 );	 // thirdperson yaw
-	cam_idealpitch			= gEngfuncs.pfnRegisterVariable( "cam_idealpitch", "0", 0 );	 // thirperson pitch
-	cam_idealdist			= gEngfuncs.pfnRegisterVariable( "cam_idealdist", "128", 0 );	 // thirdperson distance
-	cam_contain			= gEngfuncs.pfnRegisterVariable( "cam_contain", "0", 0 );	// contain camera to world
+	cam_command			= gEngfuncs.pfnRegisterVariable( "cam_command", "0", 0 );
+	cam_snapto			= gEngfuncs.pfnRegisterVariable( "cam_snapto", "0", 0 );
+	cam_idealyaw			= gEngfuncs.pfnRegisterVariable( "cam_idealyaw", "0", 0 );
+	cam_idealpitch			= gEngfuncs.pfnRegisterVariable( "cam_idealpitch", "0", 0 );
+	cam_idealdist			= gEngfuncs.pfnRegisterVariable( "cam_idealdist", "128", 0 );
+	cam_contain			= gEngfuncs.pfnRegisterVariable( "cam_contain", "0", 0 );
 
 	c_maxpitch			= gEngfuncs.pfnRegisterVariable( "c_maxpitch", "90.0", 0 );
 	c_minpitch			= gEngfuncs.pfnRegisterVariable( "c_minpitch", "0.0", 0 );
@@ -581,11 +540,8 @@ void CAM_StartMouseMove( void )
 {
 	float flSensitivity;
 
-	//only move the cam with mouse if we are in third person.
 	if( cam_thirdperson )
 	{
-		//set appropriate flags and initialize the old mouse position
-		//variables for mouse camera movement
 		if( !cam_mousemove )
 		{
 			cam_mousemove = 1;
@@ -604,7 +560,6 @@ void CAM_StartMouseMove( void )
 			}
 		}
 	}
-	//we are not in 3rd person view..therefore do not allow camera movement
 	else
 	{   
 		cam_mousemove = 0;
@@ -612,25 +567,16 @@ void CAM_StartMouseMove( void )
 	}
 }
 
-//the key has been released for camera movement
-//tell the engine that mouse camera movement is off
 void CAM_EndMouseMove( void )
 {
 	cam_mousemove = 0;
 	iMouseInUse = 0;
 }
 
-//----------------------------------------------------------
-//routines to start the process of moving the cam in or out 
-//using the mouse
-//----------------------------------------------------------
 void CAM_StartDistance( void )
 {
-	//only move the cam with mouse if we are in third person.
 	if( cam_thirdperson )
 	{
-		//set appropriate flags and initialize the old mouse position
-		//variables for mouse camera movement
 		if( !cam_distancemove )
 		{
 			cam_distancemove = 1;
@@ -641,7 +587,6 @@ void CAM_StartDistance( void )
 			cam_old_mouse_y = cam_mouse.y * gHUD.GetSensitivity();
 		}
 	}
-	//we are not in 3rd person view..therefore do not allow camera movement
 	else
 	{
 		cam_distancemove = 0;
@@ -650,8 +595,6 @@ void CAM_StartDistance( void )
 	}
 }
 
-//the key has been released for camera movement
-//tell the engine that mouse camera movement is off
 void CAM_EndDistance( void )
 {
 	cam_distancemove = 0;

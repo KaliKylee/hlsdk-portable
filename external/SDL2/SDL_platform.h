@@ -19,12 +19,6 @@
   3. This notice may not be removed or altered from any source distribution.
 */
 
-/**
- *  \file SDL_platform.h
- *  
- *  Try to get a standard set of platform defines.
- */
-
 #ifndef _SDL_platform_h
 #define _SDL_platform_h
 
@@ -66,25 +60,22 @@
 #endif
 #if defined(ANDROID)
 #undef __ANDROID__
-#undef __LINUX__ /*do we need to do this?*/
+#undef __LINUX__
 #define __ANDROID__ 1
 #endif
 
 #if defined(__APPLE__)
-/* lets us know what version of Mac OS X we're compiling on */
 #include "AvailabilityMacros.h"
 #include "TargetConditionals.h"
 #if TARGET_OS_IPHONE
-/* if compiling for iPhone */
 #undef __IPHONEOS__
 #define __IPHONEOS__ 1
 #undef __MACOSX__
 #else
-/* if not compiling for iPhone */
 #undef __MACOSX__
 #define __MACOSX__	1
-#endif /* TARGET_OS_IPHONE */
-#endif /* defined(__APPLE__) */
+#endif
+#endif
 
 #if defined(__NetBSD__)
 #undef __NETBSD__
@@ -124,26 +115,15 @@
 #endif
 
 #include "begin_code.h"
-/* Set up for C function definitions, even when using C++ */
 #ifdef __cplusplus
-/* *INDENT-OFF* */
 extern "C" {
-/* *INDENT-ON* */
 #endif
 
-/**
- *  \brief Gets the name of the platform.
- */
 extern DECLSPEC const char * SDLCALL SDL_GetPlatform (void);
 
-/* Ends C function definitions when using C++ */
 #ifdef __cplusplus
-/* *INDENT-OFF* */
 }
-/* *INDENT-ON* */
 #endif
 #include "close_code.h"
 
-#endif /* _SDL_platform_h */
-
-/* vi: set ts=4 sw=4 expandtab: */
+#endif

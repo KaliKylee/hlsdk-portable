@@ -17,7 +17,6 @@
 namespace vgui
 {
 
-//Simple lightweight dynamic array implementation
 template<class ELEMTYPE> class VGUIAPI Dar
 {
 public:
@@ -40,19 +39,15 @@ public:
 	{
 		if(wantedCapacity<=_capacity){return;}
 
-		//double capacity until it is >= wantedCapacity
-		//this could be done with math, but iterative is just so much more fun
 		int newCapacity=_capacity;
 		if(newCapacity==0){newCapacity=1;}
 		while(newCapacity<wantedCapacity){newCapacity*=2;}
 
-		//allocate and zero newData
 		ELEMTYPE* newData=new ELEMTYPE[newCapacity]; 
 		if(newData==null){exit(0);return;}
 		memset(newData,0,sizeof(ELEMTYPE)*newCapacity);
 		_capacity=newCapacity;
-   
-		//copy data into newData
+
 		for(int i=0;i<_count;i++){newData[i]=_data[i];}
 
 		delete[] _data;
@@ -107,7 +102,7 @@ public:
 		}
 		else
 		{
-			addElement(elem); //just to make sure it is big enough
+			addElement(elem);
 			for(int i=_count-1;i>index;i--)
 			{
 				_data[i]=_data[i-1];
@@ -129,8 +124,7 @@ public:
 		{
 			return;
 		}
-   
-		//slide everything to the right of index, left one.
+
 		for(int i=index;i<(_count-1);i++)
 		{
 			_data[i]=_data[i+1];
@@ -167,7 +161,6 @@ protected:
 };
 
 #ifdef _WIN32
-//forward referencing all the template types used so they get exported
 template class VGUIAPI Dar<char>;
 template class VGUIAPI Dar<char*>;
 template class VGUIAPI Dar<int>;

@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-// ========================== PATH_CORNER ===========================
-//
 
 #include "extdll.h"
 #include "util.h"
@@ -28,10 +25,9 @@ public:
 	void Spawn( );
 	void KeyValue( KeyValueData* pkvd );
 	float GetDelay( void ) { return m_flWait; }
-//	void Touch( CBaseEntity *pOther );
 	virtual int		Save( CSave &save );
 	virtual int		Restore( CRestore &restore );
-	
+
 	static	TYPEDESCRIPTION m_SaveData[];
 
 private:
@@ -40,7 +36,6 @@ private:
 
 LINK_ENTITY_TO_CLASS( path_corner, CPathCorner );
 
-// Global Savedata for Delay
 TYPEDESCRIPTION	CPathCorner::m_SaveData[] = 
 {
 	DEFINE_FIELD( CPathCorner, m_flWait, FIELD_FLOAT ),
@@ -48,9 +43,6 @@ TYPEDESCRIPTION	CPathCorner::m_SaveData[] =
 
 IMPLEMENT_SAVERESTORE( CPathCorner, CPointEntity );
 
-//
-// Cache user-entity-field values until spawn is called.
-//
 void CPathCorner :: KeyValue( KeyValueData *pkvd )
 {
 	if (FStrEq(pkvd->szKeyName, "wait"))
@@ -72,31 +64,22 @@ void CPathCorner :: Spawn( )
 void CPathCorner :: Touch( CBaseEntity *pOther )
 {
 	entvars_t*		pevToucher = pOther->pev;
-		
+
 	if ( FBitSet ( pevToucher->flags, FL_MONSTER ) )
-	{// monsters don't navigate path corners based on touch anymore
+	{
 		return;
 	}
 
-	// If OTHER isn't explicitly looking for this path_corner, bail out
 	if ( pOther->m_pGoalEnt != this )
 	{
 		return;
 	}
 
-	// If OTHER has an enemy, this touch is incidental, ignore
 	if ( !FNullEnt(pevToucher->enemy) )
 	{
-		return;		// fighting, not following a path
+		return;
 	}
-	
-	// UNDONE: support non-zero flWait
-	/*
-	if (m_flWait != 0)
-		ALERT(at_warning, "Non-zero path-cornder waits NYI");
-	*/
 
-	// Find the next "stop" on the path, make it the goal of the "toucher".
 	if (FStringNull(pev->target))
 	{
 		ALERT(at_warning, "PathCornerTouch: no next stop specified");
@@ -104,14 +87,12 @@ void CPathCorner :: Touch( CBaseEntity *pOther )
 
 	pOther->m_pGoalEnt = CBaseEntity::Instance( FIND_ENTITY_BY_TARGETNAME ( NULL, STRING(pev->target) ) );
 
-	// If "next spot" was not found (does not exist - level design error)
 	if ( !pOther->m_pGoalEnt )
 	{
 		ALERT(at_console, "PathCornerTouch--%s couldn't find next stop in path: %s", STRING(pev->classname), STRING(pev->target));
 		return;
 	}
 
-	// Turn towards the next stop in the path.
 	pevToucher->ideal_yaw = UTIL_VecToYaw ( pOther->m_pGoalEnt->pev->origin - pevToucher->origin );
 }
 #endif
@@ -130,9 +111,6 @@ TYPEDESCRIPTION	CPathTrack::m_SaveData[] =
 IMPLEMENT_SAVERESTORE( CPathTrack, CBaseEntity );
 LINK_ENTITY_TO_CLASS( path_track, CPathTrack );
 
-//
-// Cache user-entity-field values until spawn is called.
-//
 void CPathTrack :: KeyValue( KeyValueData *pkvd )
 {
 	if (FStrEq(pkvd->szKeyName, "altpath"))
@@ -148,7 +126,6 @@ void CPathTrack :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 {
 	int on;
 
-	// Use toggles between two paths
 	if ( m_paltpath )
 	{
 		on = !FBitSet( pev->spawnflags, SF_PATH_ALTERNATE );
@@ -160,7 +137,7 @@ void CPathTrack :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 				ClearBits( pev->spawnflags, SF_PATH_ALTERNATE );
 		}
 	}
-	else	// Use toggles between enabled/disabled
+	else
 	{
 		on = !FBitSet( pev->spawnflags, SF_PATH_DISABLED );
 
@@ -186,7 +163,7 @@ void CPathTrack :: Link( void  )
 		{
 			m_pnext = CPathTrack::Instance( pentTarget );
 
-			if ( m_pnext )		// If no next pointer, this is the end of a path
+			if ( m_pnext )
 			{
 				m_pnext->SetPrevious( this );
 			}
@@ -195,7 +172,6 @@ void CPathTrack :: Link( void  )
 			ALERT( at_console, "Dead end link %s\n", STRING(pev->target) );
 	}
 
-	// Find "alternate" path
 	if ( m_altName )
 	{
 		pentTarget = FIND_ENTITY_BY_TARGETNAME( NULL, STRING(m_altName) );
@@ -203,7 +179,7 @@ void CPathTrack :: Link( void  )
 		{
 			m_paltpath = CPathTrack::Instance( pentTarget );
 
-			if ( m_paltpath )		// If no next pointer, this is the end of a path
+			if ( m_paltpath )
 			{
 				m_paltpath->SetPrevious( this );
 			}
@@ -219,7 +195,6 @@ void CPathTrack :: Spawn( void )
 
 	m_pnext = NULL;
 	m_pprevious = NULL;
-// DEBUGGING CODE
 #if PATH_SPARKLE_DEBUG
 	SetThink( Sparkle );
 	pev->nextthink = gpGlobals->time + 0.5;
@@ -229,7 +204,7 @@ void CPathTrack :: Spawn( void )
 
 void CPathTrack::Activate( void )
 {
-	if ( !FStringNull( pev->targetname ) )		// Link to next, and back-link
+	if ( !FStringNull( pev->targetname ) )
 		Link();
 }
 
@@ -259,7 +234,7 @@ CPathTrack *CPathTrack::GetNext( void )
 {
 	if ( m_paltpath && FBitSet( pev->spawnflags, SF_PATH_ALTERNATE ) && !FBitSet( pev->spawnflags, SF_PATH_ALTREVERSE ) )
 		return m_paltpath;
-	
+
 	return m_pnext;
 }
 
@@ -269,7 +244,7 @@ CPathTrack *CPathTrack::GetPrevious( void )
 {
 	if ( m_paltpath && FBitSet( pev->spawnflags, SF_PATH_ALTERNATE ) && FBitSet( pev->spawnflags, SF_PATH_ALTREVERSE ) )
 		return m_paltpath;
-	
+
 	return m_pprevious;
 }
 
@@ -277,22 +252,20 @@ CPathTrack *CPathTrack::GetPrevious( void )
 
 void CPathTrack::SetPrevious( CPathTrack *pprev )
 {
-	// Only set previous if this isn't my alternate path
 	if ( pprev && !FStrEq( STRING(pprev->pev->targetname), STRING(m_altName) ) )
 		m_pprevious = pprev;
 }
 
 
-// Assumes this is ALWAYS enabled
 CPathTrack *CPathTrack :: LookAhead( Vector *origin, float dist, int move )
 {
 	CPathTrack *pcurrent;
 	float originalDist = dist;
-	
+
 	pcurrent = this;
 	Vector currentPos = *origin;
 
-	if ( dist < 0 )		// Travelling backwards through path
+	if ( dist < 0 )
 	{
 		dist = -dist;
 		while ( dist > 0 )
@@ -301,7 +274,7 @@ CPathTrack *CPathTrack :: LookAhead( Vector *origin, float dist, int move )
 			float length = dir.Length();
 			if ( !length )
 			{
-				if ( !ValidPath(pcurrent->GetPrevious(), move) ) 	// If there is no previous node, or it's disabled, return now.
+				if ( !ValidPath(pcurrent->GetPrevious(), move) )
 				{
 					if ( !move )
 						Project( pcurrent->GetNext(), pcurrent, origin, dist );
@@ -309,7 +282,7 @@ CPathTrack *CPathTrack :: LookAhead( Vector *origin, float dist, int move )
 				}
 				pcurrent = pcurrent->GetPrevious();
 			}
-			else if ( length > dist )	// enough left in this path to move
+			else if ( length > dist )
 			{
 				*origin = currentPos + (dir * (dist / length));
 				return pcurrent;
@@ -319,7 +292,7 @@ CPathTrack *CPathTrack :: LookAhead( Vector *origin, float dist, int move )
 				dist -= length;
 				currentPos = pcurrent->pev->origin;
 				*origin = currentPos;
-				if ( !ValidPath(pcurrent->GetPrevious(), move) )	// If there is no previous node, or it's disabled, return now.
+				if ( !ValidPath(pcurrent->GetPrevious(), move) )
 					return NULL;
 
 				pcurrent = pcurrent->GetPrevious();
@@ -332,7 +305,7 @@ CPathTrack *CPathTrack :: LookAhead( Vector *origin, float dist, int move )
 	{
 		while ( dist > 0 )
 		{
-			if ( !ValidPath(pcurrent->GetNext(), move) )	// If there is no next node, or it's disabled, return now.
+			if ( !ValidPath(pcurrent->GetNext(), move) )
 			{
 				if ( !move )
 					Project( pcurrent->GetPrevious(), pcurrent, origin, dist );
@@ -342,11 +315,11 @@ CPathTrack *CPathTrack :: LookAhead( Vector *origin, float dist, int move )
 			float length = dir.Length();
 			if ( !length  && !ValidPath( pcurrent->GetNext()->GetNext(), move ) )
 			{
-				if ( dist == originalDist ) // HACK -- up against a dead end
+				if ( dist == originalDist )
 					return NULL;
 				return pcurrent;
 			}
-			if ( length > dist )	// enough left in this path to move
+			if ( length > dist )
 			{
 				*origin = currentPos + (dir * (dist / length));
 				return pcurrent;
@@ -365,8 +338,7 @@ CPathTrack *CPathTrack :: LookAhead( Vector *origin, float dist, int move )
 	return pcurrent;
 }
 
-	
-// Assumes this is ALWAYS enabled
+
 CPathTrack *CPathTrack :: Nearest( Vector origin )
 {
 	int			deadCount;
@@ -381,7 +353,6 @@ CPathTrack *CPathTrack :: Nearest( Vector origin )
 	pnearest = this;
 	ppath = GetNext();
 
-	// Hey, I could use the old 2 racing pointers solution to this, but I'm lazy :)
 	deadCount = 0;
 	while ( ppath && ppath != this )
 	{
@@ -413,7 +384,6 @@ CPathTrack *CPathTrack::Instance( edict_t *pent )
 }
 
 
-	// DEBUGGING CODE
 #if PATH_SPARKLE_DEBUG
 void CPathTrack :: Sparkle( void )
 {

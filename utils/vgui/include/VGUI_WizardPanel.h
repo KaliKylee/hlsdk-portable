@@ -24,9 +24,9 @@ public:
 
 	class VGUIAPI WizardPage : public Panel
 	{
-	
+
 	friend class WizardPanel;
-	
+
 	private:
 
 		WizardPage* _backWizardPage;
@@ -49,7 +49,7 @@ public:
 		Panel*      _wantedFocus;
 
 	private:
-		
+
 		virtual void fireSwitchingToBackPageSignals();
 		virtual void fireSwitchingToNextPageSignals();
 		virtual void init();

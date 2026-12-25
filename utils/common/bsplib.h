@@ -9,8 +9,6 @@
 ****/
 
 
-// upper design bounds
-
 #define	MAX_MAP_HULLS		4
 
 #define	MAX_MAP_MODELS		400
@@ -19,8 +17,8 @@
 #define	MAX_MAP_ENTSTRING	(128*1024)
 
 #define	MAX_MAP_PLANES		32767
-#define	MAX_MAP_NODES		32767		// because negative shorts are contents
-#define	MAX_MAP_CLIPNODES	32767		//
+#define	MAX_MAP_NODES		32767
+#define	MAX_MAP_CLIPNODES	32767
 #define	MAX_MAP_LEAFS		8192
 #define	MAX_MAP_VERTS		65535
 #define	MAX_MAP_FACES		65535
@@ -35,13 +33,8 @@
 
 #define	MAX_MAP_PORTALS		65536
 
-// key / value pair sizes
-
 #define	MAX_KEY		32
 #define	MAX_VALUE	1024
-
-//=============================================================================
-
 
 #define BSPVERSION	30
 #define	TOOLVERSION	2
@@ -75,7 +68,7 @@ typedef struct
 	float		mins[3], maxs[3];
 	float		origin[3];
 	int			headnode[MAX_MAP_HULLS];
-	int			visleafs;		// not including the solid leaf 0
+	int			visleafs;
 	int			firstface, numfaces;
 } dmodel_t;
 
@@ -88,7 +81,7 @@ typedef struct
 typedef struct
 {
 	int			nummiptex;
-	int			dataofs[4];		// [nummiptex]
+	int			dataofs[4];
 } dmiptexlump_t;
 
 #define	MIPLEVELS	4
@@ -96,7 +89,7 @@ typedef struct miptex_s
 {
 	char		name[16];
 	unsigned	width, height;
-	unsigned	offsets[MIPLEVELS];		// four mip maps stored
+	unsigned	offsets[MIPLEVELS];
 } miptex_t;
 
 
@@ -106,12 +99,10 @@ typedef struct
 } dvertex_t;
 
 
-// 0-2 are axial planes
 #define	PLANE_X			0
 #define	PLANE_Y			1
 #define	PLANE_Z			2
 
-// 3-5 are non-axial planes snapped to the nearest
 #define	PLANE_ANYX		3
 #define	PLANE_ANYY		4
 #define	PLANE_ANYZ		5
@@ -120,7 +111,7 @@ typedef struct
 {
 	float	normal[3];
 	float	dist;
-	int		type;		// PLANE_X - PLANE_ANYZ ?remove? trivial to regenerate
+	int		type;
 } dplane_t;
 
 
@@ -131,8 +122,8 @@ typedef struct
 #define	CONTENTS_SLIME		-4
 #define	CONTENTS_LAVA		-5
 #define	CONTENTS_SKY		-6
-#define	CONTENTS_ORIGIN		-7		// removed at csg time
-#define	CONTENTS_CLIP		-8		// changed to contents_solid
+#define	CONTENTS_ORIGIN		-7
+#define	CONTENTS_CLIP		-8
 
 #define	CONTENTS_CURRENT_0		-9
 #define	CONTENTS_CURRENT_90		-10
@@ -143,37 +134,34 @@ typedef struct
 
 #define CONTENTS_TRANSLUCENT	-15
 
-// !!! if this is changed, it must be changed in asm_i386.h too !!!
 typedef struct
 {
 	int			planenum;
-	short		children[2];	// negative numbers are -(leafs+1), not nodes
-	short		mins[3];		// for sphere culling
+	short		children[2];
+	short		mins[3];
 	short		maxs[3];
 	unsigned short	firstface;
-	unsigned short	numfaces;	// counting both sides
+	unsigned short	numfaces;
 } dnode_t;
 
 typedef struct
 {
 	int			planenum;
-	short		children[2];	// negative numbers are contents
+	short		children[2];
 } dclipnode_t;
 
 
 typedef struct texinfo_s
 {
-	float		vecs[2][4];		// [s/t][xyz offset]
+	float		vecs[2][4];
 	int			miptex;
 	int			flags;
 } texinfo_t;
-#define	TEX_SPECIAL		1		// sky or slime, no lightmap or 256 subdivision
+#define	TEX_SPECIAL		1
 
-// note that edge 0 is never used, because negative edge nums are used for
-// counterclockwise use of the edge in a face
 typedef struct
 {
-	unsigned short	v[2];		// vertex numbers
+	unsigned short	v[2];
 } dedge_t;
 
 #define	MAXLIGHTMAPS	4
@@ -182,13 +170,12 @@ typedef struct
 	short		planenum;
 	short		side;
 
-	int			firstedge;		// we must support > 64k edges
+	int			firstedge;
 	short		numedges;	
 	short		texinfo;
 
-// lighting info
 	byte		styles[MAXLIGHTMAPS];
-	int			lightofs;		// start of [numstyles*surfsize] samples
+	int			lightofs;
 } dface_t;
 
 
@@ -198,16 +185,14 @@ typedef struct
 #define	AMBIENT_SLIME	2
 #define	AMBIENT_LAVA	3
 
-#define	NUM_AMBIENTS			4		// automatic ambient sounds
+#define	NUM_AMBIENTS			4
 
-// leaf 0 is the generic CONTENTS_SOLID leaf, used for all solid areas
-// all other leafs need visibility info
 typedef struct
 {
 	int			contents;
-	int			visofs;				// -1 = no visibility info
+	int			visofs;
 
-	short		mins[3];			// for frustum culling
+	short		mins[3];
 	short		maxs[3];
 
 	unsigned short		firstmarksurface;
@@ -217,15 +202,11 @@ typedef struct
 } dleaf_t;
 
 
-//============================================================================
-
 #ifndef QUAKE_GAME
 
 #define	ANGLE_UP	-1
 #define	ANGLE_DOWN	-2
 
-
-// the utilities get to be lazy and just use large static arrays
 
 extern	int			nummodels;
 extern	dmodel_t	dmodels[MAX_MAP_MODELS];
@@ -240,7 +221,7 @@ extern	byte		dlightdata[MAX_MAP_LIGHTING];
 extern  int			dlightdata_checksum;
 
 extern	int			texdatasize;
-extern	byte		dtexdata[MAX_MAP_MIPTEX]; // (dmiptexlump_t)
+extern	byte		dtexdata[MAX_MAP_MIPTEX];
 extern  int			dtexdata_checksum;
 
 extern	int			entdatasize;
@@ -296,9 +277,6 @@ void	LoadBSPFile (char *filename);
 void	WriteBSPFile (char *filename);
 void	PrintBSPFileSizes (void);
 
-//===============
-
-
 typedef struct epair_s
 {
 	struct epair_s	*next;
@@ -322,7 +300,6 @@ void	UnparseEntities (void);
 
 void 	SetKeyValue (entity_t *ent, char *key, char *value);
 char 	*ValueForKey (entity_t *ent, char *key);
-// will return "" if not present
 
 vec_t	FloatForKey (entity_t *ent, char *key);
 void 	GetVectorForKey (entity_t *ent, char *key, vec3_t vec);

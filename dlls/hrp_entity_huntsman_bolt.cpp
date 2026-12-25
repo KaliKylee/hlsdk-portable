@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Huntsman Bolt
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -73,7 +70,6 @@ void CHuntsmanBolt::HuntsmanBoltTouch( CBaseEntity *pOther )
 		entvars_t *pOwner;
 		pOwner = VARS( pev->owner );
 
-		// UNDONE: this needs to call TraceAttack instead
 		ClearMultiDamage();
 
 		pOther->TraceAttack( pOwner, gSkillData.huntsmanDmgBolt, pev->velocity.Normalize(), &pTr, DMG_BULLET | DMG_NEVERGIB );

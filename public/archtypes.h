@@ -1,7 +1,3 @@
-//
-// Word size dependent definitions
-// DAL 1/03
-//
 #ifndef ARCHTYPES_H
 #define ARCHTYPES_H
 
@@ -18,4 +14,4 @@
 typedef long unsigned int ulong;
 #endif
 
-#endif // ARCHTYPES_H
+#endif

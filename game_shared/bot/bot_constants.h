@@ -5,25 +5,14 @@
 // $NoKeywords: $
 //=============================================================================
 
-// Author: Matthew D. Campbell (matt@turtlerockstudios.com), 2003
-
 #ifndef BOT_CONSTANTS_H
 #define BOT_CONSTANTS_H
 
-//
-// We'll define our own version of this, because everyone else does.  :P
-// This needs to stay in sync with MAX_CLIENTS, but there's no header with the #define.  Nice.
-//
 #define BOT_MAX_CLIENTS 32
 
-/// version number is MAJOR.MINOR
 #define BOT_VERSION_MAJOR			1
 #define BOT_VERSION_MINOR			50
 
-//--------------------------------------------------------------------------------------------------------
-/**
- * Difficulty levels
- */
 enum BotDifficultyType
 {
 	BOT_EASY = 0,
@@ -43,4 +32,4 @@ enum BotDifficultyType
 	extern char *BotDifficultyName[];
 #endif
 
-#endif // BOT_CONSTANTS_H
+#endif

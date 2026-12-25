@@ -29,7 +29,7 @@
 
 extern BEAM *pBeam;
 extern BEAM *pBeam2;
-extern TEMPENTITY *pFlare;	// Vit_amiN: egon's energy flare
+extern TEMPENTITY *pFlare;
 void HUD_GetLastOrg( float *org );
 
 void UpdateBeams( void )
@@ -39,11 +39,9 @@ void UpdateBeams( void )
 	pmtrace_t tr;
 	cl_entity_t *pthisplayer = gEngfuncs.GetLocalPlayer();
 	int idx = pthisplayer->index;
-		
-	// Get our exact viewangles from engine
+
 	gEngfuncs.GetViewAngles( (float *)angles );
 
-	// Determine our last predicted origin
 	HUD_GetLastOrg( (float *)&origin );
 
 	AngleVectors( angles, forward, right, up );
@@ -53,11 +51,9 @@ void UpdateBeams( void )
 	VectorMA( vecSrc, 2048, forward, vecEnd );
 
 	gEngfuncs.pEventAPI->EV_SetUpPlayerPrediction( false, true );	
-					
-	// Store off the old count
+
 	gEngfuncs.pEventAPI->EV_PushPMStates();
 
-	// Now add in all of the players.
 	gEngfuncs.pEventAPI->EV_SetSolidPlayers( idx - 1 );	
 
 	gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
@@ -68,29 +64,28 @@ void UpdateBeams( void )
 	if( pBeam )
 	{
 		pBeam->target = tr.endpos;
-		pBeam->die = gEngfuncs.GetClientTime() + 0.1f; // We keep it alive just a little bit forward in the future, just in case.
+		pBeam->die = gEngfuncs.GetClientTime() + 0.1f;
 	}
 
 	if( pBeam2 )
 	{
 		pBeam2->target = tr.endpos;
-		pBeam2->die = gEngfuncs.GetClientTime() + 0.1f; // We keep it alive just a little bit forward in the future, just in case.
+		pBeam2->die = gEngfuncs.GetClientTime() + 0.1f;
 	}
 
-	if( pFlare )	// Vit_amiN: beam flare
+	if( pFlare )
 	{
 		pFlare->entity.origin = tr.endpos;
-		pFlare->die = gEngfuncs.GetClientTime() + 0.1f; // We keep it alive just a little bit forward in the future, just in case.
+		pFlare->die = gEngfuncs.GetClientTime() + 0.1f;
 
-		if( gEngfuncs.GetMaxClients() != 1 )	// Singleplayer always draws the egon's energy beam flare
+		if( gEngfuncs.GetMaxClients() != 1 )
 		{
 			pFlare->flags |= FTENT_NOMODEL;
 
-			if( !( tr.allsolid || tr.ent <= 0 || tr.fraction == 1.0f ) )	// Beam hit some non-world entity
+			if( !( tr.allsolid || tr.ent <= 0 || tr.fraction == 1.0f ) )
 			{
 				physent_t *pEntity = gEngfuncs.pEventAPI->EV_GetPhysent( tr.ent );
 
-				// Not the world, let's assume that we hit something organic ( dog, cat, uncle joe, etc )
 				if( pEntity && !( pEntity->solid == SOLID_BSP || pEntity->movetype == MOVETYPE_PUSHSTEP ) )
 				{
 					pFlare->flags &= ~FTENT_NOMODEL;
@@ -100,15 +95,8 @@ void UpdateBeams( void )
 	}
 }
 
-/*
-=====================
-Game_AddObjects
-
-Add game specific, client-side objects here
-=====================
-*/
 void Game_AddObjects( void )
 {
-	if( pBeam || pBeam2 || pFlare )	// Vit_amiN: egon flare added
+	if( pBeam || pBeam2 || pFlare )
 		UpdateBeams();
 }

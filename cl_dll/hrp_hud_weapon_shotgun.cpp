@@ -12,9 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P HUD weapon shotgun
-//=========================================================
 
 #include "hud.h"
 #include "cl_util.h"
@@ -57,33 +54,26 @@ int CHudWeaponShotgun::MsgFunc_WeapShot( const char *pszName, int iSize, void *p
 
 int CHudWeaponShotgun::Draw( float flTime )
 {
-	// Don't show this if the player don't want to
 	if ( gEngfuncs.pfnGetCvarFloat( "cl_hrp_show_shotgun_indicators" ) <= 0.0f )
 		return 1;
 
-	// Don't show this if the health HUD is ordered to hide or we are a spectator
 	if ( gHUD.m_iHideHUDDisplay & HIDEHUD_HEALTH || gEngfuncs.IsSpectateOnly() )
 		return 1;
 
-	// Don't show this if we don't have the HUD (suit)
 	if ( !(gHUD.m_iWeaponBits & (1 << WEAPON_SUIT)) )
 		return 1;
 
-	// Don't show this if we don't have the shotgun in our hands
-	if ( gHUD.m_Ammo.m_pWeapon && gHUD.m_Ammo.m_pWeapon->iId != 5 ) // 5 = WEAPON_SHOTGUN
+	if ( gHUD.m_Ammo.m_pWeapon && gHUD.m_Ammo.m_pWeapon->iId != 5 )
 		return 1;
 
-	// Calculate fading
 	int iAlpha = (int)V_max( MIN_ALPHA, m_flFade );
 	if ( m_flFade > 0.0f )
 		m_flFade -= gHUD.m_flTimeDelta * 20.0f;
 
-	// Determine which color to use for the left shell
 	int iRed, iGreen, iBlue;
 	UnpackRGB( iRed, iGreen, iBlue, (m_bLeftShellState) ? RGB_REDISH : RGB_YELLOWISH );
 	ScaleColors( iRed, iGreen, iBlue, iAlpha );
 
-	// Draw the left shell icon
 	int iX;
 	int iY;
 	if ( gEngfuncs.pfnGetCvarFloat( "cl_hrp_show_shotgun_indicators" ) == 1.0f )
@@ -99,11 +89,9 @@ int CHudWeaponShotgun::Draw( float flTime )
 	SPR_Set( gHUD.GetSprite( m_hLeftShellIcon ), iRed, iGreen, iBlue );
 	SPR_DrawAdditive( 0, iX, iY, &gHUD.GetSpriteRect( m_hLeftShellIcon ) );
 
-	// Determine which color to use for the right shell
 	UnpackRGB( iRed, iGreen, iBlue, (m_bRightShellState) ? RGB_REDISH : RGB_YELLOWISH );
 	ScaleColors( iRed, iGreen, iBlue, iAlpha );
 
-	// Draw the right shell icon
 	iX += gEngfuncs.pfnGetCvarFloat( "cl_hrp_show_shotgun_indicators" ) == 1.0f ? 16.0f : 40.0f;
 	SPR_Set( gHUD.GetSprite( m_hRightShellIcon ), iRed, iGreen, iBlue );
 	SPR_DrawAdditive( 0, iX, iY, &gHUD.GetSpriteRect( m_hRightShellIcon ) );

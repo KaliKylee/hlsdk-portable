@@ -12,28 +12,21 @@
 *   without written permission from Valve LLC.
 *
 ****/
-/*
-
-===== triggers.cpp ========================================================
-
-  spawn and use functions for editor-placed triggers              
-
-*/
 
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
 #include "player.h"
 #include "saverestore.h"
-#include "trains.h"			// trigger_camera has train functionality
+#include "trains.h"
 #include "gamerules.h"
 
-#define	SF_TRIGGER_PUSH_START_OFF	2//spawnflag that makes trigger_push spawn turned OFF
-#define SF_TRIGGER_HURT_TARGETONCE	1// Only fire hurt target once
-#define	SF_TRIGGER_HURT_START_OFF	2//spawnflag that makes trigger_push spawn turned OFF
-#define	SF_TRIGGER_HURT_NO_CLIENTS	8//spawnflag that makes trigger_push spawn turned OFF
-#define SF_TRIGGER_HURT_CLIENTONLYFIRE	16// trigger hurt will only fire its target if it is hurting a client
-#define SF_TRIGGER_HURT_CLIENTONLYTOUCH 32// only clients may touch this trigger.
+#define	SF_TRIGGER_PUSH_START_OFF	2
+#define SF_TRIGGER_HURT_TARGETONCE	1
+#define	SF_TRIGGER_HURT_START_OFF	2
+#define	SF_TRIGGER_HURT_NO_CLIENTS	8
+#define SF_TRIGGER_HURT_CLIENTONLYFIRE	16
+#define SF_TRIGGER_HURT_CLIENTONLYTOUCH 32
 
 extern DLL_GLOBAL BOOL		g_fGameOver;
 
@@ -53,12 +46,11 @@ public:
 
 	static	TYPEDESCRIPTION m_SaveData[];
 
-	float		m_frictionFraction;		// Sorry, couldn't resist this name :)
+	float		m_frictionFraction;
 };
 
 LINK_ENTITY_TO_CLASS( func_friction, CFrictionModifier );
 
-// Global Savedata for changelevel friction modifier
 TYPEDESCRIPTION	CFrictionModifier::m_SaveData[] = 
 {
 	DEFINE_FIELD( CFrictionModifier, m_frictionFraction, FIELD_FLOAT ),
@@ -67,17 +59,15 @@ TYPEDESCRIPTION	CFrictionModifier::m_SaveData[] =
 IMPLEMENT_SAVERESTORE(CFrictionModifier,CBaseEntity);
 
 
-// Modify an entity's friction
 void CFrictionModifier :: Spawn( void )
 {
 	pev->solid = SOLID_TRIGGER;
-	SET_MODEL(ENT(pev), STRING(pev->model));    // set size and link into world
+	SET_MODEL(ENT(pev), STRING(pev->model));
 	pev->movetype = MOVETYPE_NONE;
 	SetTouch( &CFrictionModifier::ChangeFriction );
 }
 
 
-// Sets toucher's friction to m_frictionFraction (1.0 = normal friction)
 void CFrictionModifier :: ChangeFriction( CBaseEntity *pOther )
 {
 	if ( pOther->pev->movetype != MOVETYPE_BOUNCEMISSILE && pOther->pev->movetype != MOVETYPE_BOUNCE )
@@ -86,7 +76,6 @@ void CFrictionModifier :: ChangeFriction( CBaseEntity *pOther )
 
 
 
-// Sets toucher's friction to m_frictionFraction (1.0 = normal friction)
 void CFrictionModifier :: KeyValue( KeyValueData *pkvd )
 {
 	if (FStrEq(pkvd->szKeyName, "modifier"))
@@ -98,9 +87,6 @@ void CFrictionModifier :: KeyValue( KeyValueData *pkvd )
 		CBaseEntity::KeyValue( pkvd );
 }
 
-
-// This trigger will fire when the level spawns (or respawns if not fire once)
-// It will check a global state before firing.  It supports delay and killtargets
 
 #define SF_AUTO_FIREONCE		0x0001
 
@@ -250,14 +236,6 @@ void CTriggerRelay::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 		UTIL_Remove( this );
 }
 
-//**********************************************************
-// The Multimanager Entity - when fired, will fire up to 16 targets 
-// at specified times.
-// FLAG:		THREAD (create clones when triggered)
-// FLAG:		CLONE (this is a clone for a threaded execution)
-
-// Shepard : This is now the SoHL version
-
 #define SF_MULTIMAN_CLONE		0x80000000
 #define SF_MULTIMAN_SAMETRIG	0x40000000
 #define SF_MULTIMAN_TRIGCHOSEN	0x20000000
@@ -270,8 +248,6 @@ void CTriggerRelay::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 #define MM_MODE_CHOOSE			1
 #define MM_MODE_PERCENT			2
 #define MM_MODE_SIMULTANEOUS	3
-
-// LRC - Was CBaseToggle, now CBaseEntity
 
 class CMultiManager : public CBaseEntity
 {
@@ -287,7 +263,7 @@ public:
 #endif
 
 	BOOL		HasTarget( string_t targetname );
-	
+
 	int ObjectCaps( void ) { return CBaseEntity::ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
 
 	virtual int		Save( CSave &save );
@@ -295,17 +271,15 @@ public:
 
 	static	TYPEDESCRIPTION m_SaveData[];
 
-	// LRC
 	STATE m_iState;
 	virtual STATE GetState( void ) { return m_iState; }
 
-	int		m_cTargets;	// the total number of targets in this manager's fire list.
-	int		m_index;	// Current target
-	float	m_startTime;// Time we started firing
-	int		m_iTargetName	[ MAX_MULTI_TARGETS ];// list if indexes into global string array
-	float	m_flTargetDelay [ MAX_MULTI_TARGETS ];// delay (in seconds) from time of manager fire to target fire
+	int		m_cTargets;
+	int		m_index;
+	float	m_startTime;
+	int		m_iTargetName	[ MAX_MULTI_TARGETS ];
+	float	m_flTargetDelay [ MAX_MULTI_TARGETS ];
 
-	// LRC
 	EHANDLE m_hActivator;
 	float m_flWait;
 	float m_flMaxWait;
@@ -315,7 +289,7 @@ public:
 	string_t m_sMaster;
 
 private:
-	USE_TYPE m_iTriggerType; // LRC
+	USE_TYPE m_iTriggerType;
 
 	inline BOOL IsClone( void ) { return (pev->spawnflags & SF_MULTIMAN_CLONE) ? TRUE : FALSE; }
 	inline BOOL ShouldClone( void ) 
@@ -330,7 +304,6 @@ private:
 };
 LINK_ENTITY_TO_CLASS( multi_manager, CMultiManager );
 
-// Global Savedata for multi_manager
 TYPEDESCRIPTION	CMultiManager::m_SaveData[] = 
 {
 	DEFINE_FIELD( CMultiManager, m_cTargets, FIELD_INTEGER ),
@@ -339,7 +312,6 @@ TYPEDESCRIPTION	CMultiManager::m_SaveData[] =
 	DEFINE_ARRAY( CMultiManager, m_iTargetName, FIELD_STRING, MAX_MULTI_TARGETS ),
 	DEFINE_ARRAY( CMultiManager, m_flTargetDelay, FIELD_FLOAT, MAX_MULTI_TARGETS ),
 
-	// LRC
 	DEFINE_FIELD( CMultiManager, m_flMaxWait, FIELD_TIME ),
 	DEFINE_FIELD( CMultiManager, m_flWait, FIELD_TIME ),
 	DEFINE_FIELD( CMultiManager, m_hActivator, FIELD_EHANDLE ),
@@ -355,17 +327,12 @@ IMPLEMENT_SAVERESTORE(CMultiManager,CBaseEntity);
 
 void CMultiManager :: KeyValue( KeyValueData *pkvd )
 {
-	// UNDONE: Maybe this should do something like this:
-	//CBaseToggle::KeyValue( pkvd );
-	// if ( !pkvd->fHandled )
-	// ... etc.
 
 	if (FStrEq(pkvd->szKeyName, "wait"))
 	{
 		m_flWait = atof(pkvd->szValue);
 		pkvd->fHandled = TRUE;
 	}
-	// LRC - All "else if"
 	else if ( FStrEq( pkvd->szKeyName, "maxwait" ) )
 	{
 		m_flMaxWait = atof( pkvd->szValue );
@@ -403,9 +370,8 @@ void CMultiManager :: KeyValue( KeyValueData *pkvd )
 		pev->spawnflags |= SF_MULTIMAN_TRIGCHOSEN;
 		pkvd->fHandled = TRUE;
 	}
-	else // add this field to the target list
+	else
 	{
-		// this assumes that additional fields are targetnames and their values are delay values.
 		if ( m_cTargets < MAX_MULTI_TARGETS )
 		{
 			char tmp[128];
@@ -426,7 +392,6 @@ void CMultiManager :: Spawn( void )
 	SetUse ( &CMultiManager::ManagerUse );
 	SetThink ( &CMultiManager::ManagerThink);
 
-	// LRC
 	m_iState = STATE_OFF;
 
 	if ( m_cTargets > MAX_MULTI_TARGETS )
@@ -438,8 +403,6 @@ void CMultiManager :: Spawn( void )
 	if ( !FBitSet( pev->spawnflags, SF_MULTIMAN_TRIGCHOSEN ) )
 		m_iTriggerType = USE_TOGGLE;
 
-	// Sort targets
-	// Quick and dirty bubble sort
 	int swapped = 1;
 
 	while ( swapped )
@@ -449,7 +412,6 @@ void CMultiManager :: Spawn( void )
 		{
 			if ( m_flTargetDelay[i] < m_flTargetDelay[i-1] )
 			{
-				// Swap out of order elements
 				int name = m_iTargetName[i];
 				float delay = m_flTargetDelay[i];
 				m_iTargetName[i] = m_iTargetName[i-1];
@@ -461,13 +423,6 @@ void CMultiManager :: Spawn( void )
 		}
 	}
 
-	// LRC
-	/*if ( pev->spawnflags & SF_MULTIMAN_SPAWNFIRE)
-	{
-		SetThink(&CMultiManager :: UseThink );
-		SetUse( NULL );
-		UTIL_DesiredThink( this );
-	}*/
 }
 
 
@@ -476,11 +431,10 @@ BOOL CMultiManager::HasTarget( string_t targetname )
 	for ( int i = 0; i < m_cTargets; i++ )
 		if ( FStrEq(STRING(targetname), STRING(m_iTargetName[i])) )
 			return TRUE;
-	
+
 	return FALSE;
 }
 
-// LRC
 void CMultiManager::UseThink( void )
 {
 	SetThink( &CMultiManager::ManagerThink );
@@ -488,11 +442,8 @@ void CMultiManager::UseThink( void )
 	Use( this, this, USE_TOGGLE, 0 );
 }
 
-// Designers were using this to fire targets that may or may not exist -- 
-// so I changed it to use the standard target fire code, made it a little simpler.
 void CMultiManager :: ManagerThink ( void )
 {
-	// LRC
 	if ( m_iMode )
 	{
 		if ( pev->spawnflags & SF_MULTIMAN_LOOP )
@@ -569,22 +520,18 @@ void CMultiManager :: ManagerThink ( void )
 		return;
 	}
 
-// ok, so m_iMode is 0; we're doing normal time-based stuff.
-	
 	float	time;
 
-	// LRC
 	int finalidx;
 	int index = m_index;
 
 	time = gpGlobals->time - m_startTime;
 
-	// LRC
 	finalidx = m_index;
 	while ( finalidx < m_cTargets && m_flTargetDelay[finalidx] <= time )
 		finalidx++;
 
-	if ( finalidx >= m_cTargets )// will we finish firing targets this time?
+	if ( finalidx >= m_cTargets )
 	{
 		if ( pev->spawnflags & SF_MULTIMAN_LOOP )
 		{
@@ -619,7 +566,7 @@ void CMultiManager :: ManagerThink ( void )
 			else
 			{
 				SetThink( NULL );
-				SetUse( &CMultiManager::ManagerUse ); // allow manager re-use
+				SetUse( &CMultiManager::ManagerUse );
 			}
 		}
 	}
@@ -648,7 +595,6 @@ CMultiManager *CMultiManager::Clone( void )
 	pMulti->pev->spawnflags |= SF_MULTIMAN_CLONE;
 	pMulti->m_cTargets = m_cTargets;
 
-	// LRC
 	if ( m_iszThreadName )
 		pMulti->pev->targetname = m_iszThreadName;
 	pMulti->m_iTriggerType = m_iTriggerType;
@@ -663,10 +609,8 @@ CMultiManager *CMultiManager::Clone( void )
 }
 
 
-// The USE function builds the time table and starts the entity thinking.
 void CMultiManager :: ManagerUse ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	// LRC
 	if ( pev->spawnflags & SF_MULTIMAN_LOOP )
 	{
 		if ( m_iState != STATE_OFF )
@@ -692,14 +636,11 @@ void CMultiManager :: ManagerUse ( CBaseEntity *pActivator, CBaseEntity *pCaller
 	if (!UTIL_IsMasterTriggered( m_sMaster, pActivator ) )
 		return;
 
-	// In multiplayer games, clone the MM and execute in the clone (like a thread)
-	// to allow multiple players to trigger the same multimanager
 	if ( ShouldClone() )
 	{
 		CMultiManager *pClone = Clone();
 		pClone->ManagerUse( pActivator, pCaller, useType, value );
 
-		// LRC
 		if ( m_iszLocusThread )
 			FireTargets( STRING( m_iszLocusThread ), pClone, this, USE_TOGGLE, 0.0f );
 
@@ -763,18 +704,6 @@ void CMultiManager :: ManagerReport ( void )
 }
 #endif
 
-//***********************************************************
-
-
-//
-// Render parameters trigger
-//
-// This entity will copy its render parameters (renderfx, rendermode, rendercolor, renderamt)
-// to its targets when triggered.
-//
-
-
-// Flags to indicate masking off various render parameters that are normally copied to the targets
 #define SF_RENDER_MASKFX	(1<<0)
 #define SF_RENDER_MASKAMT	(1<<1)
 #define SF_RENDER_MASKMODE	(1<<2)
@@ -819,34 +748,19 @@ void CRenderFxManager :: Use ( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 	}
 }
 
-// Shepard : CBaseTrigger declaration moved to "cbase.h" to
-// allow CBaseTrigger entities to be created in other files
-// than "triggers.cpp"
-
 LINK_ENTITY_TO_CLASS( trigger, CBaseTrigger );
 
-/*
-================
-InitTrigger
-================
-*/
 void CBaseTrigger::InitTrigger( )
 {
-	// trigger angles are used for one-way touches.  An angle of 0 is assumed
-	// to mean no restrictions, so use a yaw of 360 instead.
 	if (pev->angles != g_vecZero)
 		SetMovedir(pev);
 	pev->solid = SOLID_TRIGGER;
 	pev->movetype = MOVETYPE_NONE;
-	SET_MODEL(ENT(pev), STRING(pev->model));    // set size and link into world
+	SET_MODEL(ENT(pev), STRING(pev->model));
 	if ( CVAR_GET_FLOAT("showtriggers") == 0 )
 		SetBits( pev->effects, EF_NODRAW );
 }
 
-
-//
-// Cache user-entity-field values until spawn is called.
-//
 
 void CBaseTrigger :: KeyValue( KeyValueData *pkvd )
 {
@@ -877,9 +791,6 @@ public:
 
 LINK_ENTITY_TO_CLASS( trigger_hurt, CTriggerHurt );
 
-//
-// trigger_monsterjump
-//
 class CTriggerMonsterJump : public CBaseTrigger
 {
 public:
@@ -894,7 +805,7 @@ LINK_ENTITY_TO_CLASS( trigger_monsterjump, CTriggerMonsterJump );
 void CTriggerMonsterJump :: Spawn ( void )
 {
 	SetMovedir ( pev );
-	
+
 	InitTrigger ();
 
 	pev->nextthink = 0;
@@ -902,9 +813,9 @@ void CTriggerMonsterJump :: Spawn ( void )
 	m_flHeight = 150;
 
 	if ( !FStringNull ( pev->targetname ) )
-	{// if targetted, spawn turned off
+	{
 		pev->solid = SOLID_NOT;
-		UTIL_SetOrigin( pev, pev->origin ); // Unlink from trigger list
+		UTIL_SetOrigin( pev, pev->origin );
 		SetUse( &CTriggerMonsterJump::ToggleUse );
 	}
 }
@@ -912,8 +823,8 @@ void CTriggerMonsterJump :: Spawn ( void )
 
 void CTriggerMonsterJump :: Think( void )
 {
-	pev->solid = SOLID_NOT;// kill the trigger for now !!!UNDONE
-	UTIL_SetOrigin( pev, pev->origin ); // Unlink from trigger list
+	pev->solid = SOLID_NOT;
+	UTIL_SetOrigin( pev, pev->origin );
 	SetThink( NULL );
 }
 
@@ -922,28 +833,23 @@ void CTriggerMonsterJump :: Touch( CBaseEntity *pOther )
 	entvars_t *pevOther = pOther->pev;
 
 	if ( !FBitSet ( pevOther->flags , FL_MONSTER ) ) 
-	{// touched by a non-monster.
+	{
 		return;
 	}
 
 	pevOther->origin.z += 1;
-	
+
 	if ( FBitSet ( pevOther->flags, FL_ONGROUND ) ) 
-	{// clear the onground so physics don't bitch
+	{
 		pevOther->flags &= ~FL_ONGROUND;
 	}
 
-	// toss the monster!
 	pevOther->velocity = pev->movedir * pev->speed;
 	pevOther->velocity.z += m_flHeight;
 	pev->nextthink = gpGlobals->time;
 }
 
 
-//=====================================
-//
-// trigger_cdaudio - starts/stops cd audio tracks
-//
 class CTriggerCDAudio : public CBaseTrigger
 {
 public:
@@ -956,14 +862,10 @@ public:
 
 LINK_ENTITY_TO_CLASS( trigger_cdaudio, CTriggerCDAudio );
 
-//
-// Changes tracks or stops CD when player touches
-//
-// !!!HACK - overloaded HEALTH to avoid adding new field
 void CTriggerCDAudio :: Touch ( CBaseEntity *pOther )
 {
 	if ( !pOther->IsPlayer() )
-	{// only clients may trigger these events
+	{
 		return;
 	}
 
@@ -983,11 +885,9 @@ void CTriggerCDAudio::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 void PlayCDTrack( int iTrack )
 {
 	edict_t *pClient;
-	
-	// manually find the single player. 
+
 	pClient = g_engfuncs.pfnPEntityOfEntIndex( 1 );
-	
-	// Can't play if the client is not connected!
+
 	if ( !pClient )
 		return;
 
@@ -1011,17 +911,15 @@ void PlayCDTrack( int iTrack )
 }
 
 
-// only plays for ONE client, so only use in single play!
 void CTriggerCDAudio :: PlayTrack( void )
 {
 	PlayCDTrack( (int)pev->health );
-	
+
 	SetTouch( NULL );
 	UTIL_Remove( this );
 }
 
 
-// This plays a CD track when fired or when the player enters it's radius
 class CTargetCDAudio : public CPointEntity
 {
 public:
@@ -1060,18 +958,15 @@ void CTargetCDAudio::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 	Play();
 }
 
-// only plays for ONE client, so only use in single play!
 void CTargetCDAudio::Think( void )
 {
 	edict_t *pClient;
-	
-	// manually find the single player. 
+
 	pClient = g_engfuncs.pfnPEntityOfEntIndex( 1 );
-	
-	// Can't play if the client is not connected!
+
 	if ( !pClient )
 		return;
-	
+
 	pev->nextthink = gpGlobals->time + 0.5;
 
 	if ( (pClient->v.origin - pev->origin).Length() <= pev->scale )
@@ -1084,13 +979,6 @@ void CTargetCDAudio::Play( void )
 	PlayCDTrack( (int)pev->health );
 	UTIL_Remove(this); 
 }
-
-//=====================================
-
-//
-// trigger_hurt - hurts anything that touches it. if the trigger has a targetname, firing it will toggle state
-//
-//int gfToggleState = 0; // used to determine when all radiation trigger hurts have called 'RadiationThink'
 
 void CTriggerHurt :: Spawn( void )
 {
@@ -1106,32 +994,27 @@ void CTriggerHurt :: Spawn( void )
 		SetUse ( NULL );
 	}
 
-	if ( FBitSet (pev->spawnflags, SF_TRIGGER_HURT_START_OFF) )// if flagged to Start Turned Off, make trigger nonsolid.
+	if ( FBitSet (pev->spawnflags, SF_TRIGGER_HURT_START_OFF) )
 		pev->solid = SOLID_NOT;
 
-	UTIL_SetOrigin( pev, pev->origin );		// Link into the list
+	UTIL_SetOrigin( pev, pev->origin );
 }
 
-//
-// ToggleUse - If this is the USE function for a trigger, its state will toggle every time it's fired
-//
 void CBaseTrigger :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	if (pev->solid == SOLID_NOT)
-	{// if the trigger is off, turn it on
+	{
 		pev->solid = SOLID_TRIGGER;
-		
-		// Force retouch
+
 		gpGlobals->force_retouch++;
 	}
 	else
-	{// turn the trigger off
+	{
 		pev->solid = SOLID_NOT;
 	}
 	UTIL_SetOrigin( pev, pev->origin );
 }
 
-// When touched, a hurt trigger does DMG points of damage each half-second
 void CBaseTrigger :: HurtTouch ( CBaseEntity *pOther )
 {
 	float fldmg;
@@ -1141,32 +1024,25 @@ void CBaseTrigger :: HurtTouch ( CBaseEntity *pOther )
 
 	if ( (pev->spawnflags & SF_TRIGGER_HURT_CLIENTONLYTOUCH) && !pOther->IsPlayer() )
 	{
-		// this trigger is only allowed to touch clients, and this ain't a client.
 		return;
 	}
 
 	if ( (pev->spawnflags & SF_TRIGGER_HURT_NO_CLIENTS) && pOther->IsPlayer() )
 		return;
 
-	// HACKHACK -- In multiplayer, players touch this based on packet receipt.
-	// So the players who send packets later aren't always hurt.  Keep track of
-	// how much time has passed and whether or not you've touched that player
 	if ( g_pGameRules->IsMultiplayer() )
 	{
 		if ( pev->dmgtime > gpGlobals->time )
 		{
 			if ( gpGlobals->time != pev->pain_finished )
-			{// too early to hurt again, and not same frame with a different entity
+			{
 				if ( pOther->IsPlayer() )
 				{
 					int playerMask = 1 << (pOther->entindex() - 1);
 
-					// If I've already touched this player (this time), then bail out
 					if ( pev->impulse & playerMask )
 						return;
 
-					// Mark this player as touched
-					// BUGBUG - There can be only 32 players!
 					pev->impulse |= playerMask;
 				}
 				else
@@ -1177,37 +1053,28 @@ void CBaseTrigger :: HurtTouch ( CBaseEntity *pOther )
 		}
 		else
 		{
-			// New clock, "un-touch" all players
 			pev->impulse = 0;
 			if ( pOther->IsPlayer() )
 			{
 				int playerMask = 1 << (pOther->entindex() - 1);
 
-				// Mark this player as touched
-				// BUGBUG - There can be only 32 players!
 				pev->impulse |= playerMask;
 			}
 		}
 	}
-	else	// Original code -- single player
+	else
 	{
 		if ( pev->dmgtime > gpGlobals->time && gpGlobals->time != pev->pain_finished )
-		{// too early to hurt again, and not same frame with a different entity
+		{
 			return;
 		}
 	}
 
 
 
-	// If this is time_based damage (poison, radiation), override the pev->dmg with a 
-	// default for the given damage type.  Monsters only take time-based damage
-	// while touching the trigger.  Player continues taking damage for a while after
-	// leaving the trigger
-
-	fldmg = pev->dmg * 0.5;	// 0.5 seconds worth of damage, pev->dmg is damage/second
+	fldmg = pev->dmg * 0.5;
 
 
-	// JAY: Cut this because it wasn't fully realized.  Damage is simpler now.
 #if 0
 	switch (m_bitsDamageInflict)
 	{
@@ -1215,7 +1082,7 @@ void CBaseTrigger :: HurtTouch ( CBaseEntity *pOther )
 	case DMG_POISON:		fldmg = POISON_DAMAGE/4; break;
 	case DMG_NERVEGAS:		fldmg = NERVEGAS_DAMAGE/4; break;
 	case DMG_RADIATION:		fldmg = RADIATION_DAMAGE/4; break;
-	case DMG_PARALYZE:		fldmg = PARALYZE_DAMAGE/4; break; // UNDONE: cut this? should slow movement to 50%
+	case DMG_PARALYZE:		fldmg = PARALYZE_DAMAGE/4; break;
 	case DMG_ACID:			fldmg = ACID_DAMAGE/4; break;
 	case DMG_SLOWBURN:		fldmg = SLOWBURN_DAMAGE/4; break;
 	case DMG_SLOWFREEZE:	fldmg = SLOWFREEZE_DAMAGE/4; break;
@@ -1227,20 +1094,16 @@ void CBaseTrigger :: HurtTouch ( CBaseEntity *pOther )
 	else
 		pOther->TakeDamage( pev, pev, fldmg, m_bitsDamageInflict );
 
-	// Store pain time so we can get all of the other entities on this frame
 	pev->pain_finished = gpGlobals->time;
 
-	// Apply damage every half second
-	pev->dmgtime = gpGlobals->time + 0.5;// half second delay until this trigger can hurt toucher again
+	pev->dmgtime = gpGlobals->time + 0.5;
 
-  
-	
+
+
 	if ( pev->target )
 	{
-		// trigger has a target it wants to fire. 
 		if ( pev->spawnflags & SF_TRIGGER_HURT_CLIENTONLYFIRE )
 		{
-			// if the toucher isn't a client, don't fire the target!
 			if ( !pOther->IsPlayer() )
 			{
 				return;
@@ -1254,21 +1117,6 @@ void CBaseTrigger :: HurtTouch ( CBaseEntity *pOther )
 }
 
 
-/*QUAKED trigger_multiple (.5 .5 .5) ? notouch
-Variable sized repeatable trigger.  Must be targeted at one or more entities.
-If "health" is set, the trigger must be killed to activate each time.
-If "delay" is set, the trigger waits some time after activating before firing.
-"wait" : Seconds between triggerings. (.2 default)
-If notouch is set, the trigger is only fired by other entities, not by touching.
-NOTOUCH has been obsoleted by trigger_relay!
-sounds
-1)      secret
-2)      beep beep
-3)      large switch
-4)
-NEW
-if a trigger has a NETNAME, that NETNAME will become the TARGET of the triggered object.
-*/
 class CTriggerMultiple : public CBaseTrigger
 {
 public:
@@ -1286,38 +1134,12 @@ void CTriggerMultiple :: Spawn( void )
 	InitTrigger();
 
 	ASSERTSZ(pev->health == 0, "trigger_multiple with health");
-//	UTIL_SetOrigin(pev, pev->origin);
-//	SET_MODEL( ENT(pev), STRING(pev->model) );
-//	if (pev->health > 0)
-//		{
-//		if (FBitSet(pev->spawnflags, SPAWNFLAG_NOTOUCH))
-//			ALERT(at_error, "trigger_multiple spawn: health and notouch don't make sense");
-//		pev->max_health = pev->health;
-//UNDONE: where to get pfnDie from?
-//		pev->pfnDie = multi_killed;
-//		pev->takedamage = DAMAGE_YES;
-//		pev->solid = SOLID_BBOX;
-//		UTIL_SetOrigin(pev, pev->origin);  // make sure it links into the world
-//		}
-//	else
 		{
 			SetTouch( &CTriggerMultiple::MultiTouch );
 		}
 	}
 
 
-/*QUAKED trigger_once (.5 .5 .5) ? notouch
-Variable sized trigger. Triggers once, then removes itself.  You must set the key "target" to the name of another object in the level that has a matching
-"targetname".  If "health" is set, the trigger must be killed to activate.
-If notouch is set, the trigger is only fired by other entities, not by touching.
-if "killtarget" is set, any objects that have a matching "target" will be removed when the trigger is fired.
-if "angle" is set, the trigger will only fire when someone is facing the direction of the angle.  Use "360" for an angle of 0.
-sounds
-1)      secret
-2)      beep beep
-3)      large switch
-4)
-*/
 class CTriggerOnce : public CTriggerMultiple
 {
 public:
@@ -1328,7 +1150,7 @@ LINK_ENTITY_TO_CLASS( trigger_once, CTriggerOnce );
 void CTriggerOnce::Spawn( void )
 {
 	m_flWait = -1;
-	
+
 	CTriggerMultiple :: Spawn();
 }
 
@@ -1340,36 +1162,29 @@ void CBaseTrigger :: MultiTouch( CBaseEntity *pOther )
 
 	pevToucher = pOther->pev;
 
-	// Only touch clients, monsters, or pushables (depending on flags)
 	if ( ((pevToucher->flags & FL_CLIENT) && !(pev->spawnflags & SF_TRIGGER_NOCLIENTS)) ||
 		 ((pevToucher->flags & FL_MONSTER) && (pev->spawnflags & SF_TRIGGER_ALLOWMONSTERS)) ||
 		 (pev->spawnflags & SF_TRIGGER_PUSHABLES) && FClassnameIs(pevToucher,"func_pushable") )
 	{
 
 #if 0
-		// if the trigger has an angles field, check player's facing direction
 		if (pev->movedir != g_vecZero)
 		{
 			UTIL_MakeVectors( pevToucher->angles );
 			if ( DotProduct( gpGlobals->v_forward, pev->movedir ) < 0 )
-				return;         // not facing the right way
+				return;
 		}
 #endif
-		
+
 		ActivateMultiTrigger( pOther );
 	}
 }
 
 
-//
-// the trigger was just touched/killed/used
-// self.enemy should be set to the activator so it can be held through a delay
-// so wait for the delay time before firing
-//
 void CBaseTrigger :: ActivateMultiTrigger( CBaseEntity *pActivator )
 {
 	if (pev->nextthink > gpGlobals->time)
-		return;         // still waiting for reset time
+		return;
 
 	if (!UTIL_IsMasterTriggered(m_sMaster,pActivator))
 		return;
@@ -1384,16 +1199,12 @@ void CBaseTrigger :: ActivateMultiTrigger( CBaseEntity *pActivator )
 	if (!FStringNull(pev->noise))
 		EMIT_SOUND(ENT(pev), CHAN_VOICE, (char*)STRING(pev->noise), 1, ATTN_NORM);
 
-// don't trigger again until reset
-// pev->takedamage = DAMAGE_NO;
-
 	m_hActivator = pActivator;
 	SUB_UseTargets( m_hActivator, USE_TOGGLE, 0 );
 
 	if ( pev->message && pActivator->IsPlayer() )
 	{
 		UTIL_ShowMessage( STRING(pev->message), pActivator );
-//		CLIENT_PRINTF( ENT( pActivator->pev ), print_center, STRING(pev->message) );
 	}
 
 	if (m_flWait > 0)
@@ -1403,8 +1214,6 @@ void CBaseTrigger :: ActivateMultiTrigger( CBaseEntity *pActivator )
 	}
 	else
 	{
-		// we can't just remove (self) here, because this is a touch function
-		// called while C code is looping through area links...
 		SetTouch( NULL );
 		pev->nextthink = gpGlobals->time + 0.1;
 		SetThink(  &CBaseTrigger::SUB_Remove );
@@ -1412,24 +1221,12 @@ void CBaseTrigger :: ActivateMultiTrigger( CBaseEntity *pActivator )
 }
 
 
-// the wait time has passed, so set back up for another activation
 void CBaseTrigger :: MultiWaitOver( void )
 {
-//	if (pev->max_health)
-//		{
-//		pev->health		= pev->max_health;
-//		pev->takedamage	= DAMAGE_YES;
-//		pev->solid		= SOLID_BBOX;
-//		}
 	SetThink( NULL );
 }
 
 
-// ========================= COUNTING TRIGGER =====================================
-
-//
-// GLOBALS ASSUMED SET:  g_eoActivator
-//
 void CBaseTrigger::CounterUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	m_cTriggersLeft--;
@@ -1437,7 +1234,7 @@ void CBaseTrigger::CounterUse( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 
 	if (m_cTriggersLeft < 0)
 		return;
-	
+
 	BOOL fTellActivator =
 		(m_hActivator != 0) &&
 		FClassnameIs(m_hActivator->pev, "player") &&
@@ -1446,7 +1243,6 @@ void CBaseTrigger::CounterUse( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 	{
 		if (fTellActivator)
 		{
-			// UNDONE: I don't think we want these Quakesque messages
 			switch (m_cTriggersLeft)
 			{
 			case 1:		ALERT(at_console, "Only 1 more to go...");		break;
@@ -1458,20 +1254,13 @@ void CBaseTrigger::CounterUse( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 		return;
 	}
 
-	// !!!UNDONE: I don't think we want these Quakesque messages
 	if (fTellActivator)
 		ALERT(at_console, "Sequence completed!");
-	
+
 	ActivateMultiTrigger( m_hActivator );
 }
 
 
-/*QUAKED trigger_counter (.5 .5 .5) ? nomessage
-Acts as an intermediary for an action that takes multiple inputs.
-If nomessage is not set, it will print "1 more.. " etc when triggered and
-"sequence complete" when finished.  After the counter has been triggered "cTriggersLeft"
-times (default 2), it will fire all of it's targets and remove itself.
-*/
 class CTriggerCounter : public CBaseTrigger
 {
 public:
@@ -1481,8 +1270,6 @@ LINK_ENTITY_TO_CLASS( trigger_counter, CTriggerCounter );
 
 void CTriggerCounter :: Spawn( void )
 {
-	// By making the flWait be -1, this counter-trigger will disappear after it's activated
-	// (but of course it needs cTriggersLeft "uses" before that happens).
 	m_flWait = -1;
 
 	if (m_cTriggersLeft == 0)
@@ -1490,9 +1277,7 @@ void CTriggerCounter :: Spawn( void )
 	SetUse( &CTriggerCounter::CounterUse );
 }
 
-// ====================== TRIGGER_CHANGELEVEL ================================
-
-class CTriggerVolume : public CPointEntity	// Derive from point entity so this doesn't move across levels
+class CTriggerVolume : public CPointEntity
 {
 public:
 	void		Spawn( void );
@@ -1500,38 +1285,34 @@ public:
 
 LINK_ENTITY_TO_CLASS( trigger_transition, CTriggerVolume );
 
-// Define space that travels across a level transition
 void CTriggerVolume :: Spawn( void )
 {
 	pev->solid = SOLID_NOT;
 	pev->movetype = MOVETYPE_NONE;
-	SET_MODEL(ENT(pev), STRING(pev->model));    // set size and link into world
+	SET_MODEL(ENT(pev), STRING(pev->model));
 	pev->model = NULL;
 	pev->modelindex = 0;
 }
 
 
-// Fires a target after level transition and then dies
 class CFireAndDie : public CBaseDelay
 {
 public:
 	void Spawn( void );
 	void Precache( void );
 	void Think( void );
-	int ObjectCaps( void ) { return CBaseDelay::ObjectCaps() | FCAP_FORCE_TRANSITION; }	// Always go across transitions
+	int ObjectCaps( void ) { return CBaseDelay::ObjectCaps() | FCAP_FORCE_TRANSITION; }
 };
 LINK_ENTITY_TO_CLASS( fireanddie, CFireAndDie );
 
 void CFireAndDie::Spawn( void )
 {
 	pev->classname = MAKE_STRING("fireanddie");
-	// Don't call Precache() - it should be called on restore
 }
 
 
 void CFireAndDie::Precache( void )
 {
-	// This gets called on restore
 	pev->nextthink = gpGlobals->time + m_flDelay;
 }
 
@@ -1565,14 +1346,13 @@ public:
 
 	static	TYPEDESCRIPTION m_SaveData[];
 
-	char m_szMapName[cchMapNameMost];		// trigger_changelevel only:  next map
-	char m_szLandmarkName[cchMapNameMost];		// trigger_changelevel only:  landmark on next map
+	char m_szMapName[cchMapNameMost];
+	char m_szLandmarkName[cchMapNameMost];
 	int		m_changeTarget;
 	float	m_changeTargetDelay;
 };
 LINK_ENTITY_TO_CLASS( trigger_changelevel, CChangeLevel );
 
-// Global Savedata for changelevel trigger
 TYPEDESCRIPTION	CChangeLevel::m_SaveData[] = 
 {
 	DEFINE_ARRAY( CChangeLevel, m_szMapName, FIELD_CHARACTER, cchMapNameMost ),
@@ -1582,10 +1362,6 @@ TYPEDESCRIPTION	CChangeLevel::m_SaveData[] =
 };
 
 IMPLEMENT_SAVERESTORE(CChangeLevel,CBaseTrigger);
-
-//
-// Cache user-entity-field values until spawn is called.
-//
 
 void CChangeLevel :: KeyValue( KeyValueData *pkvd )
 {
@@ -1618,10 +1394,6 @@ void CChangeLevel :: KeyValue( KeyValueData *pkvd )
 }
 
 
-/*QUAKED trigger_changelevel (0.5 0.5 0.5) ? NO_INTERMISSION
-When the player touches this, he gets sent to the map listed in the "map" variable.  Unless the NO_INTERMISSION flag is set, the view will go to the info_intermission spot and display stats.
-*/
-
 void CChangeLevel :: Spawn( void )
 {
 	if ( FStrEq( m_szMapName, "" ) )
@@ -1637,7 +1409,6 @@ void CChangeLevel :: Spawn( void )
 	InitTrigger();
 	if ( !(pev->spawnflags & SF_CHANGELEVEL_USEONLY) )
 		SetTouch( &CChangeLevel::TouchChangeLevel );
-//	ALERT( at_console, "TRANSITION: %s (%s)\n", m_szMapName, m_szLandmarkName );
 }
 
 
@@ -1663,7 +1434,6 @@ edict_t *CChangeLevel :: FindLandmark( const char *pLandmarkName )
 	pentLandmark = FIND_ENTITY_BY_STRING( NULL, "targetname", pLandmarkName );
 	while ( !FNullEnt( pentLandmark ) )
 	{
-		// Found the landmark
 		if ( FClassnameIs( pentLandmark, "info_landmark" ) )
 			return pentLandmark;
 		else
@@ -1674,11 +1444,6 @@ edict_t *CChangeLevel :: FindLandmark( const char *pLandmarkName )
 }
 
 
-//=========================================================
-// CChangeLevel :: Use - allows level transitions to be 
-// triggered by buttons, etc.
-//
-//=========================================================
 void CChangeLevel :: UseChangeLevel ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	ChangeLevelNow( pActivator );
@@ -1693,11 +1458,9 @@ void CChangeLevel :: ChangeLevelNow( CBaseEntity *pActivator )
 
 	ASSERT(!FStrEq(m_szMapName, ""));
 
-	// Don't work in deathmatch
 	if ( g_pGameRules->IsDeathmatch() )
 		return;
 
-	// Some people are firing these multiple times in a frame, disable
 	if ( gpGlobals->time == pev->dmgtime )
 		return;
 
@@ -1711,62 +1474,50 @@ void CChangeLevel :: ChangeLevelNow( CBaseEntity *pActivator )
 		return;
 	}
 
-	// Shepard : Stop music
 	MESSAGE_BEGIN( MSG_ALL, gmsgFMOD );
 		WRITE_STRING( "" );
 		WRITE_COORD( 0.0f );
 		WRITE_BYTE( 0 );
 	MESSAGE_END();
 
-	// Shepard : Remove the AI marker of the player has one
 	CBasePlayer *plr = (CBasePlayer *)pPlayer;
 	if ( plr )
 	{
 		plr->m_bNewGamePlusTriggersEnabled = FALSE;
 		if ( plr->m_pAIMarker )
 		{
-			//ClientPrint( pPlayer->pev, HUD_PRINTCENTER, "#AI_Marker_Removed" );
 			UTIL_Remove( plr->m_pAIMarker );
 			plr->m_pAIMarker = NULL;
 		}
 	}
 
-	// Create an entity to fire the changetarget
 	if ( m_changeTarget )
 	{
 		CFireAndDie *pFireAndDie = GetClassPtr( (CFireAndDie *)NULL );
 		if ( pFireAndDie )
 		{
-			// Set target and delay
 			pFireAndDie->pev->target = m_changeTarget;
 			pFireAndDie->m_flDelay = m_changeTargetDelay;
 			pFireAndDie->pev->origin = pPlayer->pev->origin;
-			// Call spawn
 			DispatchSpawn( pFireAndDie->edict() );
 		}
 	}
-	// This object will get removed in the call to CHANGE_LEVEL, copy the params into "safe" memory
 	strcpy(st_szNextMap, m_szMapName);
 
 	m_hActivator = pActivator;
 	SUB_UseTargets( pActivator, USE_TOGGLE, 0 );
-	st_szNextSpot[0] = 0;	// Init landmark to NULL
+	st_szNextSpot[0] = 0;
 
-	// look for a landmark entity		
 	pentLandmark = FindLandmark( m_szLandmarkName );
 	if ( !FNullEnt( pentLandmark ) )
 	{
 		strcpy(st_szNextSpot, m_szLandmarkName);
 		gpGlobals->vecLandmarkOffset = VARS(pentLandmark)->origin;
 	}
-//	ALERT( at_console, "Level touches %d levels\n", ChangeList( levels, 16 ) );
 	ALERT( at_console, "CHANGE LEVEL: %s %s\n", st_szNextMap, st_szNextSpot );
 	CHANGE_LEVEL( st_szNextMap, st_szNextSpot );
 }
 
-//
-// GLOBALS ASSUMED SET:  st_szNextMap
-//
 void CChangeLevel :: TouchChangeLevel( CBaseEntity *pOther )
 {
 	if (!FClassnameIs(pOther->pev, "player"))
@@ -1776,8 +1527,6 @@ void CChangeLevel :: TouchChangeLevel( CBaseEntity *pOther )
 }
 
 
-// Add a transition to the list, but ignore duplicates 
-// (a designer may have placed multiple trigger_changelevels with the same landmark)
 int CChangeLevel::AddTransitionToList( LEVELLIST *pLevelList, int listCount, const char *pMapName, const char *pLandmarkName, edict_t *pentLandmark )
 {
 	int i;
@@ -1812,26 +1561,25 @@ int CChangeLevel::InTransitionVolume( CBaseEntity *pEntity, char *pVolumeName )
 	if ( pEntity->ObjectCaps() & FCAP_FORCE_TRANSITION )
 		return 1;
 
-	// If you're following another entity, follow it through the transition (weapons follow the player)
 	if ( pEntity->pev->movetype == MOVETYPE_FOLLOW )
 	{
 		if ( pEntity->pev->aiment != NULL )
 			pEntity = CBaseEntity::Instance( pEntity->pev->aiment );
 	}
 
-	int inVolume = 1;	// Unless we find a trigger_transition, everything is in the volume
+	int inVolume = 1;
 
 	pentVolume = FIND_ENTITY_BY_TARGETNAME( NULL, pVolumeName );
 	while ( !FNullEnt( pentVolume ) )
 	{
 		CBaseEntity *pVolume = CBaseEntity::Instance( pentVolume );
-		
+
 		if ( pVolume && FClassnameIs( pVolume->pev, "trigger_transition" ) )
 		{
-			if ( pVolume->Intersects( pEntity ) )	// It touches one, it's in the volume
+			if ( pVolume->Intersects( pEntity ) )
 				return 1;
 			else
-				inVolume = 0;	// Found a trigger_transition, but I don't intersect it -- if I don't find another, don't go!
+				inVolume = 0;
 		}
 		pentVolume = FIND_ENTITY_BY_TARGETNAME( pentVolume, pVolumeName );
 	}
@@ -1840,13 +1588,8 @@ int CChangeLevel::InTransitionVolume( CBaseEntity *pEntity, char *pVolumeName )
 }
 
 
-// We can only ever move 512 entities across a transition
 #define MAX_ENTITY 512
 
-// This has grown into a complicated beast
-// Can we make this more elegant?
-// This builds the list of all transitions on this level and which entities are in their PVS's and can / should
-// be moved across.
 int CChangeLevel::ChangeList( LEVELLIST *pLevelList, int maxList )
 {
 	edict_t	*pentChangelevel, *pentLandmark;
@@ -1854,26 +1597,23 @@ int CChangeLevel::ChangeList( LEVELLIST *pLevelList, int maxList )
 
 	count = 0;
 
-	// Find all of the possible level changes on this BSP
 	pentChangelevel = FIND_ENTITY_BY_STRING( NULL, "classname", "trigger_changelevel" );
 	if ( FNullEnt( pentChangelevel ) )
 		return 0;
 	while ( !FNullEnt( pentChangelevel ) )
 	{
 		CChangeLevel *pTrigger;
-		
+
 		pTrigger = GetClassPtr((CChangeLevel *)VARS(pentChangelevel));
 		if ( pTrigger )
 		{
-			// Find the corresponding landmark
 			pentLandmark = FindLandmark( pTrigger->m_szLandmarkName );
 			if ( pentLandmark )
 			{
-				// Build a list of unique transitions
 				if ( AddTransitionToList( pLevelList, count, pTrigger->m_szMapName, pTrigger->m_szLandmarkName, pentLandmark ) )
 				{
 					count++;
-					if ( count >= maxList )		// FULL!!
+					if ( count >= maxList )
 						break;
 				}
 			}
@@ -1891,22 +1631,18 @@ int CChangeLevel::ChangeList( LEVELLIST *pLevelList, int maxList )
 			CBaseEntity *pEntList[ MAX_ENTITY ];
 			int			 entityFlags[ MAX_ENTITY ];
 
-			// Follow the linked list of entities in the PVS of the transition landmark
 			edict_t *pent = UTIL_EntitiesInPVS( pLevelList[i].pentLandmark );
 
-			// Build a list of valid entities in this linked list (we're going to use pent->v.chain again)
 			while ( !FNullEnt( pent ) )
 			{
 				CBaseEntity *pEntity = CBaseEntity::Instance(pent);
 				if ( pEntity )
 				{
-//					ALERT( at_console, "Trying %s\n", STRING(pEntity->pev->classname) );
 					int caps = pEntity->ObjectCaps();
 					if ( !(caps & FCAP_DONT_SAVE) )
 					{
 						int flags = 0;
 
-						// If this entity can be moved or is global, mark it
 						if ( caps & FCAP_ACROSS_TRANSITION )
 							flags |= FENTTABLE_MOVEABLE;
 						if ( pEntity->pev->globalname && !pEntity->IsDormant() )
@@ -1919,27 +1655,18 @@ int CChangeLevel::ChangeList( LEVELLIST *pLevelList, int maxList )
 							if ( entityCount > MAX_ENTITY )
 								ALERT( at_error, "Too many entities across a transition!" );
 						}
-//						else
-//							ALERT( at_console, "Failed %s\n", STRING(pEntity->pev->classname) );
 					}
-//					else
-//						ALERT( at_console, "DON'T SAVE %s\n", STRING(pEntity->pev->classname) );
 				}
 				pent = pent->v.chain;
 			}
 
 			for ( j = 0; j < entityCount; j++ )
 			{
-				// Check to make sure the entity isn't screened out by a trigger_transition
 				if ( entityFlags[j] && InTransitionVolume( pEntList[j], pLevelList[i].landmarkName ) )
 				{
-					// Mark entity table with 1<<i
 					int index = saveHelper.EntityIndex( pEntList[j] );
-					// Flag it with the level number
 					saveHelper.EntityFlagsSet( index, entityFlags[j] | (1<<i) );
 				}
-//				else
-//					ALERT( at_console, "Screened out %s\n", STRING(pEntList[j]->pev->classname) );
 
 			}
 		}
@@ -1948,19 +1675,13 @@ int CChangeLevel::ChangeList( LEVELLIST *pLevelList, int maxList )
 	return count;
 }
 
-/*
-go to the next level for deathmatch
-only called if a time or frag limit has expired
-*/
 void NextLevel( void )
 {
 	edict_t* pent;
 	CChangeLevel *pChange;
-	
-	// find a trigger_changelevel
+
 	pent = FIND_ENTITY_BY_CLASSNAME(NULL, "trigger_changelevel");
-	
-	// go back to start if no trigger_changelevel
+
 	if (FNullEnt(pent))
 	{
 		gpGlobals->mapname = ALLOC_STRING("start");
@@ -1969,10 +1690,10 @@ void NextLevel( void )
 	}
 	else
 		pChange = GetClassPtr( (CChangeLevel *)VARS(pent));
-	
+
 	strcpy(st_szNextMap, pChange->m_szMapName);
 	g_fGameOver = TRUE;
-	
+
 	if (pChange->pev->nextthink < gpGlobals->time)
 	{
 		pChange->SetThink( &CChangeLevel::ExecuteChangeLevel );
@@ -1980,8 +1701,6 @@ void NextLevel( void )
 	}
 }
 
-
-// ============================== LADDER =======================================
 
 class CLadder : public CBaseTrigger
 {
@@ -1999,12 +1718,8 @@ void CLadder :: KeyValue( KeyValueData *pkvd )
 }
 
 
-//=========================================================
-// func_ladder - makes an area vertically negotiable
-//=========================================================
 void CLadder :: Precache( void )
 {
-	// Do all of this in here because we need to 'convert' old saved games
 	pev->solid = SOLID_NOT;
 	pev->skin = CONTENTS_LADDER;
 	if ( CVAR_GET_FLOAT("showtriggers") == 0 )
@@ -2020,12 +1735,10 @@ void CLadder :: Spawn( void )
 {
 	Precache();
 
-	SET_MODEL(ENT(pev), STRING(pev->model));    // set size and link into world
+	SET_MODEL(ENT(pev), STRING(pev->model));
 	pev->movetype = MOVETYPE_PUSH;
 }
 
-
-// ========================== A TRIGGER THAT PUSHES YOU ===============================
 
 class CTriggerPush : public CBaseTrigger
 {
@@ -2043,10 +1756,6 @@ void CTriggerPush :: KeyValue( KeyValueData *pkvd )
 }
 
 
-/*QUAKED trigger_push (.5 .5 .5) ? TRIG_PUSH_ONCE
-Pushes the player
-*/
-
 void CTriggerPush :: Spawn( )
 {
 	if ( pev->angles == g_vecZero )
@@ -2056,12 +1765,12 @@ void CTriggerPush :: Spawn( )
 	if (pev->speed == 0)
 		pev->speed = 100;
 
-	if ( FBitSet (pev->spawnflags, SF_TRIGGER_PUSH_START_OFF) )// if flagged to Start Turned Off, make trigger nonsolid.
+	if ( FBitSet (pev->spawnflags, SF_TRIGGER_PUSH_START_OFF) )
 		pev->solid = SOLID_NOT;
 
 	SetUse( &CTriggerPush::ToggleUse );
 
-	UTIL_SetOrigin( pev, pev->origin );		// Link into the list
+	UTIL_SetOrigin( pev, pev->origin );
 }
 
 
@@ -2069,7 +1778,6 @@ void CTriggerPush :: Touch( CBaseEntity *pOther )
 {
 	entvars_t* pevToucher = pOther->pev;
 
-	// UNDONE: Is there a better way than health to detect things that have physics? (clients/monsters)
 	switch( pevToucher->movetype )
 	{
 	case MOVETYPE_NONE:
@@ -2081,7 +1789,6 @@ void CTriggerPush :: Touch( CBaseEntity *pOther )
 
 	if ( pevToucher->solid != SOLID_NOT && pevToucher->solid != SOLID_BSP )
 	{
-		// Instant trigger, just transfer velocity and remove
 		if (FBitSet(pev->spawnflags, SF_TRIG_PUSH_ONCE))
 		{
 			pevToucher->velocity = pevToucher->velocity + (pev->speed * pev->movedir);
@@ -2090,7 +1797,7 @@ void CTriggerPush :: Touch( CBaseEntity *pOther )
 			UTIL_Remove( this );
 		}
 		else
-		{	// Push field, transfer to base velocity
+		{
 			Vector vecPush = (pev->speed * pev->movedir);
 			if ( pevToucher->flags & FL_BASEVELOCITY )
 				vecPush = vecPush +  pevToucher->basevelocity;
@@ -2098,31 +1805,24 @@ void CTriggerPush :: Touch( CBaseEntity *pOther )
 			pevToucher->basevelocity = vecPush;
 
 			pevToucher->flags |= FL_BASEVELOCITY;
-//			ALERT( at_console, "Vel %f, base %f\n", pevToucher->velocity.z, pevToucher->basevelocity.z );
 		}
 	}
 }
 
-
-//======================================
-// teleport trigger
-//
-//
 
 void CBaseTrigger :: TeleportTouch( CBaseEntity *pOther )
 {
 	entvars_t* pevToucher = pOther->pev;
 	edict_t	*pentTarget = NULL;
 
-	// Only teleport monsters or clients
 	if ( !FBitSet( pevToucher->flags, FL_CLIENT|FL_MONSTER ) )
 		return;
-    
+
 	if (!UTIL_IsMasterTriggered(m_sMaster, pOther))
 		return;
- 	
+
 	if ( !( pev->spawnflags & SF_TRIGGER_ALLOWMONSTERS ) )
-	{// no monsters allowed!
+	{
 		if ( FBitSet( pevToucher->flags, FL_MONSTER ) )
 		{
 			return;
@@ -2130,28 +1830,28 @@ void CBaseTrigger :: TeleportTouch( CBaseEntity *pOther )
 	}
 
 	if ( ( pev->spawnflags & SF_TRIGGER_NOCLIENTS ) )
-	{// no clients allowed
+	{
 		if ( pOther->IsPlayer() )
 		{
 			return;
 		}
 	}
-	
+
 	pentTarget = FIND_ENTITY_BY_TARGETNAME( pentTarget, STRING(pev->target) );
 	if (FNullEnt(pentTarget))
 	   return;	
-	
+
 	Vector tmp = VARS( pentTarget )->origin;
 
 	if ( pOther->IsPlayer() )
 	{
-		tmp.z -= pOther->pev->mins.z;// make origin adjustments in case the teleportee is a player. (origin in center, not at feet)
+		tmp.z -= pOther->pev->mins.z;
 	}
 
 	tmp.z++;
 
 	pevToucher->flags &= ~FL_ONGROUND;
-	
+
 	UTIL_SetOrigin( pevToucher, tmp );
 
 	pevToucher->angles = pentTarget->v.angles;
@@ -2210,10 +1910,9 @@ void CTriggerSave::SaveTouch( CBaseEntity *pOther )
 	if ( !UTIL_IsMasterTriggered( m_sMaster, pOther ) )
 		return;
 
-	// Only save on clients
 	if ( !pOther->IsPlayer() )
 		return;
-    
+
 	SetTouch( NULL );
 	UTIL_Remove( this );
 	SERVER_COMMAND( "autosave\n" );
@@ -2234,10 +1933,9 @@ LINK_ENTITY_TO_CLASS( trigger_endsection, CTriggerEndSection );
 
 void CTriggerEndSection::EndSectionUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	// Only save on clients
 	if ( pActivator && !pActivator->IsNetClient() )
 		return;
-    
+
 	SetUse( NULL );
 
 	SERVER_COMMAND( "disconnect\n" );
@@ -2254,17 +1952,15 @@ void CTriggerEndSection::Spawn( void )
 	InitTrigger();
 
 	SetUse ( &CTriggerEndSection::EndSectionUse );
-	// If it is a "use only" trigger, then don't set the touch function.
 	if ( ! (pev->spawnflags & SF_ENDSECTION_USEONLY) )
 		SetTouch( &CTriggerEndSection::EndSectionTouch );
 }
 
 void CTriggerEndSection::EndSectionTouch( CBaseEntity *pOther )
 {
-	// Only save on clients
 	if ( !pOther->IsNetClient() )
 		return;
-    
+
 	SetTouch( NULL );
 
 	SERVER_COMMAND( "disconnect\n" );
@@ -2274,8 +1970,6 @@ void CTriggerEndSection :: KeyValue( KeyValueData *pkvd )
 {
 	if (FStrEq(pkvd->szKeyName, "section"))
 	{
-//		m_iszSectionName = ALLOC_STRING( pkvd->szValue );
-		// Store this in message so we don't have to write save/restore for this ent
 		pev->message = ALLOC_STRING( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
@@ -2300,7 +1994,6 @@ void CTriggerGravity::Spawn( void )
 
 void CTriggerGravity::GravityTouch( CBaseEntity *pOther )
 {
-	// Only save on clients
 	if ( !pOther->IsPlayer() )
 		return;
 
@@ -2313,7 +2006,6 @@ void CTriggerGravity::GravityTouch( CBaseEntity *pOther )
 
 
 
-// this is a really bad idea.
 class CTriggerChangeTarget : public CBaseDelay
 {
 public:
@@ -2404,11 +2096,10 @@ public:
 	float m_acceleration;
 	float m_deceleration;
 	int	  m_state;
-	
+
 };
 LINK_ENTITY_TO_CLASS( trigger_camera, CTriggerCamera );
 
-// Global Savedata for changelevel friction modifier
 TYPEDESCRIPTION	CTriggerCamera::m_SaveData[] = 
 {
 	DEFINE_FIELD( CTriggerCamera, m_hPlayer, FIELD_EHANDLE ),
@@ -2431,8 +2122,8 @@ IMPLEMENT_SAVERESTORE(CTriggerCamera,CBaseDelay);
 void CTriggerCamera::Spawn( void )
 {
 	pev->movetype = MOVETYPE_NOCLIP;
-	pev->solid = SOLID_NOT;							// Remove model & collisions
-	pev->renderamt = 0;								// The engine won't draw this model if this is set to 0 and blending is on
+	pev->solid = SOLID_NOT;
+	pev->renderamt = 0;
 	pev->rendermode = kRenderTransTexture;
 
 	m_initialSpeed = pev->speed;
@@ -2476,7 +2167,6 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 	if ( !ShouldToggle( useType, m_state ) )
 		return;
 
-	// Toggle state
 	m_state = !m_state;
 	if (m_state == 0)
 	{
@@ -2487,7 +2177,7 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 	{
 		pActivator = CBaseEntity::Instance(g_engfuncs.pfnPEntityOfEntIndex( 1 ));
 	}
-		
+
 	m_hPlayer = pActivator;
 
 	m_flReturnTime = gpGlobals->time + m_flWait;
@@ -2503,7 +2193,6 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 		m_hTarget = GetNextTarget();
 	}
 
-	// Nothing to look at!
 	if ( m_hTarget == NULL )
 	{
 		return;
@@ -2529,11 +2218,10 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 	{
 		if ( m_pentPath->pev->speed != 0 )
 			m_targetSpeed = m_pentPath->pev->speed;
-		
+
 		m_flStopTime += m_pentPath->GetDelay();
 	}
 
-	// copy over player information
 	if (FBitSet (pev->spawnflags, SF_CAMERA_PLAYER_POSITION ) )
 	{
 		UTIL_SetOrigin( pev, pActivator->pev->origin + pActivator->pev->view_ofs );
@@ -2551,7 +2239,6 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 
 	SET_MODEL(ENT(pev), STRING(pActivator->pev->model) );
 
-	// Shepard : shut down lantern if we are using a camera
 	CBasePlayer *pPlayer = (CBasePlayer *)pActivator;
 	if ( pPlayer )
 	{
@@ -2561,7 +2248,6 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 	else
 		ALERT( at_console, "[HR:P] trigger_camera user is not a player or the player cast failed!\n" );
 
-	// follow the player down
 	SetThink( &CTriggerCamera::FollowTarget );
 	pev->nextthink = gpGlobals->time;
 
@@ -2604,7 +2290,7 @@ void CTriggerCamera::FollowTarget( )
 		dx += 360;
 	if (dx > 180) 
 		dx = dx - 360;
-	
+
 	if (dy < -180) 
 		dy += 360;
 	if (dy > 180) 
@@ -2628,27 +2314,21 @@ void CTriggerCamera::FollowTarget( )
 
 void CTriggerCamera::Move()
 {
-	// Not moving on a path, return
 	if (!m_pentPath)
 		return;
 
-	// Subtract movement from the previous frame
 	m_moveDistance -= pev->speed * gpGlobals->frametime;
 
-	// Have we moved enough to reach the target?
 	if ( m_moveDistance <= 0 )
 	{
-		// Fire the passtarget if there is one
 		if ( m_pentPath->pev->message )
 		{
 			FireTargets( STRING(m_pentPath->pev->message), this, this, USE_TOGGLE, 0 );
 			if ( FBitSet( m_pentPath->pev->spawnflags, SF_CORNER_FIREONCE ) )
 				m_pentPath->pev->message = 0;
 		}
-		// Time to go to the next target
 		m_pentPath = m_pentPath->GetNextTarget();
 
-		// Set up next corner
 		if ( !m_pentPath )
 		{
 			pev->velocity = g_vecZero;

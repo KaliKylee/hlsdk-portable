@@ -12,11 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// Bear
-//=========================================================
-
-// TODO : Fix crouch/stand up code.
 
 #include "extdll.h"
 #include "util.h"
@@ -27,7 +22,7 @@
 #include "zombie.h"
 
 #define VEC_BEAR_HULL_MIN Vector( -5.0f, -5.0f, 0.0f ) 
-#define VEC_BEAR_HULL_MAX Vector( 5.0f, 5.0f, 72.0f ) // Thin hull, maybe it will work better
+#define VEC_BEAR_HULL_MAX Vector( 5.0f, 5.0f, 72.0f )
 
 class CBear : public CZombie
 {
@@ -114,7 +109,7 @@ void CBear::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/bear.mdl" );
 
@@ -142,7 +137,7 @@ void CBear::Precache( void )
 	int i;
 
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/bear.mdl" );
 
@@ -171,7 +166,6 @@ void CBear::HandleAnimEvent( MonsterEvent_t *pEvent )
 	{
 		case ZOMBIE_AE_ATTACK_RIGHT:
 		{
-			// Do stuff for this event.
 			CBaseEntity *pHurt = CheckTraceHullAttack( 70.0f, gSkillData.bearDmgOneSlash, DMG_SLASH );
 			if ( pHurt )
 			{
@@ -181,10 +175,9 @@ void CBear::HandleAnimEvent( MonsterEvent_t *pEvent )
 					pHurt->pev->punchangle.x = 5.0f;
 					pHurt->pev->velocity = pHurt->pev->velocity - gpGlobals->v_right * 100.0f;
 				}
-				// Play a random attack hit sound
 				EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, pAttackHitSounds[RANDOM_LONG( 0, ARRAYSIZE( pAttackHitSounds ) - 1 )], 1.0f, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
 			}
-			else // Play a random attack miss sound
+			else
 				EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, pAttackMissSounds[RANDOM_LONG( 0, ARRAYSIZE( pAttackMissSounds ) - 1 )], 1.0f, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
 
 			if ( RANDOM_LONG( 0, 1 ) )
@@ -193,7 +186,6 @@ void CBear::HandleAnimEvent( MonsterEvent_t *pEvent )
 		break;
 		case ZOMBIE_AE_ATTACK_LEFT:
 		{
-			// Do stuff for this event.
 			CBaseEntity *pHurt = CheckTraceHullAttack( 70.0f, gSkillData.bearDmgOneSlash, DMG_SLASH );
 			if ( pHurt )
 			{
@@ -214,7 +206,6 @@ void CBear::HandleAnimEvent( MonsterEvent_t *pEvent )
 		break;
 		case ZOMBIE_AE_ATTACK_BOTH:
 		{
-			// Do stuff for this event.
 			CBaseEntity *pHurt = CheckTraceHullAttack( 70.0f, gSkillData.bearDmgBothSlash, DMG_SLASH );
 			if ( pHurt )
 			{
@@ -238,7 +229,6 @@ void CBear::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 int CBear::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	// HACK HACK -- until we fix this.
 	if ( IsAlive() )
 		PainSound();
 
@@ -249,7 +239,6 @@ void CBear::PainSound( void )
 {
 	int iPitch = 100 + RANDOM_LONG( -5, 5 );
 
-	// Play a random pain sound
 	if ( RANDOM_LONG( 0, 5 ) < 2 )
 		EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, pPainSounds[RANDOM_LONG( 0, ARRAYSIZE( pPainSounds ) - 1)], 1.0f, ATTN_NORM, 0, iPitch );
 }
@@ -258,7 +247,6 @@ void CBear::AlertSound( void )
 {
 	int iPitch = 100 + RANDOM_LONG( -5, 5 );
 
-	// Play a random alert sound
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, "bear/bear_alert.wav", 1.0f, ATTN_NORM, 0, iPitch );
 }
 
@@ -266,7 +254,6 @@ void CBear::IdleSound( void )
 {
 	int iPitch = 100 + RANDOM_LONG( -5, 5 );
 
-	// Play a random idle sound
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, pIdleSounds[RANDOM_LONG( 0, ARRAYSIZE( pIdleSounds ) - 1 )], 1.0f, ATTN_NORM, 0, iPitch );
 }
 
@@ -274,7 +261,6 @@ void CBear::AttackSound( void )
 {
 	int iPitch = 100 + RANDOM_LONG( -5, 5 );
 
-	// Play a random attack sound
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, pAttackSounds[RANDOM_LONG( 0, ARRAYSIZE( pAttackSounds ) - 1 )], 1.0f, ATTN_NORM, 0, iPitch );
 }
 
@@ -288,7 +274,6 @@ void CBear::MonsterThink( void )
 	if ( pev->deadflag == DEAD_NO )
 	{
 #ifdef USE_CROUCH_CODE
-		// Crouch hull begin
 		if ( m_bCanCrouch && !m_bHullUpdated )
 		{
 			if ( m_bIsCrouched )
@@ -306,12 +291,11 @@ void CBear::MonsterThink( void )
 				m_IdealActivity = ACT_MELEE_ATTACK1;
 			}
 		}
-		// Crouch hull end
 #endif
 
 		if ( m_hEnemy != NULL )
 		{
-			if ( (m_hEnemy->pev->origin - pev->origin).Length() <= 70.0f ) // A better check melee attack
+			if ( (m_hEnemy->pev->origin - pev->origin).Length() <= 70.0f )
 			{
 				MakeIdealYaw( m_vecEnemyLKP );
 				m_MonsterState = MONSTERSTATE_COMBAT;
@@ -340,7 +324,6 @@ void CBear::MonsterThink( void )
 			}
 
 #ifdef USE_CROUCH_CODE
-			// Combat crouch stuff begin
 			if ( m_bCanCrouch )
 			{
 				if ( m_hEnemy->IsPlayer() )
@@ -366,7 +349,6 @@ void CBear::MonsterThink( void )
 					}
 				}
 			}
-			// Combat crouch stuff end
 #endif
 		}
 	}
@@ -436,23 +418,21 @@ void CBear::SetActivity( Activity NewActivity )
 	default: iSequence = LookupActivity( NewActivity ); break;
 	}
 
-	m_Activity = NewActivity; // Go ahead and set this so it doesn't keep trying when the anim is not present
+	m_Activity = NewActivity;
 
-	// Set to the desired anim, or default anim if the desired is not present
 	if ( iSequence > ACTIVITY_NOT_AVAILABLE )
 	{
 		if ( pev->sequence != iSequence || !m_fSequenceLoops )
 			pev->frame = 0;
 
-		pev->sequence = iSequence;	// Set to the reset anim (if it's there)
+		pev->sequence = iSequence;
 		ResetSequenceInfo();
 		SetYawSpeed();
 	}
 	else
 	{
-		// Not available try to get default anim
 		ALERT( at_console, "[HR:P] \"%s\" has no sequence for act: %d\n", FStringNull( pev->targetname ) ? "monster_bear" : STRING( pev->targetname ), NewActivity );
-		pev->sequence = 0;	// Set to the reset anim (if it's there)
+		pev->sequence = 0;
 	}
 }
 

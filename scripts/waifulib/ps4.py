@@ -1,38 +1,23 @@
 # encoding: utf-8
 # ps4.py -- PlayStation 4 (OpenOrbis toolchain) linking support
 # SPDX-License-Identifier: Unlicense
-# Written by Xash3D FWGS contributors, 2026, released into the public domain
-
-# Every PS4 image is a PIE ELF linked against static musl libc of the toolchain and
-# stubs of system libraries, then converted to a signed module (.prx) by create-fself.
-# Game libraries are loaded by the engine, which owns the process heap: modules
-# forward allocations there, see external/ps4compat/ps4_malloc.c.
-#
-# Runtime libraries must appear exactly once per image, but task generators
-# often have both C and C++ link features, so we can't use LDFLAGS_<feature>
-# variables and add them here instead.
 
 import os
 from waflib import Context, Task, TaskGen
 
 PS4_SYSTEM_LIBS = ['-lSceNet', '-lkernel']
 
-# file functions redirected to working directory emulation, see external/ps4compat/ps4_cwd.c
 PS4_WRAPPED_FUNCS = ['open', 'fopen', 'stat', 'lstat', 'fstat', 'opendir', 'readdir', 'mkdir', 'rename', 'remove',
 	'unlink', 'rmdir', 'access', 'chdir', 'getcwd', 'realpath', 'fcntl',
-	# memory allocation goes to the process heap in eboot.bin, see ps4_malloc.c
 	'malloc', 'free', 'calloc', 'realloc', 'memalign', 'aligned_alloc', 'valloc', 'posix_memalign',
 	'malloc_usable_size',
-	# standard output is made thread safe, see ps4_stdio.c
 	'printf', 'vprintf', 'fprintf', 'vfprintf', 'puts', 'fputs', 'putchar', 'fputc', 'putc', 'fwrite']
 
 PS4_PAID = '0x3800000000000011'
 
 def configure(conf):
-	# configuration tests are linked as programs with the startup object of the toolchain
 	conf.env.PS4_CRT_PROGRAM = os.path.join(conf.env.PS4_TOOLCHAIN, 'lib', 'crt1.o')
 
-	# replace -shared, modules are PIE images too
 	for i in ['cprogram', 'cxxprogram', 'cshlib', 'cxxshlib']:
 		conf.env['LINKFLAGS_' + i] = ['-Wl,-pie']
 
@@ -40,15 +25,9 @@ def configure(conf):
 
 	conf.find_program('create-fself', var = 'PS4_CREATE_FSELF', path_list = [os.path.join(conf.env.PS4_TOOLCHAIN, 'bin', 'linux')])
 
-# runtime objects of external/ps4compat:
-# ps4_cwd.c - working directory emulation
-# ps4_crtlib.c - module startup code, replaces broken crtlib.o from the toolchain
-# ps4_malloc.c - forwards allocations to the heap of the engine
-# ps4_stdio.c - thread safe standard output
 @TaskGen.feature('cshlib', 'cxxshlib')
 @TaskGen.before_method('process_use')
 def ps4_use_runtime(self):
-	# configuration tests link without it, it's built later
 	if self.env.DEST_OS != 'ps4' or getattr(self.bld, 'conf', None):
 		return
 
@@ -110,7 +89,6 @@ def ps4_make_prx(self):
 	sym = so.change_ext('.prx.sym')
 	self.create_task('ps4_fself', so, [prx, so.change_ext('.oelf'), sym])
 
-	# the console needs only the module and its function names
 	install_task = getattr(self, 'install_task', None)
 	if install_task:
 		install_task.hasrun = Task.SKIPPED

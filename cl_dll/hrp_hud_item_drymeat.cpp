@@ -12,9 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P HUD item dry meat
-//=========================================================
 
 #include "hud.h"
 #include "cl_util.h"
@@ -49,36 +46,29 @@ int CHudItemDrymeat::MsgFunc_ItemDrymeat( const char *pszName, int iSize, void *
 
 int CHudItemDrymeat::Draw( float flTime )
 {
-	// Don't show this if we are in a multiplayer game
 	if ( gEngfuncs.GetMaxClients() > 1 )
 		return 1;
 
-	// Don't show this if the health HUD is ordered to hide or we are a spectator
 	if ( gHUD.m_iHideHUDDisplay & HIDEHUD_HEALTH || gEngfuncs.IsSpectateOnly() )
 		return 1;
 
-	// Don't show this if we don't have the HUD (suit)
 	if ( !(gHUD.m_iWeaponBits & (1 << WEAPON_SUIT)) )
 		return 1;
 
-	// Use standard HUD colors
 	int iRed, iGreen, iBlue;
 	UnpackRGB( iRed, iGreen, iBlue, RGB_YELLOWISH );
 
-	// Calculate fading
 	int iAlpha = (int)V_max( MIN_ALPHA, m_flFade );
 	if ( m_flFade > 0.0f )
 		m_flFade -= gHUD.m_flTimeDelta * 20.0f;
 
 	ScaleColors( iRed, iGreen, iBlue, iAlpha );
 
-	// Draw the dry meat icon
 	int iX = ScreenWidth - 64.0f;
 	int iY = 256.0f;
 	SPR_Set( gHUD.GetSprite( m_hIcon ), iRed, iGreen, iBlue );
 	SPR_DrawAdditive( 0, iX, iY, &gHUD.GetSpriteRect( m_hIcon ) );
 
-	// Draw the amount of dry meat
 	int iNumberWidth = gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).right - gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).left;
 	iX -= gHUD.GetNumWidth( m_iCount, DHN_DRAWZERO );
 	gHUD.DrawHudNumber( iX - 40.0f, iY + 16.0f, DHN_DRAWZERO, m_iCount, iRed, iGreen, iBlue );

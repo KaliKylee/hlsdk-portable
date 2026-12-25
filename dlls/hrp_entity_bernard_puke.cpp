@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Bernard's puke
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"

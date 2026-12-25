@@ -12,9 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P HUD item selected
-//=========================================================
 
 #include "hud.h"
 #include "cl_util.h"
@@ -63,30 +60,24 @@ int CHudItemSelected::MsgFunc_ItemSelect( const char *pszName, int iSize, void *
 
 int CHudItemSelected::Draw( float flTime )
 {
-	// Don't show this if we are in a multiplayer game
 	if ( gEngfuncs.GetMaxClients() > 1 )
 		return 1;
 
-	// Don't show this if the health HUD is ordered to hide or we are a spectator
 	if ( gHUD.m_iHideHUDDisplay & HIDEHUD_HEALTH || gEngfuncs.IsSpectateOnly() )
 		return 1;
 
-	// Don't show this if we don't have the HUD (suit)
 	if ( !(gHUD.m_iWeaponBits & (1 << WEAPON_SUIT)) )
 		return 1;
 
-	// Use standard HUD colors
 	int iRed, iGreen, iBlue;
 	UnpackRGB( iRed, iGreen, iBlue, RGB_YELLOWISH );
 
-	// Calculate fading
 	int iAlpha = (int)V_max( MIN_ALPHA, m_flFade );
 	if ( m_flFade > 0.0f )
 		m_flFade -= gHUD.m_flTimeDelta * 20.0f;
 
 	ScaleColors( iRed, iGreen, iBlue, iAlpha );
 
-	// Draw the selected icon
 	int iX = ScreenWidth - 96.0f;
 	int iY;
 	switch ( m_iItemID )
@@ -98,14 +89,12 @@ int CHudItemSelected::Draw( float flTime )
 	case ITEM_WHALEOIL: iY = 416.0f; break;
 	}
 
-	// This is required to force the glow sprite during level transitions
 	if ( strcmp( cOldMapName, gEngfuncs.pfnGetLevelName() ) != 0 )
 	{
 		m_flUseTime = -1.0f;
 		strcpy( cOldMapName, gEngfuncs.pfnGetLevelName() );
 	}
 
-	// Draw the appropriate sprite depending if we used it or not
 	if ( m_flUseTime > gEngfuncs.GetClientTime() )
 	{
 		SPR_Set( gHUD.GetSprite( m_hIconUsed ), iRed, iGreen, iBlue );

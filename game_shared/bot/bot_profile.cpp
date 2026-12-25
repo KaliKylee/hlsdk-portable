@@ -5,9 +5,7 @@
 // $NoKeywords: $
 //=============================================================================
 
-// Author: Michael S. Booth (mike@turtlerockstudios.com), 2003
-
-#pragma warning( disable : 4530 )					// STL uses exceptions, but we are not compiling with them - ignore warning
+#pragma warning( disable : 4530 )
 
 #define DEFINE_DIFFICULTY_NAMES
 #include "bot_profile.h"
@@ -16,15 +14,10 @@
 
 BotProfileManager *TheBotProfiles = NULL;
 
-//--------------------------------------------------------------------------------------------------------------
-// A little explanation is in order here.  This file is in game_shared.  It is supposed to be able to be compiled
-// into multiple dlls.  However, all the basic utility functions (loading files, parsing strings, etc) are
-// accessed different ways in different dlls.  To combat this, we need to redirect some calls depending on
-// the dll we're in.
 #ifdef GAMEUI_EXPORTS
 	#include "../GameUI/EngineInterface.h"
 	#include "../cstrike/dlls/weapontype.h"
-	#include "../cstrike/dlls/weapontype.cpp"	/// @TODO: remove this CStrike peculiarity from a game_shared file!!!
+	#include "../cstrike/dlls/weapontype.cpp"
 	void Career_Printf(const char *fmt, ...);
 	#define CONSOLE_ECHO Career_Printf
 	#define LOAD_FILE_FOR_ME(name, len) (engine->COM_LoadFile( (name), 5, (len) ))
@@ -45,10 +38,6 @@ BotProfileManager *TheBotProfiles = NULL;
 	#include "bot_util.h"
 #endif
 
-//--------------------------------------------------------------------------------------------------------
-/**
- * Generates a filename-decorated skin name
- */
 static const char * GetDecoratedSkinName( const char *name, const char *filename )
 {
 #ifdef _WIN32
@@ -61,7 +50,6 @@ static const char * GetDecoratedSkinName( const char *name, const char *filename
 	return buf;
 }
 
-//--------------------------------------------------------------------------------------------------------------
 const char* BotProfile::GetWeaponPreferenceAsString( int i ) const
 {
 	if ( i < 0 || i >= m_weaponPreferenceCount )
@@ -71,16 +59,12 @@ const char* BotProfile::GetWeaponPreferenceAsString( int i ) const
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return true if this profile has a primary weapon preference
- */
 bool BotProfile::HasPrimaryPreference( void ) const
 {
 	for( int i=0; i<m_weaponPreferenceCount; ++i )
 	{
 		int weaponClass = AliasToWeaponClass( WeaponIDToAlias( m_weaponPreference[i] ) );
-		
+
 		if (weaponClass == WEAPONCLASS_SUBMACHINEGUN ||
 				weaponClass == WEAPONCLASS_SHOTGUN ||
 				weaponClass == WEAPONCLASS_MACHINEGUN ||
@@ -92,10 +76,6 @@ bool BotProfile::HasPrimaryPreference( void ) const
 	return false;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return true if this profile has a pistol weapon preference
- */
 bool BotProfile::HasPistolPreference( void ) const
 {
 	for( int i=0; i<m_weaponPreferenceCount; ++i )
@@ -105,20 +85,12 @@ bool BotProfile::HasPistolPreference( void ) const
 	return false;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return true if this profile is valid for the specified team
- */
 bool BotProfile::IsValidForTeam( BotProfileTeamType team ) const
 {
 	return ( team == BOT_TEAM_ANY || m_teams == BOT_TEAM_ANY || team == m_teams );
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Constructor
- */
 BotProfileManager::BotProfileManager( void )
 {
 	m_nextSkin = 0;
@@ -130,10 +102,6 @@ BotProfileManager::BotProfileManager( void )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Load the bot profile database
- */
 void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 {
 	int dataLength;
@@ -149,20 +117,15 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 		return;
 	}
 
-	// compute simple checksum
 	if (checksum)
 	{
 		*checksum = ComputeSimpleChecksum( (const unsigned char *)dataPointer, dataLength );
 	}
 
-	// keep list of templates used for inheritance
 	BotProfileList templateList;
 
 	BotProfile defaultProfile;
 
-	//
-	// Parse the BotProfile.db into BotProfile instances
-	//
 	while( true )
 	{
 		dataFile = SharedParse( dataFile );
@@ -180,7 +143,6 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 			const int BufLen = 64;
 			char skinName[BufLen];
 
-			// get skin name
 			dataFile = SharedParse( dataFile );
 			if (!dataFile)
 			{
@@ -191,7 +153,6 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 			token = SharedGetToken();
 			snprintf( skinName, BufLen, "%s", token );
 
-			// get attribute name
 			dataFile = SharedParse( dataFile );
 			if (!dataFile)
 			{
@@ -207,7 +168,6 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 				return;
 			}
 
-			// eat '='
 			dataFile = SharedParse( dataFile );
 			if (!dataFile)
 			{
@@ -223,7 +183,6 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 				return;
 			}
 
-			// get attribute value
 			dataFile = SharedParse( dataFile );
 			if (!dataFile)
 			{
@@ -237,17 +196,14 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 			bool skinExists = GetCustomSkinIndex( decoratedName ) > 0;
 			if ( m_nextSkin < NumCustomSkins && !skinExists )
 			{
-				// decorate the name
 				m_skins[ m_nextSkin ] = CloneString( decoratedName );
 
-				// construct the model filename
 				m_skinModelnames[ m_nextSkin ] = CloneString( token );
 				m_skinFilenames[ m_nextSkin ] = new char[ strlen(token)*2 + strlen("models/player//.mdl") + 1 ];
 				sprintf( m_skinFilenames[ m_nextSkin ], "models/player/%s/%s.mdl", token, token );
 				++m_nextSkin;
 			}
 
-			// eat 'End'
 			dataFile = SharedParse( dataFile );
 			if (!dataFile)
 			{
@@ -263,10 +219,9 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 				return;
 			}
 
-			continue; // it's just a custom skin - no need to do inheritance on a bot profile, etc.
+			continue;
 		}
 
-		// encountered a new profile
 		BotProfile *profile;
 
 		if (isDefault)
@@ -277,23 +232,19 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 		{
 			profile = new BotProfile;
 
-			// always inherit from Default
 			*profile = defaultProfile;
 		}
 
-		// do inheritance in order of appearance
 		if (!isTemplate && !isDefault)
 		{
 			const BotProfile *inherit = NULL;
 
-			// template names are separated by "+"
 			while(true)
 			{
 				char *c = strchr( token, '+' );
 				if (c)
 					*c = '\000';
 
-				// find the given template name
 				for( BotProfileList::iterator iter = templateList.begin(); iter != templateList.end(); ++iter )
 				{
 					if (!stricmp( (*iter)->GetName(), token ))
@@ -310,18 +261,16 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 					return;
 				}
 
-				// inherit the data
 				profile->Inherit( inherit, &defaultProfile );
 
 				if (c == NULL)
 					break;
-				
+
 				token = c+1;
 			}
 		}
 
 
-		// get name of this profile
 		if (!isDefault)
 		{
 			dataFile = SharedParse( dataFile );
@@ -333,22 +282,15 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 			}
 			profile->m_name = CloneString( SharedGetToken() );
 
-			/**
-			 * HACK HACK
-			 * Until we have a generalized means of storing bot preferences, we're going to hardcode the bot's
-			 * preference towards silencers based on his name.
-			 */
 			if ( profile->m_name[0] % 2 )
 			{
 				profile->m_prefersSilencer = true;
 			}
 		}
 
-		// read attributes for this profile
 		bool isFirstWeaponPref = true;
 		while( true )
 		{
-			// get next token
 			dataFile = SharedParse( dataFile );
 			if (!dataFile)
 			{
@@ -358,15 +300,12 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 			}
 			token = SharedGetToken();
 
-			// check for End delimiter
 			if (!stricmp( token, "End" ))
 				break;
 
-			// found attribute name - keep it
 			char attributeName[64];
 			strcpy( attributeName, token );
 
-			// eat '='
 			dataFile = SharedParse( dataFile );
 			if (!dataFile)
 			{
@@ -383,7 +322,6 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 				return;
 			}
 
-			// get attribute value
 			dataFile = SharedParse( dataFile );
 			if (!dataFile)
 			{
@@ -393,7 +331,6 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 			}
 			token = SharedGetToken();
 
-			// store value in appropriate attribute
 			if (!stricmp( "Aggression", attributeName ))
 			{
 				profile->m_aggression = atof(token) / 100.0f;
@@ -407,7 +344,6 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 				profile->m_skin = atoi(token);
 				if ( profile->m_skin == 0 )
 				{
-					// atoi() failed - try to look up a custom skin by name
 					profile->m_skin = GetCustomSkinIndex( token, filename );
 				}
 			}
@@ -429,7 +365,6 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 			}
 			else if (!stricmp( "WeaponPreference", attributeName ))
 			{
-				// weapon preferences override parent prefs
 				if (isFirstWeaponPref)
 				{
 					isFirstWeaponPref = false;
@@ -453,8 +388,6 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 				profile->m_reactionTime = atof(token);
 
 #ifndef GAMEUI_EXPORTS
-				// subtract off latency due to "think" update rate.
-				// In GameUI, we don't really care.
 				profile->m_reactionTime -= g_flBotFullThinkInterval;
 #endif
 
@@ -465,10 +398,8 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 			}
 			else if (!stricmp( "Difficulty", attributeName ))
 			{
-				// override inheritance
 				profile->m_difficultyFlags = 0;
 
-				// parse bit flags
 				while(true)
 				{
 					char *c = strchr( token, '+' );
@@ -481,7 +412,7 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 
 					if (c == NULL)
 						break;
-					
+
 					token = c+1;
 				}
 			}
@@ -510,12 +441,10 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 		{
 			if (isTemplate)
 			{
-				// add to template list
 				templateList.push_back( profile );
 			}
 			else
 			{
-				// add profile to the master list
 				m_profileList.push_back( profile );
 			}
 		}
@@ -523,12 +452,10 @@ void BotProfileManager::Init( const char *filename, unsigned int *checksum )
 
 	FREE_FILE( dataPointer );
 
-	// free the templates
 	for( BotProfileList::iterator iter = templateList.begin(); iter != templateList.end(); ++iter )
 		delete *iter;
 }
 
-//--------------------------------------------------------------------------------------------------------------
 BotProfileManager::~BotProfileManager( void )
 {
 	Reset();
@@ -541,10 +468,6 @@ BotProfileManager::~BotProfileManager( void )
 	m_voiceBanks.clear();
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Free all bot profiles
- */
 void BotProfileManager::Reset( void )
 {
 	for( BotProfileList::iterator iter = m_profileList.begin(); iter != m_profileList.end(); ++iter )
@@ -572,10 +495,6 @@ void BotProfileManager::Reset( void )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------
-/**
- * Returns custom skin name at a particular index
- */
 const char * BotProfileManager::GetCustomSkin( int index )
 {
 	if ( index < FirstCustomSkin || index > LastCustomSkin )
@@ -586,10 +505,6 @@ const char * BotProfileManager::GetCustomSkin( int index )
 	return m_skins[ index - FirstCustomSkin ];
 }
 
-//--------------------------------------------------------------------------------------------------------
-/**
- * Returns custom skin filename at a particular index
- */
 const char * BotProfileManager::GetCustomSkinFname( int index )
 {
 	if ( index < FirstCustomSkin || index > LastCustomSkin )
@@ -600,10 +515,6 @@ const char * BotProfileManager::GetCustomSkinFname( int index )
 	return m_skinFilenames[ index - FirstCustomSkin ];
 }
 
-//--------------------------------------------------------------------------------------------------------
-/**
- * Returns custom skin modelname at a particular index
- */
 const char * BotProfileManager::GetCustomSkinModelname( int index )
 {
 	if ( index < FirstCustomSkin || index > LastCustomSkin )
@@ -614,10 +525,6 @@ const char * BotProfileManager::GetCustomSkinModelname( int index )
 	return m_skinModelnames[ index - FirstCustomSkin ];
 }
 
-//--------------------------------------------------------------------------------------------------------
-/**
- * Looks up a custom skin index by filename-decorated name (will decorate the name if filename is given)
- */
 int BotProfileManager::GetCustomSkinIndex( const char *name, const char *filename )
 {
 	const char * skinName = name;
@@ -640,10 +547,6 @@ int BotProfileManager::GetCustomSkinIndex( const char *name, const char *filenam
 }
 
 
-//--------------------------------------------------------------------------------------------------------
-/**
- * return index of the (custom) bot phrase db, inserting it if needed
- */
 int BotProfileManager::FindVoiceBankIndex( const char *filename )
 {
 	int index = 0;
@@ -662,18 +565,13 @@ int BotProfileManager::FindVoiceBankIndex( const char *filename )
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return random unused profile that matches the given difficulty level
- */
 const BotProfile *BotProfileManager::GetRandomProfile( BotDifficultyType difficulty, BotProfileTeamType team ) const
 {
 #ifndef RANDOM_LONG
-	return NULL;	// we don't need random profiles when we're not in the game dll
+	return NULL;
 #else
 	BotProfileList::const_iterator iter;
 
-	// count up valid profiles
 	int validCount = 0;
 	for( iter = m_profileList.begin(); iter != m_profileList.end(); ++iter )
 	{
@@ -686,7 +584,6 @@ const BotProfile *BotProfileManager::GetRandomProfile( BotDifficultyType difficu
 	if (validCount == 0)
 		return NULL;
 
-	// select one at random
 	int which = RANDOM_LONG( 0, validCount-1 );
 	for( iter = m_profileList.begin(); iter != m_profileList.end(); ++iter )
 	{

@@ -13,9 +13,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Half-Cat (Weapon)
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -83,11 +80,10 @@ BOOL CHalfCatWeapon::Deploy( void )
 void CHalfCatWeapon::Holster( int skiplocal )
 {
 	m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 0.5f;
-	if ( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] ) // Just holster it
+	if ( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] )
 		SendWeaponAnim( HALFCAT_DOWN, UseDecrement(), 0 );
 	else
 	{
-		// No more Half-Cats!
 		m_pPlayer->pev->weapons &= ~(1 << WEAPON_HALFCAT);
 		SetThink( &CHalfCatWeapon::DestroyItem );
 		pev->nextthink = gpGlobals->time + 0.1f;
@@ -103,13 +99,10 @@ void CHalfCatWeapon::PrimaryAttack( void )
 		TraceResult pTr;
 		Vector vecTraceOrigin;
 
-		// HACK HACK:  Ugly hacks to handle change in origin based on new physics code for players
-		// Move origin up if crouched and start trace a bit outside of body ( 20 units instead of 16 )
 		vecTraceOrigin = m_pPlayer->pev->origin;
 		if ( m_pPlayer->pev->flags & FL_DUCKING )
 			vecTraceOrigin = vecTraceOrigin - (VEC_HULL_MIN - VEC_DUCK_HULL_MIN);
 
-		// Find place to toss monster
 		UTIL_TraceLine( vecTraceOrigin + gpGlobals->v_forward * 20.0f, vecTraceOrigin + gpGlobals->v_forward * 64.0f, dont_ignore_monsters, NULL, &pTr );
 
 		SendWeaponAnim( HALFCAT_THROW, UseDecrement(), 0 );

@@ -9,8 +9,6 @@
 *
 ****/
 
-// GoldAudio engine, Xash3D FWGS / Android back-end (see am_music_engine.h)
-
 #include "hud.h"
 #include "cl_util.h"
 #include "parsemsg.h"
@@ -23,7 +21,6 @@
 
 CFMODEngine gFMOD;
 
-// HUD message to play music
 int __MsgFunc_FMOD( const char *pszName, int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
@@ -39,7 +36,6 @@ void CFMODEngine::Initialize( void )
 	if ( m_iSystemState > 0 )
 		return;
 
-	// Xash3D FWGS names it "musicvolume", GoldSrc "MP3Volume"
 	m_cvVolumeMusic = gEngfuncs.pfnGetCvarPointer( "musicvolume" );
 	if ( !m_cvVolumeMusic )
 		m_cvVolumeMusic = gEngfuncs.pfnGetCvarPointer( "MP3Volume" );
@@ -71,7 +67,6 @@ void CFMODEngine::PlayMusic( const char *_cMusic, const float _flVol, const bool
 	if ( m_iSystemState != 1 )
 		return;
 
-	// Empty name: fade the current track out
 	if ( !_cMusic || !_cMusic[0] )
 	{
 		if ( m_bPlaying )
@@ -83,7 +78,6 @@ void CFMODEngine::PlayMusic( const char *_cMusic, const float _flVol, const bool
 		return;
 	}
 
-	// New track requested while a fade was running: restore the player's volume
 	if ( m_bFadeOut )
 	{
 		m_bFadeOut = false;
@@ -138,7 +132,7 @@ void CFMODEngine::Update( void )
 	if ( m_flVolumeMultiplier <= 0.0f )
 	{
 		gEngfuncs.pfnClientCmd( "mp3 stop\n" );
-		ApplyVolume( 1.0f );	// give the player's volume back
+		ApplyVolume( 1.0f );
 		m_flVolumeMultiplier = 1.0f;
 		m_bFadeOut = false;
 		m_bPlaying = false;

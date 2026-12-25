@@ -8,17 +8,6 @@ This is free and unencumbered software released into the public domain.
 See https://unlicense.org for details.
 */
 
-/*
-PS4 applications aren't allowed to call chdir() and the kernel rejects
-relative paths, but the engine filesystem works relative to the game root.
-
-This file is linked into every PS4 image (eboot.bin and each .prx module)
-and the linker redirects file functions here with --wrap=<function>
-(see scripts/waifulib/ps4.py). Relative paths are resolved against
-emulated working directory, which is private to each image: modules don't
-share libc state on PS4 anyway.
-*/
-
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -50,7 +39,6 @@ int __real_rmdir( const char *path );
 int __real_access( const char *path, int mode );
 char *__real_getcwd( char *buf, size_t size );
 
-// collapses "." and ".." components and duplicate slashes of an absolute path
 static void PS4_NormalizePath( char *path )
 {
 	char *src = path, *dst = path;
@@ -72,7 +60,6 @@ static void PS4_NormalizePath( char *path )
 			{
 				src += 3;
 
-				// remove previous component
 				while( dst > path && *--dst != '/' );
 				continue;
 			}
@@ -83,7 +70,6 @@ static void PS4_NormalizePath( char *path )
 
 	*dst = 0;
 
-	// remove trailing slash, but keep root
 	if( dst > path + 1 && dst[-1] == '/' )
 		dst[-1] = 0;
 
@@ -94,7 +80,6 @@ static void PS4_NormalizePath( char *path )
 	}
 }
 
-// returns path that kernel will accept: original if absolute or no cwd set
 static const char *PS4_AbsPath( const char *path, char *buf, size_t size )
 {
 	if( !path || path[0] == '/' || !ps4_cwd[0] )
@@ -128,18 +113,6 @@ FILE *__wrap_fopen( const char *path, const char *mode )
 	return __real_fopen( PS4_AbsPath( path, buf, sizeof( buf )), mode );
 }
 
-/*
-=============================================================================
-
-	STRUCT STAT CONVERSION
-
-PS4 kernel fills FreeBSD 9 struct stat (16-bit mode and nlink),
-but OpenOrbis headers declare 32-bit mode_t, which shifts every
-following field by 8 bytes. Layout is detected at runtime on a file
-with known size, so this keeps working if the headers get fixed.
-
-=============================================================================
-*/
 typedef struct
 {
 	uint32_t dev;
@@ -163,14 +136,14 @@ typedef union
 {
 	ps4_kernel_stat_t kst;
 	struct stat st;
-	char pad[256]; // in case kernel structure is larger than we think
+	char pad[256];
 } ps4_stat_buf_t;
 
 enum
 {
 	PS4_STAT_UNKNOWN = 0,
-	PS4_STAT_NATIVE,  // kernel matches headers
-	PS4_STAT_FREEBSD, // needs conversion
+	PS4_STAT_NATIVE,
+	PS4_STAT_FREEBSD,
 };
 
 static int ps4_stat_layout;
@@ -181,7 +154,6 @@ static void PS4_DetectStatLayout( void )
 	off_t size;
 	int fd;
 
-	// default to what we've seen on real hardware
 	ps4_stat_layout = PS4_STAT_FREEBSD;
 
 	fd = __real_open( "/app0/eboot.bin", O_RDONLY, 0 );
@@ -202,7 +174,6 @@ static void PS4_DetectStatLayout( void )
 	close( fd );
 }
 
-// for diagnostics
 const char *PS4_GetStatLayout( void )
 {
 	if( ps4_stat_layout == PS4_STAT_UNKNOWN )
@@ -277,11 +248,6 @@ DIR *__wrap_opendir( const char *path )
 	return __real_opendir( PS4_AbsPath( path, buf, sizeof( buf )));
 }
 
-// The kernel returns raw directory records, unused ones (left by deleted files)
-// have inode 0. FreeBSD libc skips them in readdir, musl doesn't, so deleted
-// files were listed: the engine then tried to use a save file that was gone and
-// loading autosaves failed. The inode is the first field of struct dirent in
-// both FreeBSD and musl layouts, it's checked there to not depend on its name.
 struct dirent *__wrap_readdir( DIR *dir )
 {
 	struct dirent *ent;
@@ -422,7 +388,6 @@ char *__wrap_realpath( const char *path, char *resolved )
 		return NULL;
 	}
 
-	// no symlinks on PS4 user storage, normalization is enough
 	PS4_NormalizePath( buf );
 
 	if( __wrap_stat( buf, &st ) < 0 )
@@ -431,22 +396,10 @@ char *__wrap_realpath( const char *path, char *resolved )
 	if( !resolved )
 		return strdup( buf );
 
-	// POSIX requires PATH_MAX sized buffer here
 	snprintf( resolved, 4096, "%s", buf );
 	return resolved;
 }
 
-/*
-=============================================================================
-
-	NON-BLOCKING SOCKETS
-
-PS4 kernel refuses fcntl( F_GETFL / F_SETFL ) on sockets, so neither the
-engine nor musl (socket() with SOCK_NONBLOCK, used by DNS resolver) can make
-them non-blocking. Fall back to SO_NBIO socket option and FIONBIO ioctl.
-
-=============================================================================
-*/
 #define PS4_SO_NBIO   0x1200
 #define PS4_FIONBIO   0x8004667e
 #define PS4_MAX_FDS   4096
@@ -466,7 +419,7 @@ static int PS4_IsSocket( int fd )
 
 static int PS4_SetSocketNonBlocking( int fd, int on )
 {
-	if( setsockopt( fd, 0xffff /* SOL_SOCKET */, PS4_SO_NBIO, &on, sizeof( on )) < 0
+	if( setsockopt( fd, 0xffff , PS4_SO_NBIO, &on, sizeof( on )) < 0
 		&& ioctl( fd, PS4_FIONBIO, &on ) < 0 )
 		return -1;
 

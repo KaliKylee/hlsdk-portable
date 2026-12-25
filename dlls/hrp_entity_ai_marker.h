@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// AI marker for Half-Cat
-//=========================================================
 
 class CAIMarker : public CBaseAnimating
 {

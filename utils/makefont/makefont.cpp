@@ -26,7 +26,7 @@ extern "C"
 
 #define DEFAULT_FONT "Arial"
 
-#define FONT_TAG	6  // Font's are the 6th tag after the TYP_LUMPY base ( 64 )...i.e., type == 70
+#define FONT_TAG	6
 
 BOOL		bItalic = FALSE;
 BOOL		bBold   = FALSE;
@@ -35,13 +35,6 @@ BOOL		bUnderline = FALSE;
 char		fontname[ 256 ];
 int			pointsize[3] = { 9, 11, 15 };
 
-/*
-=================
-zeromalloc
-
-Allocates and zeroes memory
-=================
-*/
 void *zeromalloc( size_t size )
 {
 	unsigned char *pbuffer;
@@ -56,14 +49,6 @@ void *zeromalloc( size_t size )
 	return ( void * )pbuffer;
 }
 
-/*
-=================
-Draw_SetupConsolePalette
-
-Set's the palette to full brightness ( 192 ) and 
-set's up palette entry 0 -- black
-=================
-*/
 void Draw_SetupConsolePalette( unsigned char *pal )
 {
 	unsigned char *pPalette;
@@ -81,13 +66,11 @@ void Draw_SetupConsolePalette( unsigned char *pal )
 		pPalette[3 * i + 2 ] = i;
 	}
 
-	// Set palette zero correctly
 	pPalette[ 0 ] = 0;
 	pPalette[ 1 ] = 0;
 	pPalette[ 2 ] = 0;
 }
 
-//DJXX added for debugging
 BOOL WriteDIB(LPTSTR szFile, HANDLE hDIB)
 {
 	BITMAPFILEHEADER	hdr;
@@ -104,8 +87,7 @@ BOOL WriteDIB(LPTSTR szFile, HANDLE hDIB)
 
 	int nColors = 1 << lpbi->biBitCount;
 
-	// Fill in the fields of the file header 
-	hdr.bfType = ((WORD)('M' << 8) | 'B');	// is always "BM"
+	hdr.bfType = ((WORD)('M' << 8) | 'B');
 	hdr.bfSize = GlobalSize(hDIB) + sizeof(hdr);
 	printf("WriteDIB. Error code = %i\n",GetLastError());
 	hdr.bfReserved1 = 0;
@@ -113,26 +95,14 @@ BOOL WriteDIB(LPTSTR szFile, HANDLE hDIB)
 	hdr.bfOffBits = (DWORD)(sizeof(hdr)+lpbi->biSize +
 		nColors * sizeof(RGBQUAD));
 
-	// Write the file header 
 	SafeWrite(file, &hdr, sizeof(hdr));
 
-	// Write the DIB header and the bits 
 	SafeWrite(file, lpbi, GlobalSize(hDIB));
 	fclose(file);
 	return TRUE;
 }
 
 
-/*
-=================
-CreateProportionalConsoleFont
-
-Renders TT font into memory dc and creates appropriate qfont_t structure
-=================
-*/
-//DJXX: New version, draws chararacters closely to each other without spaces
-
-// YWB:  Sigh, VC 6.0's global optimizer causes weird stack fixups in release builds.  Disable the globabl optimizer for this function.
 #pragma optimize( "g", off )
 qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItalic, BOOL bUnderline, BOOL bBold, int *outsize)
 {
@@ -158,31 +128,27 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 	qfont_t *pqf = NULL;
 	int fullsize;
 	int w = 16;
-	//int h = (128 - 32) / 16;
 	int h = (256 - 32) / 16;
 	int charheight = nPointSize + 5;
-	int charwidth = 16;//now used only for calculating width of wad texture
+	int charwidth = 16;
 	int fontcharwidth;
 	int edge = 1;
 	RECT rcChar;
-	boolean lShadow = true;//draw shadow instead of outline
+	boolean lShadow = true;
 
-	// Create the font
-	fnt = CreateFont(-nPointSize, 0, 0, 0, bBold ? FW_HEAVY : FW_MEDIUM, bItalic, bUnderline, 0, /*ANSI_CHARSET*/DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, PROOF_QUALITY, VARIABLE_PITCH | FF_DONTCARE, pszFont);
+	fnt = CreateFont(-nPointSize, 0, 0, 0, bBold ? FW_HEAVY : FW_MEDIUM, bItalic, bUnderline, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, PROOF_QUALITY, VARIABLE_PITCH | FF_DONTCARE, pszFont);
 
 	bits = NULL;
 
-	fullsize = sizeof(qfont_t)-4 + (/*128*/256 * w * charwidth) + sizeof(short)+768 + 64;
+	fullsize = sizeof(qfont_t)-4 + ( 256 * w * charwidth) + sizeof(short)+768 + 64;
 
-	// Store off final size
 	*outsize = fullsize;
 
 	pqf = (qfont_t *)zeromalloc(fullsize);
 	pqdata = (unsigned char *)pqf + sizeof(qfont_t)-4;
 
-	pPalette = pqdata + (/*128*/256 * w * charwidth);
+	pPalette = pqdata + ( 256 * w * charwidth);
 
-	// Configure palette
 	Draw_SetupConsolePalette(pPalette);
 
 	hdc = GetDC(NULL);
@@ -193,7 +159,7 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 	if (GetTextMetrics(hmemDC, &tm))
 	{
 		fontcharwidth = tm.tmMaxCharWidth;
-		if (fontcharwidth % 2)//hack: on odd values of fontcharwidth, bitmaps pixel check gives false triggering
+		if (fontcharwidth % 2)
 			fontcharwidth++;
 	}
 	else {
@@ -201,7 +167,7 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 	}
 
 	if (lShadow)
-		charheight += edge;//adding 1 pixel to bottom for shadowing
+		charheight += edge;
 
 	rc.top = 0;
 	rc.left = 0;
@@ -214,10 +180,8 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 	SetTextColor(hmemDC, 0x00ffffff);
 	SetBkMode(hmemDC, TRANSPARENT);
 
-	// Paint black background
 	FillRect(hmemDC, &rc, (HBRUSH)GetStockObject(BLACK_BRUSH));
 
-	// Draw character set into memory DC
 	for (j = 0; j < h; j++)
 	{
 		for (i = 0; i < w; i++)
@@ -227,10 +191,7 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 
 			c = (unsigned char)(startchar + j * w + i);
 
-			// Only draw printable characters, of course
-			//if ( isprint( c ) && c <= 127 )
 			{
-				// Draw it.
 				rcChar.left = x + 1;
 				rcChar.top = y + 1;
 				rcChar.right = x + fontcharwidth - 1;
@@ -241,7 +202,6 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 		}
 	}
 
-	// Now turn the qfont into raw format
 	memset(&tempbmi, 0, sizeof(BITMAPINFO));
 
 	pbmheader = (BITMAPINFOHEADER *)&tempbmi;
@@ -253,36 +213,29 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 	pbmheader->biBitCount = 1;
 	pbmheader->biCompression = BI_RGB;
 
-	// Find out how big the bitmap is
 	nScans = GetDIBits(hmemDC, hbm, 0, h * charheight, NULL, &tempbmi, DIB_RGB_COLORS);
 
-	// Allocate space for all bits
 	pbmi = (BITMAPINFO *)zeromalloc(sizeof (BITMAPINFOHEADER)+2 * sizeof(RGBQUAD)+pbmheader->biSizeImage);
 
 	memcpy(pbmi, &tempbmi, sizeof(BITMAPINFO));
 
 	bits = (unsigned char *)pbmi + sizeof(BITMAPINFOHEADER)+2 * sizeof(RGBQUAD);
 
-	// Now read in bits
 	nScans = GetDIBits(hmemDC, hbm, 0, h * charheight, bits, pbmi, DIB_RGB_COLORS);
 
 	if (nScans > 0)
 	{
-#if 0 //for debugging
-		char sz[128];//DJXX write dib to file
+#if 0
+		char sz[128];
 		sprintf(sz, "font_%s_%i.bmp", pszFont, nPointSize);
 		WriteDIB(sz, pbmi);
 #endif
-		// Now convert to proper raw format
-		//
-		// Now get results from dib
-		pqf->height = /*128*/256; // Always set to 128
+		pqf->height = 256;
 		pqf->width = charwidth;
 		pqf->rowheight = charheight;
 		pqf->rowcount = h;
 		pCur = pqdata;
 
-		// Set everything to index 255 ( 0xff ) == transparent
 		memset(pCur, 0xFF, w * charwidth * pqf->height);
 
 		int k = 0, dest_x = 0, dest_y = 0;
@@ -291,17 +244,15 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 			for (i = 0; i < w; i++)
 			{
 				int rightmost, leftmost, realcharwidth;
-				
+
 				x = i * fontcharwidth;
 				y = j * charheight;
 
-				//c = (char)( startchar + j * w + i ); here was memory bug
 				c = (unsigned char)(startchar + j * w + i);
 
 				rightmost = 0;
 				leftmost = fontcharwidth;
 
-				//Calculate real width of the character
 				for (y1 = 0; y1 < charheight; y1++)
 					for (x1 = 0; x1 < fontcharwidth; x1++)
 					{
@@ -309,7 +260,7 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 
 						src_offset = (y + y1) * w * fontcharwidth + x + x1;
 
-						if (bits[src_offset >> 3] & (1 << (7 - src_offset & 7)))//on odd values of fontcharwidth this check gives false triggering
+						if (bits[src_offset >> 3] & (1 << (7 - src_offset & 7)))
 						{
 							if (x1 > rightmost)
 								rightmost = x1;
@@ -318,7 +269,7 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 								leftmost = x1;
 						}
 					}
-				if (leftmost > rightmost)//empty characters
+				if (leftmost > rightmost)
 				{
 					leftmost = 0;
 					rightmost = 7;
@@ -330,8 +281,8 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 
 				realcharwidth = rightmost - leftmost + 1;
 				pqf->fontinfo[c].charwidth = realcharwidth;
-				
-				if (dest_x + realcharwidth >= w * charwidth)//if it not fits on current line then carry it to the next line
+
+				if (dest_x + realcharwidth >= w * charwidth)
 				{
 					dest_x = 0;
 					k++;
@@ -343,7 +294,6 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 				if (lShadow)
 				{
 					int shift = edge;
-					//Draw shadow by shifting character to 1 pixel right and down 
 					for (y1 = 0; y1 < charheight; y1++)
 						for (x1 = 0; x1 < realcharwidth; x1++)
 						{
@@ -352,20 +302,16 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 							src_offset = (y + y1) * w * fontcharwidth + x + x1 + leftmost;
 							dest_offset = (dest_y + shift + y1) * w * charwidth + (dest_x + shift + x1);
 
-							// Dest
 							pCur = pqdata + dest_offset;
 
 							if (bits[src_offset >> 3] & (1 << (7 - src_offset & 7)))
 							{
-								// Near Black
-								//pCur[0] = 32;
-								pCur[0] = 0;//full black so shadow remains black even it's coloured text
+								pCur[0] = 0;
 							}
 						}
 				}
 				else
 				{
-					// Put black pixels below and to the right of each pixel(outline)
 					for (y1 = edge; y1 < charheight - edge; y1++)
 						for (x1 = 0; x1 < realcharwidth; x1++)
 						{
@@ -375,24 +321,21 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 
 							dest_offset = (dest_y + y1) * w * charwidth + (dest_x + x1);
 
-							// Dest
 							pCur = pqdata + dest_offset;
 
 							for (xx0 = -edge; xx0 <= edge; xx0++)
 								for (yy0 = -edge; yy0 <= edge; yy0++)
 								{
-									src_offset = (y + y1 + yy0) * w * fontcharwidth + x + x1 + xx0 + leftmost;//adding shift
+									src_offset = (y + y1 + yy0) * w * fontcharwidth + x + x1 + xx0 + leftmost;
 
 									if (bits[src_offset >> 3] & (1 << (7 - src_offset & 7)))
 									{
-										// Near Black
 										pCur[0] = 32;
 									}
 								}
 						}
 				}
 
-				// Now copy in the actual font pixels
 				for (y1 = 0; y1 < charheight; y1++)
 					for (x1 = 0; x1 < realcharwidth; x1++)
 					{
@@ -401,7 +344,6 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 						src_offset = (y + y1) * w * fontcharwidth + x + x1 + leftmost;
 						dest_offset = (dest_y + y1) * w * charwidth + (dest_x + x1);
 
-						// Dest
 						pCur = pqdata + dest_offset;
 
 						if (bits[src_offset >> 3] & (1 << (7 - src_offset & 7)))
@@ -412,7 +354,6 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 				dest_x += realcharwidth;
 			}
 	}
-	// Free memory bits
 	free(pbmi);
 	SelectObject(hmemDC, oldfnt);
 	DeleteObject(fnt);
@@ -429,15 +370,6 @@ qfont_t *CreateProportionalConsoleFont(char *pszFont, int nPointSize, BOOL bItal
 #pragma optimize( "g", on )
 
 
-/*
-=================
-CreateConsoleFont
-
-Renders TT font into memory dc and creates appropriate qfont_t structure
-=================
-*/
-//DJXX: original version, just added drawing of locale characters and fixed memory bug.
-// YWB:  Sigh, VC 6.0's global optimizer causes weird stack fixups in release builds.  Disable the globabl optimizer for this function.
 #pragma optimize( "g", off )
 qfont_t *CreateConsoleFont( char *pszFont, int nPointSize, BOOL bItalic, BOOL bUnderline, BOOL bBold, int *outsize )
 {
@@ -462,28 +394,24 @@ qfont_t *CreateConsoleFont( char *pszFont, int nPointSize, BOOL bItalic, BOOL bU
 	qfont_t *pqf = NULL;
 	int fullsize;
 	int w = 16;
-	//int h = (128-32)/16;
 	int h = (256 - 32) / 16;
 	int charheight = nPointSize + 5;
 	int charwidth = 16;
 	RECT rcChar;
 
-	// Create the font
-	fnt = CreateFont( -nPointSize, 0, 0, 0, bBold ? FW_HEAVY : FW_MEDIUM, bItalic, bUnderline, 0, /*ANSI_CHARSET*/DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, PROOF_QUALITY, VARIABLE_PITCH | FF_DONTCARE, pszFont );
+	fnt = CreateFont( -nPointSize, 0, 0, 0, bBold ? FW_HEAVY : FW_MEDIUM, bItalic, bUnderline, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, PROOF_QUALITY, VARIABLE_PITCH | FF_DONTCARE, pszFont );
 
 	bits = NULL;
 
-	fullsize = sizeof( qfont_t ) - 4 + ( /*128*/256 * w * charwidth ) + sizeof(short) + 768 + 64;
+	fullsize = sizeof( qfont_t ) - 4 + ( 256 * w * charwidth ) + sizeof(short) + 768 + 64;
 
-	// Store off final size
 	*outsize = fullsize;
 
 	pqf = ( qfont_t * )zeromalloc( fullsize );
 	pqdata = (unsigned char *)pqf + sizeof( qfont_t ) - 4;
 
-	pPalette = pqdata + ( /*128*/256 * w * charwidth);
+	pPalette = pqdata + ( 256 * w * charwidth);
 
-	// Configure palette
 	Draw_SetupConsolePalette( pPalette );
 
 	hdc		= GetDC( NULL );
@@ -501,10 +429,8 @@ qfont_t *CreateConsoleFont( char *pszFont, int nPointSize, BOOL bItalic, BOOL bU
 	SetTextColor( hmemDC, 0x00ffffff );
 	SetBkMode( hmemDC, TRANSPARENT );
 
-	// Paint black background
 	FillRect( hmemDC, &rc, (HBRUSH)GetStockObject( BLACK_BRUSH ) );
-   
-	// Draw character set into memory DC
+
 	for ( j = 0; j < h; j++ )
 	{
 		for ( i = 0; i < w; i++ )
@@ -514,21 +440,17 @@ qfont_t *CreateConsoleFont( char *pszFont, int nPointSize, BOOL bItalic, BOOL bU
 
 			c = (unsigned char)( startchar + j * w + i );
 
-			// Only draw printable characters, of course
-			//if ( isprint( c ) && c <= 127 )
 			{
-				// Draw it.
 				rcChar.left		= x + 1;
 				rcChar.top		= y + 1;
 				rcChar.right	= x + charwidth - 1;
 				rcChar.bottom	= y + charheight - 1;
-				
+
 				DrawText( hmemDC, (char *)&c, 1, &rcChar, DT_NOPREFIX | DT_LEFT );
 			}
 		}
 	}
 
-	// Now turn the qfont into raw format
 	memset( &tempbmi, 0, sizeof( BITMAPINFO ) );
 	pbmheader = ( BITMAPINFOHEADER * )&tempbmi;
 
@@ -539,37 +461,30 @@ qfont_t *CreateConsoleFont( char *pszFont, int nPointSize, BOOL bItalic, BOOL bU
 	pbmheader->biBitCount = 1;
 	pbmheader->biCompression = BI_RGB;
 
-	// Find out how big the bitmap is
 	nScans = GetDIBits( hmemDC, hbm, 0, h * charheight, NULL, &tempbmi, DIB_RGB_COLORS );
 
-	// Allocate space for all bits
 	pbmi = ( BITMAPINFO * )zeromalloc( sizeof ( BITMAPINFOHEADER ) + 2 * sizeof( RGBQUAD ) + pbmheader->biSizeImage );
 
 	memcpy( pbmi, &tempbmi, sizeof( BITMAPINFO ) );
 
 	bits = ( unsigned char * )pbmi + sizeof( BITMAPINFOHEADER ) + 2 * sizeof( RGBQUAD ); 
 
-	// Now read in bits
 	nScans = GetDIBits( hmemDC, hbm, 0, h * charheight, bits, pbmi, DIB_RGB_COLORS );
 
 	if ( nScans > 0 )
 	{
-#if 0 //for debugging
-		char sz[128];//DJXX write dib to file
+#if 0
+		char sz[128];
 		sprintf(sz, "font_%s_%i.bmp", pszFont, nPointSize);
 		WriteDIB(sz, pbmi);
 #endif
 
-		// Now convert to proper raw format
-		//
-		// Now get results from dib
-		pqf->height = /*128*/256; // Always set to 128
+		pqf->height = 256;
 		pqf->width = charwidth;
 		pqf->rowheight = charheight;
 		pqf->rowcount = h;
 		pCur = pqdata;
-		
-		// Set everything to index 255 ( 0xff ) == transparent
+
 		memset( pCur, 0xFF, w * charwidth * pqf->height );
 
 		for ( j = 0; j < h; j++ )
@@ -582,7 +497,6 @@ qfont_t *CreateConsoleFont( char *pszFont, int nPointSize, BOOL bItalic, BOOL bU
 				y = j * charheight;
 
 
-				//c = (char)( startchar + j * w + i ); here was memory bug
 				c = (unsigned char)(startchar + j * w + i);
 
 				pqf->fontinfo[ c ].charwidth = charwidth;
@@ -590,25 +504,18 @@ qfont_t *CreateConsoleFont( char *pszFont, int nPointSize, BOOL bItalic, BOOL bU
 
 				bestwidth = 0;
 
-				// In this first pass, place the black drop shadow so characters draw ok in the engine against
-				//  most backgrounds.
-				// YWB:  FIXME, apply a box filter and enable blending?
-#if 0//DJXX: we already did that for a whole image by memset
-				// Make it all transparent for starters
+#if 0
 				for ( y1 = 0; y1 < charheight; y1++ )
 				{
 					for ( x1 = 0; x1 < charwidth; x1++ )
 					{
 						int offset;
 						offset = ( y + y1 ) * w * charwidth + x + x1 ;
-						// Dest
 						pCur = pqdata + offset;
-						// Assume transparent
 						pCur[0] = 255;
 					}
 				}
 #endif
-				// Put black pixels below and to the right of each pixel
 				for ( y1 = edge; y1 < charheight - edge; y1++ )
 				{
 					for ( x1 = 0; x1 < charwidth; x1++ )
@@ -620,7 +527,6 @@ qfont_t *CreateConsoleFont( char *pszFont, int nPointSize, BOOL bItalic, BOOL bU
 
 						offset = ( y + y1 ) * w * charwidth + x + x1 ;
 
-						// Dest
 						pCur = pqdata + offset;
 
 						for ( xx0 = -edge; xx0 <= edge; xx0++ )
@@ -631,7 +537,6 @@ qfont_t *CreateConsoleFont( char *pszFont, int nPointSize, BOOL bItalic, BOOL bU
 
 								if ( bits[ srcoffset >> 3 ] & ( 1 << ( 7 - srcoffset & 7 ) ) )
 								{
-									// Near Black
 									pCur[0] = 32;
 								}
 							}
@@ -639,7 +544,6 @@ qfont_t *CreateConsoleFont( char *pszFont, int nPointSize, BOOL bItalic, BOOL bU
 					}
 				}
 
-				// Now copy in the actual font pixels
 				for ( y1 = 0; y1 < charheight; y1++ )
 				{
 					for ( x1 = 0; x1 < charwidth; x1++ )
@@ -648,7 +552,6 @@ qfont_t *CreateConsoleFont( char *pszFont, int nPointSize, BOOL bItalic, BOOL bU
 
 						offset = ( y + y1 ) * w * charwidth + x + x1;
 
-						// Dest
 						pCur = pqdata + offset;
 
 						if ( bits[ offset >> 3 ] & ( 1 << ( 7 - offset & 7 ) ) )
@@ -658,63 +561,28 @@ qfont_t *CreateConsoleFont( char *pszFont, int nPointSize, BOOL bItalic, BOOL bU
 								bestwidth = x1;
 							}
 
-							// Full color
-							// FIXME:  Enable true palette support in engine?
 							pCur[0] = 192;
 						}
 					}
 				}
 
-				// bestwidth += 1;
-				/*
-				// Now blend it
-				for ( y1 = 0; y1 < charheight; y1++ )
-				{
-					for ( x1 = 0; x1 < charwidth; x1++ )
-					{
-						int offset;
-
-						offset = ( y + y1 ) * w * charwidth + x + x1;
-
-						// Dest
-						pCur = pqdata + offset;
-
-						if ( bits[ offset >> 3 ] & ( 1 << ( 7 - offset & 7 ) ) )
-						{
-							if ( x1 > bestwidth )
-							{
-								bestwidth = x1;
-							}
-
-							// Full color
-							// FIXME:  Enable true palette support in engine?
-							pCur[0] = 192;
-						}
-					}
-				}
-				*/
-
-				// Space character width
 				if ( c == 32 )
 				{
 					bestwidth = 8;
 				}
 				else
 				{
-					// Small characters needs can be padded a bit so they don't run into each other
 					if ( bestwidth <= 14 )
 					{
 						bestwidth += 2;
 					}
 				}
-				
-				// Store off width
+
 				pqf->fontinfo[ c ].charwidth = bestwidth;
 			}
 		}
 	}
 
-	// Free memory bits
 	free ( pbmi );
 
 	SelectObject( hmemDC, oldfnt );
@@ -732,12 +600,6 @@ qfont_t *CreateConsoleFont( char *pszFont, int nPointSize, BOOL bItalic, BOOL bU
 
 #pragma optimize( "g", on )
 
-/*
-=================
-main
-
-=================
-*/
 int main(int argc, char* argv[])
 {
 	int		i;
@@ -751,7 +613,7 @@ int main(int argc, char* argv[])
 	strcpy( fontname, DEFAULT_FONT );
 
 	printf("makefont.exe Version 2.0 by valve and DJXX (%s)\n", __DATE__ );
-	
+
 	printf ("----- Creating Console Font ----\n");
 
 	for (i=1 ; i<argc ; i++)
@@ -804,32 +666,25 @@ int main(int argc, char* argv[])
 
 	start = timeGetTime();
 
-	// Create the fonts
 	for ( i = 0 ; i < 3; i++ )
 	{
 		fonts[ i ] = CreateProportionalConsoleFont( fontname, pointsize[i], bItalic, bUnderline, bBold, &outsize[ i ] );
-		//fonts[i] = CreateConsoleFont(fontname, pointsize[i], bItalic, bUnderline, bBold, &outsize[i]);
 	}
 
-	// Create wad file
 	strcpy (destfile, argv[argc - 1]);
 	StripExtension (destfile);
 	DefaultExtension (destfile, ".wad");
 
 	NewWad( destfile, false );
 
-	// Add fonts as lumps
 	for ( i = 0; i < 3; i++ )
 	{
 		sprintf( sz, "font%i", i );
 		AddLump( sz, fonts[ i ], outsize[ i ], TYP_LUMPY + FONT_TAG, false );
 	}
 
-	// Store results as a WAD3
-	// NOTE:  ( should be named fonts.wad in the valve\ subdirectory )
 	WriteWad( 3 );
 
-	// Clean up memory
 	for ( i = 0 ; i < 3; i++ )
 	{
 		free( fonts[ i ] );
@@ -838,8 +693,7 @@ int main(int argc, char* argv[])
 	end = timeGetTime ();
 
 	printf ( "%5.5f seconds elapsed\n", (float)( end - start )/1000.0 );
-	
-	// Display for a second since it might not be running from command prompt
+
 	Sleep( 1000 );
 	return 0;
 }

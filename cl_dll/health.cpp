@@ -12,11 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-// Health.cpp
-//
-// implementation of CHudHealth class
-//
 
 #include "stdio.h"
 #include "stdlib.h"
@@ -73,11 +68,9 @@ int CHudHealth::Init(void)
 
 void CHudHealth::Reset( void )
 {
-	// make sure the pain compass is cleared when the player respawns
 	m_fAttackFront = m_fAttackRear = m_fAttackRight = m_fAttackLeft = 0;
 
 
-	// force all the flashing damage icons to expire
 	m_bitsDamage = 0;
 	for ( int i = 0; i < NUM_DMG_TYPES; i++ )
 	{
@@ -99,13 +92,11 @@ int CHudHealth::VidInit(void)
 
 int CHudHealth:: MsgFunc_Health(const char *pszName,  int iSize, void *pbuf )
 {
-	// TODO: update local health data
 	BEGIN_READ( pbuf, iSize );
 	int x = READ_BYTE();
 
 	m_iFlags |= HUD_ACTIVE;
 
-	// Only update the fade if we've changed health
 	if (x != m_iHealth)
 	{
 		m_fFade = FADE_TIME;
@@ -120,9 +111,9 @@ int CHudHealth:: MsgFunc_Damage(const char *pszName,  int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
 
-	int armor = READ_BYTE();	// armor
-	int damageTaken = READ_BYTE();	// health
-	long bitsDamage = READ_LONG(); // damage bits
+	int armor = READ_BYTE();
+	int damageTaken = READ_BYTE();
+	long bitsDamage = READ_LONG();
 
 	vec3_t vecFrom;
 
@@ -131,7 +122,6 @@ int CHudHealth:: MsgFunc_Damage(const char *pszName,  int iSize, void *pbuf )
 
 	UpdateTiles(gHUD.m_flTime, bitsDamage);
 
-	// Actually took damage?
 	if ( damageTaken > 0 || armor > 0 )
 		CalcDamageDirection(vecFrom);
 
@@ -139,8 +129,6 @@ int CHudHealth:: MsgFunc_Damage(const char *pszName,  int iSize, void *pbuf )
 }
 
 
-// Returns back a color from the
-// Green <-> Yellow <-> Red ramp
 void CHudHealth::GetPainColor( int &r, int &g, int &b )
 {
 	int iHealth = m_iHealth;
@@ -178,8 +166,7 @@ int CHudHealth::Draw(float flTime)
 
 	if ( !m_hSprite )
 		m_hSprite = LoadSprite(PAIN_NAME);
-	
-	// Has health changed? Flash the health #
+
 	if (m_fFade)
 	{
 		m_fFade -= (gHUD.m_flTimeDelta * 20);
@@ -189,22 +176,18 @@ int CHudHealth::Draw(float flTime)
 			m_fFade = 0;
 		}
 
-		// Fade the health number back to dim
-
 		a = MIN_ALPHA +  (m_fFade/FADE_TIME) * 128;
 
 	}
 	else
 		a = MIN_ALPHA;
 
-	// If health is getting low, make it bright red
 	if (m_iHealth <= 15)
 		a = 255;
-		
+
 	GetPainColor( r, g, b );
 	ScaleColors(r, g, b, a );
 
-	// Only draw health if we have the suit.
 	if (gHUD.m_iWeaponBits & (1<<(WEAPON_SUIT)))
 	{
 		HealthWidth = gHUD.GetSpriteRect(gHUD.m_HUD_number_0).right - gHUD.GetSpriteRect(gHUD.m_HUD_number_0).left;
@@ -292,12 +275,10 @@ int CHudHealth::DrawPain(float flTime)
 	int r, g, b;
 	int x, y, a, shade;
 
-	// TODO:  get the shift value of the health
-	a = 255;	// max brightness until then
+	a = 255;
 
 	float fFade = gHUD.m_flTimeDelta * 2;
-	
-	// SPR_Draw top
+
 	if (m_fAttackFront > 0.4)
 	{
 		GetPainColor(r,g,b);
@@ -367,12 +348,11 @@ int CHudHealth::DrawDamage(float flTime)
 		return 1;
 
 	UnpackRGB(r,g,b, RGB_YELLOWISH);
-	
+
 	a = (int)( fabs(sin(flTime*2)) * 256.0);
 
 	ScaleColors(r, g, b, a);
 
-	// Draw all the items
 	int i;
 	for (i = 0; i < NUM_DMG_TYPES; i++)
 	{
@@ -385,7 +365,6 @@ int CHudHealth::DrawDamage(float flTime)
 	}
 
 
-	// check for bits that should be expired
 	for ( i = 0; i < NUM_DMG_TYPES; i++ )
 	{
 		DAMAGE_IMAGE *pdmg = &m_dmg[i];
@@ -394,15 +373,14 @@ int CHudHealth::DrawDamage(float flTime)
 		{
 			pdmg->fExpire = V_min( flTime + DMG_IMAGE_LIFE, pdmg->fExpire );
 
-			if ( pdmg->fExpire <= flTime		// when the time has expired
-				&& a < 40 )						// and the flash is at the low point of the cycle
+			if ( pdmg->fExpire <= flTime
+				&& a < 40 )
 			{
 				pdmg->fExpire = 0;
 
 				int y = pdmg->y;
 				pdmg->x = pdmg->y = 0;
 
-				// move everyone above down
 				for (int j = 0; j < NUM_DMG_TYPES; j++)
 				{
 					pdmg = &m_dmg[j];
@@ -411,43 +389,38 @@ int CHudHealth::DrawDamage(float flTime)
 
 				}
 
-				m_bitsDamage &= ~giDmgFlags[i];  // clear the bits
+				m_bitsDamage &= ~giDmgFlags[i];
 			}
 		}
 	}
 
 	return 1;
 }
- 
+
 
 void CHudHealth::UpdateTiles(float flTime, long bitsDamage)
 {	
 	DAMAGE_IMAGE *pdmg;
 
-	// Which types are new?
 	long bitsOn = ~m_bitsDamage & bitsDamage;
-	
+
 	for (int i = 0; i < NUM_DMG_TYPES; i++)
 	{
 		pdmg = &m_dmg[i];
 
-		// Is this one already on?
 		if (m_bitsDamage & giDmgFlags[i])
 		{
-			pdmg->fExpire = flTime + DMG_IMAGE_LIFE; // extend the duration
+			pdmg->fExpire = flTime + DMG_IMAGE_LIFE;
 			if (!pdmg->fBaseline)
 				pdmg->fBaseline = flTime;
 		}
 
-		// Are we just turning it on?
 		if (bitsOn & giDmgFlags[i])
 		{
-			// put this one at the bottom
 			pdmg->x = giDmgWidth/8;
 			pdmg->y = ScreenHeight - giDmgHeight * 2;
 			pdmg->fExpire=flTime + DMG_IMAGE_LIFE;
-			
-			// move everyone else up
+
 			for (int j = 0; j < NUM_DMG_TYPES; j++)
 			{
 				if (j == i)
@@ -462,6 +435,5 @@ void CHudHealth::UpdateTiles(float flTime, long bitsDamage)
 		}	
 	}	
 
-	// damage bits are only turned on here;  they are turned off when the draw time has expired (in DrawDamage())
 	m_bitsDamage |= bitsDamage;
 }

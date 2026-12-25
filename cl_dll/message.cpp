@@ -12,11 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-// Message.cpp
-//
-// implementation of CHudMessage class
-//
 
 #include "hud.h"
 #include "cl_util.h"
@@ -27,7 +22,6 @@
 DECLARE_MESSAGE( m_Message, HudText )
 DECLARE_MESSAGE( m_Message, GameTitle )
 
-// 1 Global client_textmessage_t for custom messages that aren't in the titles.txt
 client_textmessage_t	g_pCustomMessage;
 char *g_pCustomName = "Custom";
 char g_pCustomText[1024];
@@ -57,7 +51,7 @@ void CHudMessage::Reset( void )
 {
  	memset( m_pMessages, 0, sizeof( m_pMessages[0] ) * maxHUDMessages );
 	memset( m_startTime, 0, sizeof( m_startTime[0] ) * maxHUDMessages );
-	
+
 	m_gameTitleTime = 0;
 	m_pGameTitle = NULL;
 }
@@ -100,7 +94,7 @@ int	CHudMessage::XPosition( float x, int width, int totalWidth )
 	else
 	{
 		if ( x < 0 )
-			xPos = (1.0 + x) * ScreenWidth - totalWidth;	// Alight right
+			xPos = (1.0 + x) * ScreenWidth - totalWidth;
 		else
 			xPos = x * ScreenWidth;
 	}
@@ -118,14 +112,13 @@ int CHudMessage::YPosition( float y, int height )
 {
 	int yPos;
 
-	if ( y == -1 )	// Centered?
+	if ( y == -1 )
 		yPos = (ScreenHeight - height) * 0.5;
 	else
 	{
-		// Alight bottom?
 		if ( y < 0 )
-			yPos = (1.0 + y) * ScreenHeight - height;	// Alight bottom
-		else // align top
+			yPos = (1.0 + y) * ScreenHeight - height;
+		else
 			yPos = y * ScreenHeight;
 	}
 
@@ -146,12 +139,11 @@ void CHudMessage::MessageScanNextChar( void )
 	srcRed = m_parms.pMessage->r1;
 	srcGreen = m_parms.pMessage->g1;
 	srcBlue = m_parms.pMessage->b1;
-	blend = 0;	// Pure source
+	blend = 0;
 	destRed = destGreen = destBlue = 0;
 
 	switch( m_parms.pMessage->effect )
 	{
-	// Fade-in / Fade-out
 	case 0:
 	case 1:
 		blend = m_parms.fadeBlend;
@@ -162,7 +154,7 @@ void CHudMessage::MessageScanNextChar( void )
 		if ( m_parms.charTime > m_parms.time )
 		{
 			srcRed = srcGreen = srcBlue = 0;
-			blend = 0;	// pure source
+			blend = 0;
 		}
 		else
 		{
@@ -173,7 +165,7 @@ void CHudMessage::MessageScanNextChar( void )
 				blend = m_parms.fadeBlend;
 			}
 			else if ( deltaTime > m_parms.pMessage->fxtime )
-				blend = 0;	// pure dest
+				blend = 0;
 			else
 			{
 				destRed = m_parms.pMessage->r2;
@@ -205,11 +197,10 @@ void CHudMessage::MessageScanStart( void )
 {
 	switch( m_parms.pMessage->effect )
 	{
-	// Fade-in / out with flicker
 	case 1:
 	case 0:
 		m_parms.fadeTime = m_parms.pMessage->fadein + m_parms.pMessage->holdtime;
-		
+
 
 		if ( m_parms.time < m_parms.pMessage->fadein )
 		{
@@ -220,10 +211,10 @@ void CHudMessage::MessageScanStart( void )
 			if ( m_parms.pMessage->fadeout > 0 )
 				m_parms.fadeBlend = (((m_parms.time - m_parms.fadeTime) / m_parms.pMessage->fadeout) * 255);
 			else
-				m_parms.fadeBlend = 255; // Pure dest (off)
+				m_parms.fadeBlend = 255;
 		}
 		else
-			m_parms.fadeBlend = 0;	// Pure source (on)
+			m_parms.fadeBlend = 0;
 		m_parms.charTime = 0;
 
 		if ( m_parms.pMessage->effect == 1 && (rand()%100) < 10 )
@@ -232,7 +223,7 @@ void CHudMessage::MessageScanStart( void )
 
 	case 2:
 		m_parms.fadeTime = (m_parms.pMessage->fadein * m_parms.length) + m_parms.pMessage->holdtime;
-		
+
 		if ( m_parms.time > m_parms.fadeTime && m_parms.pMessage->fadeout > 0 )
 			m_parms.fadeBlend = (((m_parms.time - m_parms.fadeTime) / m_parms.pMessage->fadeout) * 255);
 		else
@@ -249,7 +240,6 @@ void CHudMessage::MessageDrawScan( client_textmessage_t *pMessage, float time )
 	unsigned char line[80];
 
 	pText = pMessage->pMessage;
-	// Count lines
 	m_parms.lines = 1;
 	m_parms.time = time;
 	m_parms.pMessage = pMessage;
@@ -293,7 +283,7 @@ void CHudMessage::MessageDrawScan( client_textmessage_t *pMessage, float time )
 			m_parms.lineLength++;
 			pText++;
 		}
-		pText++;		// Skip LF
+		pText++;
 		line[m_parms.lineLength] = 0;
 
 		m_parms.x = XPosition( pMessage->x, m_parms.width, m_parms.totalWidth );
@@ -303,7 +293,7 @@ void CHudMessage::MessageDrawScan( client_textmessage_t *pMessage, float time )
 			m_parms.text = line[j];
 			int next = m_parms.x + gHUD.m_scrinfo.charWidths[ m_parms.text ];
 			MessageScanNextChar();
-			
+
 			if ( m_parms.x >= 0 && m_parms.y >= 0 && next <= ScreenWidth )
 				TextMessageDrawChar( m_parms.x, m_parms.y, m_parms.text, m_parms.r, m_parms.g, m_parms.b );
 			m_parms.x = next;
@@ -327,7 +317,6 @@ int CHudMessage::Draw( float fTime )
 		float localTime = gHUD.m_flTime - m_gameTitleTime;
 		float brightness;
 
-		// Maybe timer isn't set yet
 		if ( m_gameTitleTime > gHUD.m_flTime )
 			m_gameTitleTime = gHUD.m_flTime;
 
@@ -354,15 +343,13 @@ int CHudMessage::Draw( float fTime )
 			drawn = 1;
 		}
 	}
-	// Fixup level transitions
 	for ( i = 0; i < maxHUDMessages; i++ )
 	{
-		// Assume m_parms.time contains last time
 		if ( m_pMessages[i] )
 		{
 			pMessage = m_pMessages[i];
 			if ( m_startTime[i] > gHUD.m_flTime )
-				m_startTime[i] = gHUD.m_flTime + m_parms.time - m_startTime[i] + 0.2;	// Server takes 0.2 seconds to spawn, adjust for this
+				m_startTime[i] = gHUD.m_flTime + m_parms.time - m_startTime[i] + 0.2;
 		}
 	}
 
@@ -372,15 +359,13 @@ int CHudMessage::Draw( float fTime )
 		{
 			pMessage = m_pMessages[i];
 
-			// This is when the message is over
 			switch( pMessage->effect )
 			{
 			case 0:
 			case 1:
 				endTime = m_startTime[i] + pMessage->fadein + pMessage->fadeout + pMessage->holdtime;
 				break;
-			
-			// Fade in is per character in scanning messages
+
 			case 2:
 				endTime = m_startTime[i] + (pMessage->fadein * strlen( pMessage->pMessage )) + pMessage->fadeout + pMessage->holdtime;
 				break;
@@ -390,32 +375,24 @@ int CHudMessage::Draw( float fTime )
 			{
 				float messageTime = fTime - m_startTime[i];
 
-				// Draw the message
-				// effect 0 is fade in/fade out
-				// effect 1 is flickery credits
-				// effect 2 is write out (training room)
 				MessageDrawScan( pMessage, messageTime );
 
 				drawn++;
 			}
 			else
 			{
-				// The message is over
 				m_pMessages[i] = NULL;
 			}
 		}
 	}
 
-	// Remember the time -- to fix up level transitions
 	m_parms.time = gHUD.m_flTime;
-	// Don't call until we get another message
 	if ( !drawn )
 		m_iFlags &= ~HUD_ACTIVE;
 
 	return 1;
 }
 
-// Shepard : PARANOIA subtitles system
 void SubtitlesMessageAdd( client_textmessage_t *tempMessage );
 
 void CHudMessage::MessageAdd( const char *pName, float time )
@@ -427,12 +404,10 @@ void CHudMessage::MessageAdd( const char *pName, float time )
 	{
 		if ( !m_pMessages[i] )
 		{
-			// Trim off a leading # if it's there
 			if ( pName[0] == '#' ) 
 				tempMessage = TextMessageGet( pName+1 );
 			else
 				tempMessage = TextMessageGet( pName );
-			// If we couldnt find it in the titles.txt, just create it
 			if ( !tempMessage )
 			{
 				g_pCustomMessage.effect = 2;
@@ -441,7 +416,7 @@ void CHudMessage::MessageAdd( const char *pName, float time )
 				g_pCustomMessage.g2 = 110;
 				g_pCustomMessage.b2 = 0;
 				g_pCustomMessage.a2 = 0;
-				g_pCustomMessage.x = -1;		// Centered
+				g_pCustomMessage.x = -1;
 				g_pCustomMessage.y = 0.7;
 				g_pCustomMessage.fadein = 0.01;
 				g_pCustomMessage.fadeout = 1.5;
@@ -453,7 +428,7 @@ void CHudMessage::MessageAdd( const char *pName, float time )
 
 				tempMessage = &g_pCustomMessage;
 			}
-			else if ( tempMessage->effect == 3 ) // Shepard : PARANOIA's subtitles system
+			else if ( tempMessage->effect == 3 )
 			{
 				SubtitlesMessageAdd( tempMessage );
 				return;
@@ -463,13 +438,11 @@ void CHudMessage::MessageAdd( const char *pName, float time )
 			{
 				if ( m_pMessages[j] )
 				{
-					// is this message already in the list
 					if ( !strcmp( tempMessage->pMessage, m_pMessages[j]->pMessage ) )
 					{
 						return;
 					}
 
-					// get rid of any other messages in same location (only one displays at a time)
 					if ( fabs( tempMessage->y - m_pMessages[j]->y ) < 0.0001 )
 					{
 						if ( fabs( tempMessage->x - m_pMessages[j]->x ) < 0.0001 )
@@ -495,10 +468,8 @@ int CHudMessage::MsgFunc_HudText( const char *pszName,  int iSize, void *pbuf )
 	char *pString = READ_STRING();
 
 	MessageAdd( pString, gHUD.m_flTime );
-	// Remember the time -- to fix up level transitions
 	m_parms.time = gHUD.m_flTime;
 
-	// Turn on drawing
 	if ( !(m_iFlags & HUD_ACTIVE) )
 		m_iFlags |= HUD_ACTIVE;
 
@@ -513,7 +484,6 @@ int CHudMessage::MsgFunc_GameTitle( const char *pszName,  int iSize, void *pbuf 
 	{
 		m_gameTitleTime = gHUD.m_flTime;
 
-		// Turn on drawing
 		if ( !(m_iFlags & HUD_ACTIVE) )
 			m_iFlags |= HUD_ACTIVE;
 	}
@@ -525,10 +495,9 @@ void CHudMessage::MessageAdd(client_textmessage_t * newMessage )
 {
 	m_parms.time = gHUD.m_flTime;
 
-	// Turn on drawing
 	if ( !(m_iFlags & HUD_ACTIVE) )
 		m_iFlags |= HUD_ACTIVE;
-	
+
 	for ( int i = 0; i < maxHUDMessages; i++ )
 	{
 		if ( !m_pMessages[i] )

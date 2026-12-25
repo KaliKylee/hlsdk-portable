@@ -1,8 +1,3 @@
-// ====================================
-// Paranoia subtitle system interface
-//		written by BUzer
-// ====================================
-
 #include "hud.h"
 #include "cl_util.h"
 #include "const.h"
@@ -136,7 +131,6 @@ void CSubtitles::AddMessage( client_textmessage_t *pMsg )
 	client_textmessage_t *cPostMsgName = NULL;
 	if ( cText[0] == '$' )
 	{
-		// get postMsg
 		char postMsgName[64];
 		cText = gEngfuncs.COM_ParseFile( (char *)cText, postMsgName );
 		cPostMsgName = TextMessageGet( &postMsgName[1] );
@@ -216,7 +210,6 @@ void CSubtitles::paintBackground( void )
 				return;
 			}
 
-			// find oldest child to start fading int
 			float flMinTime = 99999.0f;
 			int i;
 			for ( i = 0; i < m_pLayer->getChildCount(); i++ )
@@ -231,7 +224,6 @@ void CSubtitles::paintBackground( void )
 
 			if ( !m_pCur )
 			{
-				// get cur from waiting queue
 				m_pCur = m_pWait;
 				if ( m_pCur )
 				{

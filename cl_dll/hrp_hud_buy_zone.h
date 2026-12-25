@@ -14,9 +14,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P HUD buy zone
-//=========================================================
 
 class CHudBuyZone : public CHudBase
 {
@@ -33,4 +30,4 @@ private:
 	HLSPRITE m_hIcon;
 };
 
-#endif // HRP_HUD_BUY_ZONE
+#endif

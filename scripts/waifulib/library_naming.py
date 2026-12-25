@@ -3,7 +3,6 @@
 
 from waflib import Configure, Errors, Utils
 
-# TODO: make generic
 CHECK_SYMBOL_EXISTS_FRAGMENT = '''
 #include "build.h"
 
@@ -19,8 +18,6 @@ int main(int argc, char** argv)
 }
 '''
 
-# generated(see comments in public/build.h)
-# cat build.h | grep '^#undef XASH' | awk '{ print "'\''" $2 "'\''," }'
 DEFINES = [
 'XASH_64BIT',
 'XASH_AMD64',
@@ -79,7 +76,6 @@ def configure(conf):
 
 	conf.multicheck(*tests, msg = '', mandatory = False, quiet = True)
 
-	# engine/common/build.c
 	if conf.env.XASH_ANDROID:
 		buildos = "android"
 	elif conf.env.XASH_WIN32:
@@ -99,7 +95,7 @@ def configure(conf):
 	elif conf.env.XASH_EMSCRIPTEN:
 		buildos = "emscripten"
 	elif conf.env.XASH_DOS4GW:
-		buildos = "dos4gw" # unused, just in case
+		buildos = "dos4gw"
 	elif conf.env.XASH_HAIKU:
 		buildos = "haiku"
 	elif conf.env.XASH_SERENITY:

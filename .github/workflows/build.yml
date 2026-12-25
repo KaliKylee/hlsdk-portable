@@ -1,6 +1,5 @@
 name: build
 
-# Somente Android (gamedir hrp). Gera o APK launcher e as libs por arquitetura.
 on:
   workflow_dispatch:
   push:
@@ -43,6 +42,13 @@ jobs:
         cp android/app/build/outputs/apk/release/*.apk out/hlrats-parasomnia.apk
         unzip -o out/hlrats-parasomnia.apk "lib/*" -d out/libs
         find out/libs -type f | sort
+
+    - name: Show APK info
+      run: |
+        SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+        AAPT2="$(ls -d "$SDK"/build-tools/*/aapt2 | sort -V | tail -n 1)"
+        "$AAPT2" dump badging out/hlrats-parasomnia.apk | grep -E "^(package|application-label|native-code|sdkVersion|launchable-activity)" || true
+        unzip -l out/hlrats-parasomnia.apk | grep -E "assets/" || true
 
     - name: Collect libs with symbols (para analise de crash)
       run: |

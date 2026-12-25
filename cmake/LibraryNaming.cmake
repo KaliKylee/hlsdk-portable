@@ -16,29 +16,6 @@ macro(check_group_build_target symbol group)
 	endif()
 endmacro()
 
-# So there is a problem:
-# 1. Total number of these symbols only grows, as we support more and more ports
-# 2. CMake don't have a way to check symbols in parallel (similar to Waf's multicheck)
-# 3. MSVC is incredibly slow at everything (startup, parsing, generating error)
-
-# Solution: group these symbols and set variable if one of them was found
-# this way we can reorder to reorder them by most common configurations
-# but we can't generate this list anymore! ... OR IS IT ???
-
-# Well, after reordering positions in engine's buildenums.h, we can partially autogenerate this list!
-# echo "check_build_target(XASH_64BIT)"
-# grep "#define PLATFORM" buildenums.h     | cut -d' ' -f 2 | cut -d_ -f 2- | awk '{ print "check_group_build_target(XASH_" $1 " XASH_PLATFORM)" }'
-# grep "#define ARCHITECTURE" buildenums.h | cut -d' ' -f 2 | cut -d_ -f 2- | awk '{ print "check_group_build_target(XASH_" $1 " XASH_ARCHITECTURE)"
-# grep "#define ENDIAN" buildenums.h  | cut -d' ' -f 2 | cut -d_ -f 2- | awk '{ print "check_group_build_target(XASH_" $1 "_ENDIAN XASH_ENDIANNESS)"}'
-# echo "if(XASH_ARM)"
-# grep '^#undef XASH' build.h | grep "XASH_ARM[v_]" |  awk '{ print "check_build_target(" $2 ")"}'
-# echo "endif()"
-# echo "if(XASH_RISCV)"
-# grep '^#undef XASH' build.h | grep "XASH_RISCV_" |  awk '{ print "check_build_target(" $2 ")"}'
-# echo "endif()"
-
-# NOTE: Android must have priority over Linux to work correctly, as Android matches both Linux and it's own macros!
-
 set(CMAKE_REQUIRED_INCLUDES "${PROJECT_SOURCE_DIR}/public/")
 check_build_target(XASH_64BIT)
 check_group_build_target(XASH_WIN32 XASH_PLATFORM)
@@ -91,13 +68,12 @@ check_build_target(XASH_TERMUX)
 endif()
 unset(CMAKE_REQUIRED_INCLUDES)
 
-# engine/common/build.c
 if(XASH_ANDROID)
 	set(BUILDOS "android")
 elseif(XASH_IOS)
 	set(BUILDOS "ios")
 elseif(XASH_WIN32 OR XASH_LINUX OR XASH_APPLE)
-	set(BUILDOS "") # no prefix for default OS
+	set(BUILDOS "")
 elseif(XASH_FREEBSD)
 	set(BUILDOS "freebsd")
 elseif(XASH_NETBSD)
@@ -134,7 +110,7 @@ if(XASH_AMD64)
 	set(BUILDARCH "amd64")
 elseif(XASH_X86)
 	if(XASH_WIN32 OR XASH_LINUX OR XASH_APPLE)
-		set(BUILDARCH "") # no prefix for default OS
+		set(BUILDARCH "")
 	else()
 		set(BUILDARCH "i386")
 	endif()

@@ -12,10 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-//  parsemsg.cpp
-//
-//--------------------------------------------------------------------------------------------------------------
 #include "parsemsg.h"
 #include <port.h>
 
@@ -44,49 +40,49 @@ void BEGIN_READ( void *buf, int size )
 int READ_CHAR( void )
 {
 	int     c;
-	
+
 	if (giRead + 1 > giSize)
 	{
 		giBadRead = true;
 		return -1;
 	}
-		
+
 	c = (signed char)gpBuf[giRead];
 	giRead++;
-	
+
 	return c;
 }
 
 int READ_BYTE( void )
 {
 	int     c;
-	
+
 	if (giRead+1 > giSize)
 	{
 		giBadRead = true;
 		return -1;
 	}
-		
+
 	c = (unsigned char)gpBuf[giRead];
 	giRead++;
-	
+
 	return c;
 }
 
 int READ_SHORT( void )
 {
 	int     c;
-	
+
 	if (giRead+2 > giSize)
 	{
 		giBadRead = true;
 		return -1;
 	}
-		
+
 	c = (short)( gpBuf[giRead] + ( gpBuf[giRead+1] << 8 ) );
-	
+
 	giRead += 2;
-	
+
 	return c;
 }
 
@@ -99,17 +95,17 @@ int READ_WORD( void )
 int READ_LONG( void )
 {
 	int     c;
-	
+
 	if (giRead+4 > giSize)
 	{
 		giBadRead = true;
 		return -1;
 	}
-		
+
  	c = gpBuf[giRead] + (gpBuf[giRead + 1] << 8) + (gpBuf[giRead + 2] << 16) + (gpBuf[giRead + 3] << 24);
-	
+
 	giRead += 4;
-	
+
 	return c;
 }
 
@@ -121,14 +117,12 @@ float READ_FLOAT( void )
 		float   f;
 		int     l;
 	} dat;
-	
+
 	dat.b[0] = gpBuf[giRead];
 	dat.b[1] = gpBuf[giRead+1];
 	dat.b[2] = gpBuf[giRead+2];
 	dat.b[3] = gpBuf[giRead+3];
 	giRead += 4;
-	
-//	dat.l = LittleLong (dat.l);
 
 	return dat.f;   
 }
@@ -144,7 +138,7 @@ char* READ_STRING( void )
 	do
 	{
 		if ( giRead+1 > giSize )
-			break; // no more characters
+			break;
 
 		c = READ_CHAR();
 		if (c == -1 || c == 0)
@@ -152,9 +146,9 @@ char* READ_STRING( void )
 		string[l] = c;
 		l++;
 	} while (l < sizeof(string)-1);
-	
+
 	string[l] = 0;
-	
+
 	return string;
 }
 
@@ -173,19 +167,16 @@ float READ_HIRESANGLE( void )
 	return (float)(READ_SHORT() * (360.0/65536));
 }
 
-//--------------------------------------------------------------------------------------------------------------
 BufferWriter::BufferWriter()
 {
 	Init( NULL, 0 );
 }
 
-//--------------------------------------------------------------------------------------------------------------
 BufferWriter::BufferWriter( unsigned char *buffer, int bufferLen )
 {
 	Init( buffer, bufferLen );
 }
 
-//--------------------------------------------------------------------------------------------------------------
 void BufferWriter::Init( unsigned char *buffer, int bufferLen )
 {
 	m_overflow = false;
@@ -194,7 +185,6 @@ void BufferWriter::Init( unsigned char *buffer, int bufferLen )
 	m_overallLength = bufferLen;
 }
 
-//--------------------------------------------------------------------------------------------------------------
 void BufferWriter::WriteByte( unsigned char data )
 {
 	if (!m_buffer || !m_remaining)
@@ -208,7 +198,6 @@ void BufferWriter::WriteByte( unsigned char data )
 	--m_remaining;
 }
 
-//--------------------------------------------------------------------------------------------------------------
 void BufferWriter::WriteLong( int data )
 {
 	if (!m_buffer || m_remaining < 4)
@@ -225,7 +214,6 @@ void BufferWriter::WriteLong( int data )
 	m_remaining -= 4;
 }
 
-//--------------------------------------------------------------------------------------------------------------
 void BufferWriter::WriteString( const char *str )
 {
 	if (!m_buffer || !m_remaining)
@@ -250,10 +238,7 @@ void BufferWriter::WriteString( const char *str )
 	m_buffer += len;
 }
 
-//--------------------------------------------------------------------------------------------------------------
 int BufferWriter::GetSpaceUsed()
 {
 	return m_overallLength - m_remaining;
 }
-
-//--------------------------------------------------------------------------------------------------------------

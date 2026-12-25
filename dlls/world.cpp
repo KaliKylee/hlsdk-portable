@@ -12,13 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-/*
-
-===== world.cpp ========================================================
-
-  precaches and defs for entities and other data that must always be available.
-
-*/
 
 #include "extdll.h"
 #include "util.h"
@@ -44,61 +37,50 @@ extern DLL_GLOBAL	int			gDisplayTitle;
 
 extern void W_Precache(void);
 
-//
-// This must match the list in util.h
-//
 DLL_DECALLIST gDecals[] = {
-	{ "{shot1",	0 },		// DECAL_GUNSHOT1 
-	{ "{shot2",	0 },		// DECAL_GUNSHOT2
-	{ "{shot3",0 },			// DECAL_GUNSHOT3
-	{ "{shot4",	0 },		// DECAL_GUNSHOT4
-	{ "{shot5",	0 },		// DECAL_GUNSHOT5
-	{ "{lambda01", 0 },		// DECAL_LAMBDA1
-	{ "{lambda02", 0 },		// DECAL_LAMBDA2
-	{ "{lambda03", 0 },		// DECAL_LAMBDA3
-	{ "{lambda04", 0 },		// DECAL_LAMBDA4
-	{ "{lambda05", 0 },		// DECAL_LAMBDA5
-	{ "{lambda06", 0 },		// DECAL_LAMBDA6
-	{ "{scorch1", 0 },		// DECAL_SCORCH1
-	{ "{scorch2", 0 },		// DECAL_SCORCH2
-	{ "{blood1", 0 },		// DECAL_BLOOD1
-	{ "{blood2", 0 },		// DECAL_BLOOD2
-	{ "{blood3", 0 },		// DECAL_BLOOD3
-	{ "{blood4", 0 },		// DECAL_BLOOD4
-	{ "{blood5", 0 },		// DECAL_BLOOD5
-	{ "{blood6", 0 },		// DECAL_BLOOD6
-	{ "{yblood1", 0 },		// DECAL_YBLOOD1
-	{ "{yblood2", 0 },		// DECAL_YBLOOD2
-	{ "{yblood3", 0 },		// DECAL_YBLOOD3
-	{ "{yblood4", 0 },		// DECAL_YBLOOD4
-	{ "{yblood5", 0 },		// DECAL_YBLOOD5
-	{ "{yblood6", 0 },		// DECAL_YBLOOD6
-	{ "{break1", 0 },		// DECAL_GLASSBREAK1
-	{ "{break2", 0 },		// DECAL_GLASSBREAK2
-	{ "{break3", 0 },		// DECAL_GLASSBREAK3
-	{ "{bigshot1", 0 },		// DECAL_BIGSHOT1
-	{ "{bigshot2", 0 },		// DECAL_BIGSHOT2
-	{ "{bigshot3", 0 },		// DECAL_BIGSHOT3
-	{ "{bigshot4", 0 },		// DECAL_BIGSHOT4
-	{ "{bigshot5", 0 },		// DECAL_BIGSHOT5
-	{ "{spit1", 0 },		// DECAL_SPIT1
-	{ "{spit2", 0 },		// DECAL_SPIT2
-	{ "{bproof1", 0 },		// DECAL_BPROOF1
-	{ "{gargstomp", 0 },	// DECAL_GARGSTOMP1,	// Gargantua stomp crack
-	{ "{smscorch1", 0 },	// DECAL_SMALLSCORCH1,	// Small scorch mark
-	{ "{smscorch2", 0 },	// DECAL_SMALLSCORCH2,	// Small scorch mark
-	{ "{smscorch3", 0 },	// DECAL_SMALLSCORCH3,	// Small scorch mark
-	{ "{mommablob", 0 },	// DECAL_MOMMABIRTH		// BM Birth spray
-	{ "{mommablob", 0 },	// DECAL_MOMMASPLAT		// BM Mortar spray?? need decal
+	{ "{shot1",	0 },
+	{ "{shot2",	0 },
+	{ "{shot3",0 },
+	{ "{shot4",	0 },
+	{ "{shot5",	0 },
+	{ "{lambda01", 0 },
+	{ "{lambda02", 0 },
+	{ "{lambda03", 0 },
+	{ "{lambda04", 0 },
+	{ "{lambda05", 0 },
+	{ "{lambda06", 0 },
+	{ "{scorch1", 0 },
+	{ "{scorch2", 0 },
+	{ "{blood1", 0 },
+	{ "{blood2", 0 },
+	{ "{blood3", 0 },
+	{ "{blood4", 0 },
+	{ "{blood5", 0 },
+	{ "{blood6", 0 },
+	{ "{yblood1", 0 },
+	{ "{yblood2", 0 },
+	{ "{yblood3", 0 },
+	{ "{yblood4", 0 },
+	{ "{yblood5", 0 },
+	{ "{yblood6", 0 },
+	{ "{break1", 0 },
+	{ "{break2", 0 },
+	{ "{break3", 0 },
+	{ "{bigshot1", 0 },
+	{ "{bigshot2", 0 },
+	{ "{bigshot3", 0 },
+	{ "{bigshot4", 0 },
+	{ "{bigshot5", 0 },
+	{ "{spit1", 0 },
+	{ "{spit2", 0 },
+	{ "{bproof1", 0 },
+	{ "{gargstomp", 0 },
+	{ "{smscorch1", 0 },
+	{ "{smscorch2", 0 },
+	{ "{smscorch3", 0 },
+	{ "{mommablob", 0 },
+	{ "{mommablob", 0 },
 };
-
-/*
-==============================================================================
-
-BODY QUE
-
-==============================================================================
-*/
 
 #define SF_DECAL_NOTINDEATHMATCH		2048
 
@@ -113,7 +95,6 @@ public:
 
 LINK_ENTITY_TO_CLASS( infodecal, CDecal );
 
-// UNDONE:  These won't get sent to joining players in multi-player
 void CDecal :: Spawn( void )
 {
 	if ( pev->skin < 0 || (gpGlobals->deathmatch && FBitSet( pev->spawnflags, SF_DECAL_NOTINDEATHMATCH )) )
@@ -125,12 +106,10 @@ void CDecal :: Spawn( void )
 	if ( FStringNull ( pev->targetname ) )
 	{
 		SetThink( &CDecal::StaticDecal );
-		// if there's no targetname, the decal will spray itself on as soon as the world is done spawning.
 		pev->nextthink = gpGlobals->time;
 	}
 	else
 	{
-		// if there IS a targetname, the decal sprays itself on when it is triggered.
 		SetThink ( &CDecal::SUB_DoNothing );
 		SetUse( &CDecal::TriggerDecal);
 	}
@@ -138,8 +117,6 @@ void CDecal :: Spawn( void )
 
 void CDecal :: TriggerDecal ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	// this is set up as a USE function for infodecals that have targetnames, so that the
-	// decal doesn't get applied until it is fired. (usually by a scripted sequence)
 	TraceResult trace;
 	int			entityIndex;
 
@@ -186,8 +163,7 @@ void CDecal :: KeyValue( KeyValueData *pkvd )
 	if (FStrEq(pkvd->szKeyName, "texture"))
 	{
 		pev->skin = DECAL_INDEX( pkvd->szValue );
-		
-		// Found
+
 		if ( pev->skin >= 0 )
 			return;
 		ALERT( at_console, "Can't find decal %s\n", pkvd->szValue );
@@ -197,7 +173,6 @@ void CDecal :: KeyValue( KeyValueData *pkvd )
 }
 
 
-// Body queue class here.... It's really just CBaseEntity
 class CCorpse : public CBaseEntity
 {
 	virtual int ObjectCaps( void ) { return FCAP_DONT_SAVE; }	
@@ -211,23 +186,17 @@ static void InitBodyQue(void)
 
 	g_pBodyQueueHead = CREATE_NAMED_ENTITY( istrClassname );
 	entvars_t *pev = VARS(g_pBodyQueueHead);
-	
-	// Reserve 3 more slots for dead bodies
+
 	for ( int i = 0; i < 3; i++ )
 	{
 		pev->owner = CREATE_NAMED_ENTITY( istrClassname );
 		pev = VARS(pev->owner);
 	}
-	
+
 	pev->owner = g_pBodyQueueHead;
 }
 
 
-//
-// make a body que entry for the given ent so the ent can be respawned elsewhere
-//
-// GLOBALS ASSUMED SET:  g_eoBodyQueueHead
-//
 void CopyToBodyQue(entvars_t *pev) 
 {
 	if (pev->effects & EF_NODRAW)
@@ -248,10 +217,7 @@ void CopyToBodyQue(entvars_t *pev)
 	pevHead->renderamt	= ENTINDEX( ENT( pev ) );
 
 	pevHead->effects    = pev->effects | EF_NOINTERP;
-	//pevHead->goalstarttime = pev->goalstarttime;
-	//pevHead->goalframe	= pev->goalframe;
-	//pevHead->goalendtime = pev->goalendtime ;
-	
+
 	pevHead->sequence = pev->sequence;
 	pevHead->animtime = pev->animtime;
 
@@ -280,13 +246,13 @@ globalentity_t *CGlobalState :: Find( string_t globalname )
 	globalentity_t *pTest;
 	const char *pEntityName = STRING(globalname);
 
-	
+
 	pTest = m_pList;
 	while ( pTest )
 	{
 		if ( FStrEq( pEntityName, pTest->name ) )
 			break;
-	
+
 		pTest = pTest->pNext;
 	}
 
@@ -294,8 +260,6 @@ globalentity_t *CGlobalState :: Find( string_t globalname )
 }
 
 
-// This is available all the time now on impulse 104, remove later
-//#ifdef _DEBUG
 void CGlobalState :: DumpGlobals( void )
 {
 	static char *estates[] = { "Off", "On", "Dead" };
@@ -309,8 +273,6 @@ void CGlobalState :: DumpGlobals( void )
 		pTest = pTest->pNext;
 	}
 }
-//#endif
-
 
 void CGlobalState :: EntityAdd( string_t globalname, string_t mapName, GLOBALESTATE state )
 {
@@ -354,13 +316,11 @@ GLOBALESTATE CGlobalState :: EntityGetState( string_t globalname )
 }
 
 
-// Global Savedata for Delay
 TYPEDESCRIPTION	CGlobalState::m_SaveData[] = 
 {
 	DEFINE_FIELD( CGlobalState, m_listCount, FIELD_INTEGER ),
 };
 
-// Global Savedata for Delay
 TYPEDESCRIPTION	gGlobalEntitySaveData[] = 
 {
 	DEFINE_ARRAY( globalentity_t, name, FIELD_CHARACTER, 64 ),
@@ -376,7 +336,7 @@ int CGlobalState::Save( CSave &save )
 
 	if ( !save.WriteFields( "GLOBAL", this, m_SaveData, ARRAYSIZE(m_SaveData) ) )
 		return 0;
-	
+
 	pEntity = m_pList;
 	for ( i = 0; i < m_listCount && pEntity; i++ )
 	{
@@ -385,7 +345,7 @@ int CGlobalState::Save( CSave &save )
 
 		pEntity = pEntity->pNext;
 	}
-	
+
 	return 1;
 }
 
@@ -398,9 +358,9 @@ int CGlobalState::Restore( CRestore &restore )
 	ClearStates();
 	if ( !restore.ReadFields( "GLOBAL", this, m_SaveData, ARRAYSIZE(m_SaveData) ) )
 		return 0;
-	
-	listCount = m_listCount;	// Get new list count
-	m_listCount = 0;				// Clear loaded data
+
+	listCount = m_listCount;
+	m_listCount = 0;
 
 	for ( i = 0; i < listCount; i++ )
 	{
@@ -450,21 +410,14 @@ void RestoreGlobalState( SAVERESTOREDATA *pSaveData )
 void ResetGlobalState( void )
 {
 	gGlobalState.ClearStates();
-	gInitHUD = TRUE;	// Init the HUD on a new game / load game
+	gInitHUD = TRUE;
 }
-
-// moved CWorld class definition to cbase.h
-//=======================
-// CWorld
-//
-// This spawns first when each level begins.
-//=======================
 
 LINK_ENTITY_TO_CLASS( worldspawn, CWorld );
 
-#define SF_WORLD_DARK		0x0001		// Fade from black at startup
-#define SF_WORLD_TITLE		0x0002		// Display game title at startup
-#define SF_WORLD_FORCETEAM	0x0004		// Force teams
+#define SF_WORLD_DARK		0x0001
+#define SF_WORLD_TITLE		0x0002
+#define SF_WORLD_FORCETEAM	0x0004
 
 extern DLL_GLOBAL BOOL		g_fGameOver;
 float g_flWeaponCheat; 
@@ -473,24 +426,23 @@ void CWorld :: Spawn( void )
 {
 	g_fGameOver = FALSE;
 	Precache( );
-	g_flWeaponCheat = CVAR_GET_FLOAT( "sv_cheats" );  // Is the impulse 101 command allowed?
+	g_flWeaponCheat = CVAR_GET_FLOAT( "sv_cheats" );
 }
 
 void CWorld :: Precache( void )
 {
 	g_pLastSpawn = NULL;
-	
+
 #if 1
-	CVAR_SET_STRING("sv_gravity", "800"); // 67ft/sec
+	CVAR_SET_STRING("sv_gravity", "800");
 	CVAR_SET_STRING("sv_stepsize", "18");
 #else
-	CVAR_SET_STRING("sv_gravity", "384"); // 32ft/sec
+	CVAR_SET_STRING("sv_gravity", "384");
 	CVAR_SET_STRING("sv_stepsize", "24");
 #endif
 
-	CVAR_SET_STRING("room_type", "0");// clear DSP
+	CVAR_SET_STRING("room_type", "0");
 
-	// Set up game rules
 	if (g_pGameRules)
 	{
 		delete g_pGameRules;
@@ -498,10 +450,6 @@ void CWorld :: Precache( void )
 
 	g_pGameRules = InstallGameRules( );
 
-	//!!!UNDONE why is there so much Spawn code in the Precache function? I'll just keep it here 
-
-	///!!!LATER - do we want a sound ent in deathmatch? (sjb)
-	//pSoundEnt = CBaseEntity::Create( "soundent", g_vecZero, g_vecZero, edict() );
 	pSoundEnt = GetClassPtr( ( CSoundEnt *)NULL );
 	pSoundEnt->Spawn();
 
@@ -511,33 +459,24 @@ void CWorld :: Precache( void )
 	}
 
 	InitBodyQue();
-	
-// init sentence group playback stuff from sentences.txt.
-// ok to call this multiple times, calls after first are ignored.
 
 	SENTENCEG_Init();
-
-// init texture type array from materials.txt
 
 	TEXTURETYPE_Init();
 
 
-// the area based ambient sounds MUST be the first precache_sounds
-
-// player precaches     
-	W_Precache ();									// get weapon precaches
+	W_Precache ();
 
 	ClientPrecache();
 
-// sounds used from C physics code
-	PRECACHE_SOUND("common/null.wav");				// clears sound channels
+	PRECACHE_SOUND("common/null.wav");
 
-	PRECACHE_SOUND( "items/suitchargeok1.wav" );//!!! temporary sound for respawning weapons.
-	PRECACHE_SOUND( "items/gunpickup2.wav" );// player picks up a gun.
+	PRECACHE_SOUND( "items/suitchargeok1.wav" );
+	PRECACHE_SOUND( "items/gunpickup2.wav" );
 
-	PRECACHE_SOUND( "common/bodydrop3.wav" );// dead bodies hitting the ground (animation events)
+	PRECACHE_SOUND( "common/bodydrop3.wav" );
 	PRECACHE_SOUND( "common/bodydrop4.wav" );
-	
+
 	g_Language = (int)CVAR_GET_FLOAT( "sv_language" );
 	if ( g_Language == LANGUAGE_GERMAN )
 	{
@@ -553,71 +492,48 @@ void CWorld :: Precache( void )
 	PRECACHE_SOUND ("weapons/ric3.wav");
 	PRECACHE_SOUND ("weapons/ric4.wav");
 	PRECACHE_SOUND ("weapons/ric5.wav");
-//
-// Setup light animation tables. 'a' is total darkness, 'z' is maxbright.
-//
 
-	// 0 normal
 	LIGHT_STYLE(0, "m");
-	
-	// 1 FLICKER (first variety)
+
 	LIGHT_STYLE(1, "mmnmmommommnonmmonqnmmo");
-	
-	// 2 SLOW STRONG PULSE
+
 	LIGHT_STYLE(2, "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba");
-	
-	// 3 CANDLE (first variety)
+
 	LIGHT_STYLE(3, "mmmmmaaaaammmmmaaaaaabcdefgabcdefg");
-	
-	// 4 FAST STROBE
+
 	LIGHT_STYLE(4, "mamamamamama");
-	
-	// 5 GENTLE PULSE 1
+
 	LIGHT_STYLE(5,"jklmnopqrstuvwxyzyxwvutsrqponmlkj");
-	
-	// 6 FLICKER (second variety)
+
 	LIGHT_STYLE(6, "nmonqnmomnmomomno");
-	
-	// 7 CANDLE (second variety)
+
 	LIGHT_STYLE(7, "mmmaaaabcdefgmmmmaaaammmaamm");
-	
-	// 8 CANDLE (third variety)
+
 	LIGHT_STYLE(8, "mmmaaammmaaammmabcdefaaaammmmabcdefmmmaaaa");
-	
-	// 9 SLOW STROBE (fourth variety)
+
 	LIGHT_STYLE(9, "aaaaaaaazzzzzzzz");
-	
-	// 10 FLUORESCENT FLICKER
+
 	LIGHT_STYLE(10, "mmamammmmammamamaaamammma");
 
-	// 11 SLOW PULSE NOT FADE TO BLACK
 	LIGHT_STYLE(11, "abcdefghijklmnopqrrqponmlkjihgfedcba");
-	
-	// 12 UNDERWATER LIGHT MUTATION
-	// this light only distorts the lightmap - no contribution
-	// is made to the brightness of affected surfaces
-	LIGHT_STYLE(12, "mmnnmmnnnmmnn");
-	
-	// styles 32-62 are assigned by the light program for switchable lights
 
-	// 63 testing
+	LIGHT_STYLE(12, "mmnnmmnnnmmnn");
+
 	LIGHT_STYLE(63, "a");
 
 	for ( int i = 0; i < ARRAYSIZE(gDecals); i++ )
 		gDecals[i].index = DECAL_INDEX( gDecals[i].name );
 
-// init the WorldGraph.
 	WorldGraph.InitGraph();
 
-// make sure the .NOD file is newer than the .BSP file.
 	if ( !WorldGraph.CheckNODFile ( ( char * )STRING( gpGlobals->mapname ) ) )
-	{// NOD file is not present, or is older than the BSP file.
+	{
 		WorldGraph.AllocNodes ();
 	}
 	else
-	{// Load the node graph for this level
+	{
 		if ( !WorldGraph.FLoadGraph ( (char *)STRING( gpGlobals->mapname ) ) )
-		{// couldn't load, so alloc and prepare to build a graph.
+		{
 			ALERT ( at_console, "*Error opening .NOD file\n" );
 			WorldGraph.AllocNodes ();
 		}
@@ -652,7 +568,7 @@ void CWorld :: Precache( void )
 		CVAR_SET_FLOAT( "v_dark", 0.0 );
 
 	if ( pev->spawnflags & SF_WORLD_TITLE )
-		gDisplayTitle = TRUE;		// display the game title if this key is set
+		gDisplayTitle = TRUE;
 	else
 		gDisplayTitle = FALSE;
 
@@ -667,14 +583,10 @@ void CWorld :: Precache( void )
 }
 
 
-//
-// Just to ignore the "wad" field.
-//
 void CWorld :: KeyValue( KeyValueData *pkvd )
 {
 	if ( FStrEq(pkvd->szKeyName, "skyname") )
 	{
-		// Sent over net now.
 		CVAR_SET_STRING( "sv_skyname", pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
@@ -685,7 +597,6 @@ void CWorld :: KeyValue( KeyValueData *pkvd )
 	}
 	else if ( FStrEq(pkvd->szKeyName, "WaveHeight") )
 	{
-		// Sent over net now.
 		pev->scale = atof(pkvd->szValue) * (1.0/8.0);
 		pkvd->fHandled = TRUE;
 		CVAR_SET_FLOAT( "sv_wateramp", pev->scale );
@@ -702,8 +613,6 @@ void CWorld :: KeyValue( KeyValueData *pkvd )
 	}
 	else if ( FStrEq(pkvd->szKeyName, "startdark") )
 	{
-		// UNDONE: This is a gross hack!!! The CVAR is NOT sent over the client/sever link
-		// but it will work for single player
 		int flag = atoi(pkvd->szValue);
 		pkvd->fHandled = TRUE;
 		if ( flag )
@@ -711,7 +620,6 @@ void CWorld :: KeyValue( KeyValueData *pkvd )
 	}
 	else if ( FStrEq(pkvd->szKeyName, "newunit") )
 	{
-		// Single player only.  Clear save directory if set
 		if ( atoi(pkvd->szValue) )
 			CVAR_SET_FLOAT( "sv_newunit", 1 );
 		pkvd->fHandled = TRUE;

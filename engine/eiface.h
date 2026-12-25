@@ -18,33 +18,24 @@
 
 #if HLDEMO_BUILD
 #define INTERFACE_VERSION       	001
-#else  // !HLDEMO_BUILD, i.e., regular version of HL
+#else
 #define INTERFACE_VERSION		140
-#endif // !HLDEMO_BUILD
+#endif
 
 #include <stdio.h>
 #include "custom.h"
 #include "cvardef.h"
-//
-// Defines entity interface between engine and DLLs.
-// This header file included by engine files and DLL files.
-//
-// Before including this header, DLLs must:
-//		include progdefs.h
-// This is conveniently done for them in extdll.h
-//
 
 typedef enum
 {
 	at_notice,
-	at_console,	// same as at_notice, but forces a ConPrintf, not a message box
-	at_aiconsole,	// same as at_console, but only shown if developer level is 2!
+	at_console,
+	at_aiconsole,
 	at_warning,
 	at_error,
-	at_logged		// Server print to console ( only in multiplayer games ).
+	at_logged
 } ALERT_TYPE;
 
-// 4-22-98  JOHN: added for use in pfnClientPrintf
 typedef enum
 {
 	print_console,
@@ -52,35 +43,32 @@ typedef enum
 	print_chat
 } PRINT_TYPE;
 
-// For integrity checking of content on clients
 typedef enum
 {
-	force_exactfile,			// File on client must exactly match server's file
-	force_model_samebounds,		// For model files only, the geometry must fit in the same bbox
-	force_model_specifybounds,		// For model files only, the geometry must fit in the specified bbox
-	force_model_specifybounds_if_avail	// For Steam model files only, the geometry must fit in the specified bbox (if the file is available)
+	force_exactfile,
+	force_model_samebounds,
+	force_model_specifybounds,
+	force_model_specifybounds_if_avail
 } FORCE_TYPE;
 
-// Returned by TraceLine
 typedef struct
 {
-	int	fAllSolid;		// if true, plane is not valid
-	int	fStartSolid;		// if true, the initial point was in a solid area
+	int	fAllSolid;
+	int	fStartSolid;
 	int	fInOpen;
 	int	fInWater;
-	float	flFraction;		// time completed, 1.0 = didn't hit anything
-	vec3_t	vecEndPos;		// final position
+	float	flFraction;
+	vec3_t	vecEndPos;
 	float	flPlaneDist;
-	vec3_t	vecPlaneNormal;		// surface normal at impact
-	edict_t	*pHit;			// entity the surface is on
-	int	iHitgroup;		// 0 == generic, non zero is specific body part
+	vec3_t	vecPlaneNormal;
+	edict_t	*pHit;
+	int	iHitgroup;
 } TraceResult;
 
-// CD audio status
 typedef struct 
 {
-	int	fPlaying;// is sound playing right now?
-	int	fWasPlaying;// if not, CD is paused if WasPlaying is true.
+	int	fPlaying;
+	int	fWasPlaying;
 	int	fInitialized;
 	int	fEnabled;
 	int	fPlayLooping;
@@ -88,10 +76,9 @@ typedef struct
 	int	fCDRom;
 	int	fPlayTrack;
 } CDStatus;
-		
+
 typedef unsigned int	CRC32_t;
 
-// Engine hands this to DLLs for functionality callbacks
 typedef struct enginefuncs_s
 {
 	int	(*pfnPrecacheModel)( const char *s );
@@ -123,7 +110,7 @@ typedef struct enginefuncs_s
 	int	(*pfnDropToFloor)( edict_t* e );
 	int	(*pfnWalkMove)( edict_t *ent, float yaw, float dist, int iMode );
 	void	(*pfnSetOrigin)( edict_t *e, const float *rgflOrigin );
-	void	(*pfnEmitSound)( edict_t *entity, int channel, const char *sample, /*int*/float volume, float attenuation, int fFlags, int pitch );
+	void	(*pfnEmitSound)( edict_t *entity, int channel, const char *sample, float volume, float attenuation, int fFlags, int pitch );
 	void	(*pfnEmitAmbientSound)( edict_t *entity, const float *pos, const char *samp, float vol, float attenuation, int fFlags, int pitch );
 	void	(*pfnTraceLine)( const float *v1, const float *v2, int fNoMonsters, edict_t *pentToSkip, TraceResult *ptr );
 	void	(*pfnTraceToss)( edict_t* pent, edict_t* pentToIgnore, TraceResult *ptr );
@@ -174,11 +161,11 @@ typedef struct enginefuncs_s
 	void	(*pfnGetBonePosition)( const edict_t* pEdict, int iBone, float *rgflOrigin, float *rgflAngles );
 	void* (*pfnFunctionFromName)( const char *pName );
 	const char *(*pfnNameForFunction)( void *function );
-	void	(*pfnClientPrintf)( edict_t* pEdict, PRINT_TYPE ptype, const char *szMsg ); // JOHN: engine callbacks so game DLL can print messages to individual clients
+	void	(*pfnClientPrintf)( edict_t* pEdict, PRINT_TYPE ptype, const char *szMsg );
 	void	(*pfnServerPrint)( const char *szMsg );
-	const char *(*pfnCmd_Args)( void );		// these 3 added 
-	const char *(*pfnCmd_Argv)( int argc );		// so game DLL can easily 
-	int	(*pfnCmd_Argc)( void );		// access client 'cmd' strings
+	const char *(*pfnCmd_Args)( void );
+	const char *(*pfnCmd_Argv)( int argc );
+	int	(*pfnCmd_Argc)( void );
 	void	(*pfnGetAttachment)( const edict_t *pEdict, int iAttachment, float *rgflOrigin, float *rgflAngles );
 	void	(*pfnCRC32_Init)( CRC32_t *pulCRC );
 	void	(*pfnCRC32_ProcessBuffer)( CRC32_t *pulCRC, void *p, int len );
@@ -191,29 +178,28 @@ typedef struct enginefuncs_s
 	void	(*pfnCrosshairAngle)( const edict_t *pClient, float pitch, float yaw );
 	byte*	(*pfnLoadFileForMe)( const char *filename, int *pLength );
 	void	(*pfnFreeFile)( void *buffer );
-	void	(*pfnEndSection)( const char *pszSectionName ); // trigger_endsection
+	void	(*pfnEndSection)( const char *pszSectionName );
 	int	(*pfnCompareFileTime)( char *filename1, char *filename2, int *iCompare );
 	void	(*pfnGetGameDir)( char *szGetGameDir );
 	void	(*pfnCvar_RegisterVariable)( cvar_t *variable );
 	void	(*pfnFadeClientVolume)( const edict_t *pEdict, int fadePercent, int fadeOutSeconds, int holdTime, int fadeInSeconds );
 	void	(*pfnSetClientMaxspeed)( const edict_t *pEdict, float fNewMaxspeed );
-	edict_t	*(*pfnCreateFakeClient)( const char *netname ); // returns NULL if fake client can't be created
+	edict_t	*(*pfnCreateFakeClient)( const char *netname );
 	void	(*pfnRunPlayerMove)( edict_t *fakeclient, const float *viewangles, float forwardmove, float sidemove, float upmove, unsigned short buttons, byte impulse, byte msec );
 	int	(*pfnNumberOfEntities)( void );
-	char*	(*pfnGetInfoKeyBuffer)( edict_t *e );			// passing in NULL gets the serverinfo
+	char*	(*pfnGetInfoKeyBuffer)( edict_t *e );
 	char*	(*pfnInfoKeyValue)( char *infobuffer, const char *key );
 	void	(*pfnSetKeyValue)( char *infobuffer, const char *key, const char *value );
 	void	(*pfnSetClientKeyValue)( int clientIndex, char *infobuffer, const char *key, const char *value );
 	int	(*pfnIsMapValid)( const char *filename );
 	void	(*pfnStaticDecal)( const float *origin, int decalIndex, int entityIndex, int modelIndex );
 	int	(*pfnPrecacheGeneric)( const char *s );
-	int	(*pfnGetPlayerUserId)( edict_t *e ); // returns the server assigned userid for this player.  useful for logging frags, etc.  returns -1 if the edict couldn't be found in the list of clients
-	void	(*pfnBuildSoundMsg)( edict_t *entity, int channel, const char *sample, /*int*/float volume, float attenuation, int fFlags, int pitch, int msg_dest, int msg_type, const float *pOrigin, edict_t *ed );
-	int	(*pfnIsDedicatedServer)( void );			// is this a dedicated server?
+	int	(*pfnGetPlayerUserId)( edict_t *e );
+	void	(*pfnBuildSoundMsg)( edict_t *entity, int channel, const char *sample, float volume, float attenuation, int fFlags, int pitch, int msg_dest, int msg_type, const float *pOrigin, edict_t *ed );
+	int	(*pfnIsDedicatedServer)( void );
 	cvar_t	*(*pfnCVarGetPointer)( const char *szVarName );
-	unsigned int (*pfnGetPlayerWONId)( edict_t *e ); // returns the server assigned WONid for this player.  useful for logging frags, etc.  returns -1 if the edict couldn't be found in the list of clients
+	unsigned int (*pfnGetPlayerWONId)( edict_t *e );
 
-	// YWB 8/1/99 TFF Physics additions
 	void	(*pfnInfo_RemoveKey)( char *s, const char *key );
 	const char *(*pfnGetPhysicsKeyValue)( const edict_t *pClient, const char *key );
 	void	(*pfnSetPhysicsKeyValue)( const edict_t *pClient, const char *key, const char *value );
@@ -238,17 +224,12 @@ typedef struct enginefuncs_s
 	int	(*pfnCreateInstancedBaseline)( int classname, struct entity_state_s *baseline );
 	void	(*pfnCvar_DirectSet)( struct cvar_s *var, const char *value );
 
-	// Forces the client and server to be running with the same version of the specified file
-	//  ( e.g., a player model ).
-	// Calling this has no effect in single player
 	void	(*pfnForceUnmodified)( FORCE_TYPE type, const float *mins, const float *maxs, const char *filename );
 
 	void	(*pfnGetPlayerStats)( const edict_t *pClient, int *ping, int *packet_loss );
 
 	void	(*pfnAddServerCommand)( const char *cmd_name, void (*function) (void) );
 
-	// For voice communications, set which clients hear eachother.
-	// NOTE: these functions take player entity indices (starting at 1).
 	qboolean	(*pfnVoice_GetClientListening)(int iReceiver, int iSender);
 	qboolean	(*pfnVoice_SetClientListening)(int iReceiver, int iSender, qboolean bListen);
 
@@ -269,18 +250,15 @@ typedef struct enginefuncs_s
 	void	(*pfnQueryClientCvarValue2)( const edict_t *player, const char *cvarName, int requestID );
 	int	(*CheckParm)( char *parm, char **ppnext );
 
-	// added in 8279
 	edict_t* (*pfnPEntityOfEntIndexAllEntities)( int iEntIndex );
 } enginefuncs_t;
-// ONLY ADD NEW FUNCTIONS TO THE END OF THIS STRUCT.  INTERFACE VERSION IS FROZEN AT 138
-	
-// Passed to pfnKeyValue
+
 typedef struct KeyValueData_s
 {
-	const char	*szClassName;	// in: entity classname
-	const char	*szKeyName;	// in: name of key
-	const char	*szValue;		// in: value of key
-	int	fHandled;		// out: DLL sets to true if key-value pair was understood
+	const char	*szClassName;
+	const char	*szKeyName;
+	const char	*szValue;
+	int	fHandled;
 } KeyValueData;
 
 
@@ -294,17 +272,17 @@ typedef struct
 
 typedef struct 
 {
-	int	id;		// Ordinal ID of this entity (used for entity <--> pointer conversions)
-	edict_t	*pent;		// Pointer to the in-game entity
+	int	id;
+	edict_t	*pent;
 
-	int	location;		// Offset from the base data of this entity
-	int	size;		// Byte size of this entity's data
-	int	flags;		// This could be a short -- bit mask of transitions that this entity is in the PVS of
-	string_t	classname;	// entity class name
+	int	location;
+	int	size;
+	int	flags;
+	string_t	classname;
 
 } ENTITYTABLE;
 
-#define MAX_LEVEL_CONNECTIONS		16		// These are encoded in the lower 16bits of ENTITYTABLE->flags
+#define MAX_LEVEL_CONNECTIONS		16
 
 #define FENTTABLE_PLAYER		0x80000000
 #define FENTTABLE_REMOVED		0x40000000
@@ -313,49 +291,48 @@ typedef struct
 
 typedef struct saverestore_s
 {
-	char		*pBaseData;		// Start of all entity save data
-	char		*pCurrentData;		// Current buffer pointer for sequential access
-	int		size;			// Current data size
-	int		bufferSize;		// Total space for data
-	int		tokenSize;		// Size of the linear list of tokens
-	int		tokenCount;		// Number of elements in the pTokens table
-	char		**pTokens;		// Hash table of entity strings (sparse)
-	int		currentIndex;		// Holds a global entity table ID
-	int		tableCount;		// Number of elements in the entity table
-	int		connectionCount;		// Number of elements in the levelList[]
-	ENTITYTABLE	*pTable;			// Array of ENTITYTABLE elements (1 for each entity)
-	LEVELLIST		levelList[MAX_LEVEL_CONNECTIONS];	// List of connections from this level
+	char		*pBaseData;
+	char		*pCurrentData;
+	int		size;
+	int		bufferSize;
+	int		tokenSize;
+	int		tokenCount;
+	char		**pTokens;
+	int		currentIndex;
+	int		tableCount;
+	int		connectionCount;
+	ENTITYTABLE	*pTable;
+	LEVELLIST		levelList[MAX_LEVEL_CONNECTIONS];
 
-	// smooth transition
 	int		fUseLandmark;
-	char		szLandmarkName[20];		// landmark we'll spawn near in next level
-	vec3_t		vecLandmarkOffset;		// for landmark transitions
+	char		szLandmarkName[20];
+	vec3_t		vecLandmarkOffset;
 	float		time;
-	char		szCurrentMapName[32];	// To check global entities
+	char		szCurrentMapName[32];
 } SAVERESTOREDATA;
 
 typedef enum _fieldtypes
 {
-	FIELD_FLOAT = 0,		// Any floating point value
-	FIELD_STRING,		// A string ID (return from ALLOC_STRING)
-	FIELD_ENTITY,		// An entity offset (EOFFSET)
-	FIELD_CLASSPTR,		// CBaseEntity *
-	FIELD_EHANDLE,		// Entity handle
-	FIELD_EVARS,		// EVARS *
-	FIELD_EDICT,		// edict_t *, or edict_t *  (same thing)
-	FIELD_VECTOR,		// Any vector
-	FIELD_POSITION_VECTOR,	// A world coordinate (these are fixed up across level transitions automagically)
-	FIELD_POINTER,		// Arbitrary data pointer... to be removed, use an array of FIELD_CHARACTER
-	FIELD_INTEGER,		// Any integer or enum
-	FIELD_FUNCTION,		// A class function pointer (Think, Use, etc)
-	FIELD_BOOLEAN,		// boolean, implemented as an int, I may use this as a hint for compression
-	FIELD_SHORT,		// 2 byte integer
-	FIELD_CHARACTER,		// a byte
-	FIELD_TIME,		// a floating point time (these are fixed up automatically too!)
-	FIELD_MODELNAME,		// Engine string that is a model name (needs precache)
-	FIELD_SOUNDNAME,		// Engine string that is a sound name (needs precache)
+	FIELD_FLOAT = 0,
+	FIELD_STRING,
+	FIELD_ENTITY,
+	FIELD_CLASSPTR,
+	FIELD_EHANDLE,
+	FIELD_EVARS,
+	FIELD_EDICT,
+	FIELD_VECTOR,
+	FIELD_POSITION_VECTOR,
+	FIELD_POINTER,
+	FIELD_INTEGER,
+	FIELD_FUNCTION,
+	FIELD_BOOLEAN,
+	FIELD_SHORT,
+	FIELD_CHARACTER,
+	FIELD_TIME,
+	FIELD_MODELNAME,
+	FIELD_SOUNDNAME,
 
-	FIELD_TYPECOUNT		// MUST BE LAST
+	FIELD_TYPECOUNT
 } FIELDTYPE;
 
 #if !defined(offsetof) && !__GNUC__
@@ -369,10 +346,10 @@ typedef enum _fieldtypes
 #define DEFINE_ENTITY_GLOBAL_FIELD(name,fieldtype)	_FIELD(entvars_t, name, fieldtype, 1, FTYPEDESC_GLOBAL )
 #define DEFINE_GLOBAL_FIELD(type,name,fieldtype)		_FIELD(type, name, fieldtype, 1, FTYPEDESC_GLOBAL )
 
-#define FTYPEDESC_GLOBAL		0x0001		// This field is masked for global entity save/restore
-#define FTYPEDESC_SAVE		0x0002		// This field is saved to disk
-#define FTYPEDESC_KEY		0x0004		// This field can be requested and written to by string name at load time
-#define FTYPEDESC_FUNCTIONTABLE	0x0008		// This is a table entry for a member function pointer
+#define FTYPEDESC_GLOBAL		0x0001
+#define FTYPEDESC_SAVE		0x0002
+#define FTYPEDESC_KEY		0x0004
+#define FTYPEDESC_FUNCTIONTABLE	0x0008
 
 typedef struct 
 {
@@ -389,7 +366,6 @@ typedef struct
 
 typedef struct 
 {
-	// Initialize/shutdown the game (one-time call after loading of game .dll )
 	void	(*pfnGameInit)( void );				
 	int	(*pfnSpawn)( edict_t *pent );
 	void	(*pfnThink)( edict_t *pent );
@@ -408,7 +384,7 @@ typedef struct
 	void	(*pfnResetGlobalState)( void );
 
 	qboolean	(*pfnClientConnect)( edict_t *pEntity, const char *pszName, const char *pszAddress, char szRejectReason[128] );
-	
+
 	void	(*pfnClientDisconnect)( edict_t *pEntity );
 	void	(*pfnClientKill)( edict_t *pEntity );
 	void	(*pfnClientPutInServer)( edict_t *pEntity );
@@ -423,18 +399,14 @@ typedef struct
 	void	(*pfnParmsNewLevel)( void );
 	void	(*pfnParmsChangeLevel)( void );
 
-	 // Returns string describing current .dll.  E.g., TeamFotrress 2, Half-Life
 	const char     *(*pfnGetGameDescription)( void );     
 
-	// Notify dll about a player customization.
 	void	(*pfnPlayerCustomization)( edict_t *pEntity, customization_t *pCustom );
 
-	// Spectator funcs
 	void	(*pfnSpectatorConnect)( edict_t *pEntity );
 	void	(*pfnSpectatorDisconnect)( edict_t *pEntity );
 	void	(*pfnSpectatorThink)( edict_t *pEntity );
 
-	// Notify game .dll that engine is going to shut down. Allows mod authors to set a breakpoint.
 	void	(*pfnSys_Error)( const char *error_string );
 
 	void	(*pfnPM_Move)( struct playermove_s *ppmove, qboolean server );
@@ -450,36 +422,23 @@ typedef struct
 	void	(*pfnCmdStart)( const edict_t *player, const struct usercmd_s *cmd, unsigned int random_seed );
 	void	(*pfnCmdEnd)( const edict_t *player );
 
-	// Return 1 if the packet is valid.  Set response_buffer_size if you want to send a response packet.  Incoming, it holds the max
-	//  size of the response_buffer, so you must zero it out if you choose not to respond.
 	int	(*pfnConnectionlessPacket )( const struct netadr_s *net_from, const char *args, char *response_buffer, int *response_buffer_size );
 
-	// Enumerates player hulls.  Returns 0 if the hull number doesn't exist, 1 otherwise
 	int	(*pfnGetHullBounds)	( int hullnumber, float *mins, float *maxs );
 
-	// Create baselines for certain "unplaced" items.
 	void	(*pfnCreateInstancedBaselines) ( void );
 
-	// One of the pfnForceUnmodified files failed the consistency check for the specified player
-	// Return 0 to allow the client to continue, 1 to force immediate disconnection ( with an optional disconnect message of up to 256 characters )
 	int	(*pfnInconsistentFile)( const struct edict_s *player, const char *filename, char *disconnect_message );
 
-	// The game .dll should return 1 if lag compensation should be allowed ( could also just set
-	//  the sv_unlag cvar.
-	// Most games right now should return 0, until client-side weapon prediction code is written
-	//  and tested for them.
 	int	(*pfnAllowLagCompensation)( void );
 } DLL_FUNCTIONS;
 
 extern DLL_FUNCTIONS		gEntityInterface;
 
-// Current version.
 #define NEW_DLL_FUNCTIONS_VERSION	1
 
 typedef struct
 {
-	// Called right before the object's memory is freed. 
-	// Calls its destructor.
 	void	(*pfnOnFreeEntPrivateData)( edict_t *pEnt );
 	void	(*pfnGameShutdown)(void);
 	int	(*pfnShouldCollide)( edict_t *pentTouched, edict_t *pentOther );
@@ -488,10 +447,9 @@ typedef struct
 } NEW_DLL_FUNCTIONS;
 typedef int	(*NEW_DLL_FUNCTIONS_FN)( NEW_DLL_FUNCTIONS *pFunctionTable, int *interfaceVersion );
 
-// Pointers will be null if the game DLL doesn't support this API.
 extern NEW_DLL_FUNCTIONS		gNewDLLFunctions;
 
 typedef int	(*APIFUNCTION)( DLL_FUNCTIONS *pFunctionTable, int interfaceVersion );
 typedef int	(*APIFUNCTION2)( DLL_FUNCTIONS *pFunctionTable, int *interfaceVersion );
 
-#endif//EIFACE_H
+#endif

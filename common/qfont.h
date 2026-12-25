@@ -16,8 +16,6 @@
 #if !defined(QFONT_H)
 #define QFONT_H
 
-// Font stuff
-
 #define NUM_GLYPHS		256
 
 typedef struct
@@ -35,4 +33,4 @@ typedef struct qfont_s
 	byte	data[4];
 } qfont_t;
 
-#endif//QFONT_H
+#endif

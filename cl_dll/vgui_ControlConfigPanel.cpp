@@ -36,7 +36,6 @@ public:
 		_label->setFont(Scheme::sf_primary3);
 
 		_textEntry=new TextEntry("",0,0,100,20);
-		//_textEntry->setFont(Scheme::sf_primary3);
 	}
 public:
 	virtual int getRowCount()
@@ -126,14 +125,14 @@ ControlConfigPanel::ControlConfigPanel(int x,int y,int wide,int tall) : Panel(x,
 	_alternateLabel=new Label("Alternate");
 	_alternateLabel->setBgColor(Scheme::sc_primary3);
 	_alternateLabel->setFgColor(Scheme::sc_primary3);
-	
+
 	_headerPanel=new HeaderPanel(0,0,wide,20);
 	_headerPanel->setParent(this);
 
 	_headerPanel->addSectionPanel(_actionLabel);
 	_headerPanel->addSectionPanel(_keyButtonLabel);
 	_headerPanel->addSectionPanel(_alternateLabel);
-	
+
 	_headerPanel->setSliderPos( 0, wide/2 );
 	_headerPanel->setSliderPos( 1, (wide/2) + (wide/4) );
 	_headerPanel->setSliderPos( 2, wide );
@@ -180,7 +179,7 @@ void ControlConfigPanel::AddCVarFromInputStream(InputStream* is)
 	{
 		return;
 	}
-	
+
 	DataInputStream dis(is);
 
 	bool success;

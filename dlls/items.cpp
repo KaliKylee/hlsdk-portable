@@ -12,13 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-/*
-
-===== items.cpp ========================================================
-
-  functions governing the selection/use of weapons for players
-
-*/
 
 #include "extdll.h"
 #include "util.h"
@@ -49,7 +42,6 @@ extern int gEvilImpulse101;
 
 void CItem::ItemTouch( CBaseEntity *pOther )
 {
-	// if it's not a player, ignore
 	if ( !pOther->IsPlayer() )
 	{
 		return;
@@ -57,10 +49,8 @@ void CItem::ItemTouch( CBaseEntity *pOther )
 
 	CBasePlayer *pPlayer = (CBasePlayer *)pOther;
 
-	// ok, a player is touching this item, but can he have it?
 	if ( !g_pGameRules->CanHaveItem( pPlayer, this ) )
 	{
-		// no? Ignore the touch.
 		return;
 	}
 
@@ -68,8 +58,7 @@ void CItem::ItemTouch( CBaseEntity *pOther )
 	{
 		SUB_UseTargets( pOther, USE_TOGGLE, 0 );
 		SetTouch( NULL );
-		
-		// player grabbed the item. 
+
 		g_pGameRules->PlayerGotItem( pPlayer, this );
 		if ( g_pGameRules->ItemShouldRespawn( this ) == GR_ITEM_RESPAWN_YES )
 		{
@@ -91,7 +80,7 @@ CBaseEntity* CItem::Respawn( void )
 	SetTouch( NULL );
 	pev->effects |= EF_NODRAW;
 
-	UTIL_SetOrigin( pev, g_pGameRules->VecItemRespawnSpot( this ) );// blip to whereever you should respawn.
+	UTIL_SetOrigin( pev, g_pGameRules->VecItemRespawnSpot( this ) );
 
 	SetThink ( &CItem::Materialize );
 	pev->nextthink = g_pGameRules->FlItemRespawnTime( this ); 
@@ -102,7 +91,6 @@ void CItem::Materialize( void )
 {
 	if ( pev->effects & EF_NODRAW )
 	{
-		// changing from invisible state to visible.
 		EMIT_SOUND_DYN( ENT(pev), CHAN_WEAPON, "items/suitchargeok1.wav", 1, ATTN_NORM, 0, 150 );
 		pev->effects &= ~EF_NODRAW;
 		pev->effects |= EF_MUZZLEFLASH;

@@ -12,13 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-/*
-
-===== combat.cpp ========================================================
-
-  functions dealing with damage infliction & death
-
-*/
 
 #include "extdll.h"
 #include "util.h"
@@ -29,7 +22,7 @@
 #include "animation.h"
 #include "weapons.h"
 #include "func_break.h"
-#include "player.h" // Shepard
+#include "player.h"
 
 extern DLL_GLOBAL Vector		g_vecAttackDir;
 extern DLL_GLOBAL int			g_iSkillLevel;
@@ -41,15 +34,12 @@ extern entvars_t *g_pevLastInflictor;
 #define	HUMAN_GIB_COUNT			6
 
 
-// HACKHACK -- The gib velocity equations don't work
 void CGib :: LimitVelocity( void )
 {
 	float length = pev->velocity.Length();
 
-	// ceiling at 1500.  The gib velocity equation is not bounded properly.  Rather than tune it
-	// in 3 separate places again, I'll just limit it here.
 	if ( length > 1500.0 )
-		pev->velocity = pev->velocity.Normalize() * 1500;		// This should really be sv_maxvelocity * 0.75 or something
+		pev->velocity = pev->velocity.Normalize() * 1500;
 }
 
 
@@ -59,7 +49,6 @@ void CGib :: SpawnStickyGibs( entvars_t *pevVictim, Vector vecOrigin, int cGibs 
 
 	if ( g_Language == LANGUAGE_GERMAN )
 	{
-		// no sticky gibs in germany right now!
 		return; 
 	}
 
@@ -76,16 +65,8 @@ void CGib :: SpawnStickyGibs( entvars_t *pevVictim, Vector vecOrigin, int cGibs 
 			pGib->pev->origin.y = vecOrigin.y + RANDOM_FLOAT( -3, 3 );
 			pGib->pev->origin.z = vecOrigin.z + RANDOM_FLOAT( -3, 3 );
 
-			/*
-			pGib->pev->origin.x = pevVictim->absmin.x + pevVictim->size.x * (RANDOM_FLOAT ( 0 , 1 ) );
-			pGib->pev->origin.y = pevVictim->absmin.y + pevVictim->size.y * (RANDOM_FLOAT ( 0 , 1 ) );
-			pGib->pev->origin.z = pevVictim->absmin.z + pevVictim->size.z * (RANDOM_FLOAT ( 0 , 1 ) );
-			*/
-
-			// make the gib fly away from the attack vector
 			pGib->pev->velocity = g_vecAttackDir * -1;
 
-			// mix in some noise
 			pGib->pev->velocity.x += RANDOM_FLOAT ( -0.15, 0.15 );
 			pGib->pev->velocity.y += RANDOM_FLOAT ( -0.15, 0.15 );
 			pGib->pev->velocity.z += RANDOM_FLOAT ( -0.15, 0.15 );
@@ -95,9 +76,8 @@ void CGib :: SpawnStickyGibs( entvars_t *pevVictim, Vector vecOrigin, int cGibs 
 			pGib->pev->avelocity.x = RANDOM_FLOAT ( 250, 400 );
 			pGib->pev->avelocity.y = RANDOM_FLOAT ( 250, 400 );
 
-			// copy owner's blood color
 			pGib->m_bloodColor = (CBaseEntity::Instance(pevVictim))->BloodColor();
-		
+
 			if ( pevVictim->health > -50)
 			{
 				pGib->pev->velocity = pGib->pev->velocity * 0.7;
@@ -111,7 +91,7 @@ void CGib :: SpawnStickyGibs( entvars_t *pevVictim, Vector vecOrigin, int cGibs 
 				pGib->pev->velocity = pGib->pev->velocity * 4;
 			}
 
-			
+
 			pGib->pev->movetype = MOVETYPE_TOSS;
 			pGib->pev->solid = SOLID_BBOX;
 			UTIL_SetSize ( pGib->pev, Vector ( 0, 0 ,0 ), Vector ( 0, 0, 0 ) );
@@ -128,24 +108,23 @@ void CGib :: SpawnHeadGib( entvars_t *pevVictim )
 
 	if ( g_Language == LANGUAGE_GERMAN )
 	{
-		pGib->Spawn( "models/germangibs.mdl" );// throw one head
+		pGib->Spawn( "models/germangibs.mdl" );
 		pGib->pev->body = 0;
 	}
 	else
 	{
-		pGib->Spawn( "models/hgibs.mdl" );// throw one head
+		pGib->Spawn( "models/hgibs.mdl" );
 		pGib->pev->body = 0;
 	}
 
 	if ( pevVictim )
 	{
 		pGib->pev->origin = pevVictim->origin + pevVictim->view_ofs;
-		
+
 		edict_t		*pentPlayer = FIND_CLIENT_IN_PVS( pGib->edict() );
-		
+
 		if ( RANDOM_LONG ( 0, 100 ) <= 5 && pentPlayer )
 		{
-			// 5% chance head will be thrown at player's face.
 			entvars_t	*pevPlayer;
 
 			pevPlayer = VARS( pentPlayer );
@@ -161,9 +140,8 @@ void CGib :: SpawnHeadGib( entvars_t *pevVictim )
 		pGib->pev->avelocity.x = RANDOM_FLOAT ( 100, 200 );
 		pGib->pev->avelocity.y = RANDOM_FLOAT ( 100, 300 );
 
-		// copy owner's blood color
 		pGib->m_bloodColor = (CBaseEntity::Instance(pevVictim))->BloodColor();
-	
+
 		if ( pevVictim->health > -50)
 		{
 			pGib->pev->velocity = pGib->pev->velocity * 0.7;
@@ -195,22 +173,18 @@ void CGib :: SpawnRandomGibs( entvars_t *pevVictim, int cGibs, int human )
 		}
 		else
 		{
-			// human pieces
 			pGib->Spawn( "models/hgibs.mdl" );
-			pGib->pev->body = RANDOM_LONG(1,HUMAN_GIB_COUNT-1);// start at one to avoid throwing random amounts of skulls (0th gib)
+			pGib->pev->body = RANDOM_LONG(1,HUMAN_GIB_COUNT-1);
 		}
 
 		if ( pevVictim )
 		{
-			// spawn the gib somewhere in the monster's bounding volume
 			pGib->pev->origin.x = pevVictim->absmin.x + pevVictim->size.x * (RANDOM_FLOAT ( 0 , 1 ) );
 			pGib->pev->origin.y = pevVictim->absmin.y + pevVictim->size.y * (RANDOM_FLOAT ( 0 , 1 ) );
-			pGib->pev->origin.z = pevVictim->absmin.z + pevVictim->size.z * (RANDOM_FLOAT ( 0 , 1 ) ) + 1;	// absmin.z is in the floor because the engine subtracts 1 to enlarge the box
+			pGib->pev->origin.z = pevVictim->absmin.z + pevVictim->size.z * (RANDOM_FLOAT ( 0 , 1 ) ) + 1;
 
-			// make the gib fly away from the attack vector
 			pGib->pev->velocity = g_vecAttackDir * -1;
 
-			// mix in some noise
 			pGib->pev->velocity.x += RANDOM_FLOAT ( -0.25, 0.25 );
 			pGib->pev->velocity.y += RANDOM_FLOAT ( -0.25, 0.25 );
 			pGib->pev->velocity.z += RANDOM_FLOAT ( -0.25, 0.25 );
@@ -220,9 +194,8 @@ void CGib :: SpawnRandomGibs( entvars_t *pevVictim, int cGibs, int human )
 			pGib->pev->avelocity.x = RANDOM_FLOAT ( 100, 200 );
 			pGib->pev->avelocity.y = RANDOM_FLOAT ( 100, 300 );
 
-			// copy owner's blood color
 			pGib->m_bloodColor = (CBaseEntity::Instance(pevVictim))->BloodColor();
-			
+
 			if ( pevVictim->health > -50)
 			{
 				pGib->pev->velocity = pGib->pev->velocity * 0.7;
@@ -255,10 +228,6 @@ void CBaseMonster::FadeMonster( void )
 	SUB_StartFadeOut();
 }
 
-//=========================================================
-// GibMonster - create some gore and get rid of a monster's
-// model.
-//=========================================================
 void CBaseMonster :: GibMonster( void )
 {
 	TraceResult	tr;
@@ -266,11 +235,10 @@ void CBaseMonster :: GibMonster( void )
 
 	EMIT_SOUND(ENT(pev), CHAN_WEAPON, "common/bodysplat.wav", 1, ATTN_NORM);		
 
-	// only humans throw skulls !!!UNDONE - eventually monsters will have their own sets of gibs
-	if ( CVAR_GET_FLOAT("violence_hgibs") != 0 )	// Only the player will ever get here
+	if ( CVAR_GET_FLOAT("violence_hgibs") != 0 )
 	{
 		CGib::SpawnHeadGib( pev );
-		CGib::SpawnRandomGibs( pev, 4, 1 );	// throw some human gibs.
+		CGib::SpawnRandomGibs( pev, 4, 1 );
 	}
 	gibbed = TRUE;
 
@@ -278,7 +246,6 @@ void CBaseMonster :: GibMonster( void )
 	{
 		if ( gibbed )
 		{
-			// don't remove players!
 			SetThink ( &CBaseMonster::SUB_Remove );
 			pev->nextthink = gpGlobals->time;
 		}
@@ -289,10 +256,6 @@ void CBaseMonster :: GibMonster( void )
 	}
 }
 
-//=========================================================
-// GetDeathActivity - determines the best type of death
-// anim to play.
-//=========================================================
 Activity CBaseMonster :: GetDeathActivity ( void )
 {
 	Activity	deathActivity;
@@ -303,21 +266,19 @@ Activity CBaseMonster :: GetDeathActivity ( void )
 
 	if ( pev->deadflag != DEAD_NO )
 	{
-		// don't run this while dying.
 		return m_IdealActivity;
 	}
 
 	vecSrc = Center();
 
 	fTriedDirection = FALSE;
-	deathActivity = ACT_DIESIMPLE;// in case we can't find any special deaths to do.
+	deathActivity = ACT_DIESIMPLE;
 
 	UTIL_MakeVectors ( pev->angles );
 	flDot = DotProduct ( gpGlobals->v_forward, g_vecAttackDir * -1 );
 
 	switch ( m_LastHitGroup )
 	{
-		// try to pick a region-specific death.
 	case HITGROUP_HEAD:
 		deathActivity = ACT_DIE_HEADSHOT;
 		break;
@@ -327,7 +288,6 @@ Activity CBaseMonster :: GetDeathActivity ( void )
 		break;
 
 	case HITGROUP_GENERIC:
-		// try to pick a death based on attack direction
 		fTriedDirection = TRUE;
 
 		if ( flDot > 0.3 )
@@ -341,7 +301,6 @@ Activity CBaseMonster :: GetDeathActivity ( void )
 		break;
 
 	default:
-		// try to pick a death based on attack direction
 		fTriedDirection = TRUE;
 
 		if ( flDot > 0.3 )
@@ -356,18 +315,14 @@ Activity CBaseMonster :: GetDeathActivity ( void )
 	}
 
 
-	// can we perform the prescribed death?
 	if ( LookupActivity ( deathActivity ) == ACTIVITY_NOT_AVAILABLE )
 	{
-		// no! did we fail to perform a directional death? 
 		if ( fTriedDirection )
 		{
-			// if yes, we're out of options. Go simple.
 			deathActivity = ACT_DIESIMPLE;
 		}
 		else
 		{
-			// cannot perform the ideal region-specific death, so try a direction.
 			if ( flDot > 0.3 )
 			{
 				deathActivity = ACT_DIEFORWARD;
@@ -381,13 +336,11 @@ Activity CBaseMonster :: GetDeathActivity ( void )
 
 	if ( LookupActivity ( deathActivity ) == ACTIVITY_NOT_AVAILABLE )
 	{
-		// if we're still invalid, simple is our only option.
 		deathActivity = ACT_DIESIMPLE;
 	}
 
 	if ( deathActivity == ACT_DIEFORWARD )
 	{
-			// make sure there's room to fall forward
 			UTIL_TraceHull ( vecSrc, vecSrc + gpGlobals->v_forward * 64, dont_ignore_monsters, head_hull, edict(), &tr );
 
 			if ( tr.flFraction != 1.0 )
@@ -398,7 +351,6 @@ Activity CBaseMonster :: GetDeathActivity ( void )
 
 	if ( deathActivity == ACT_DIEBACKWARD )
 	{
-			// make sure there's room to fall backward
 			UTIL_TraceHull ( vecSrc, vecSrc - gpGlobals->v_forward * 64, dont_ignore_monsters, head_hull, edict(), &tr );
 
 			if ( tr.flFraction != 1.0 )
@@ -410,10 +362,6 @@ Activity CBaseMonster :: GetDeathActivity ( void )
 	return deathActivity;
 }
 
-//=========================================================
-// GetSmallFlinchActivity - determines the best type of flinch
-// anim to play.
-//=========================================================
 Activity CBaseMonster :: GetSmallFlinchActivity ( void )
 {
 	Activity	flinchActivity;
@@ -423,10 +371,9 @@ Activity CBaseMonster :: GetSmallFlinchActivity ( void )
 	fTriedDirection = FALSE;
 	UTIL_MakeVectors ( pev->angles );
 	flDot = DotProduct ( gpGlobals->v_forward, g_vecAttackDir * -1 );
-	
+
 	switch ( m_LastHitGroup )
 	{
-		// pick a region-specific flinch
 	case HITGROUP_HEAD:
 		flinchActivity = ACT_FLINCH_HEAD;
 		break;
@@ -447,13 +394,11 @@ Activity CBaseMonster :: GetSmallFlinchActivity ( void )
 		break;
 	case HITGROUP_GENERIC:
 	default:
-		// just get a generic flinch.
 		flinchActivity = ACT_SMALL_FLINCH;
 		break;
 	}
 
 
-	// do we have a sequence for the ideal activity?
 	if ( LookupActivity ( flinchActivity ) == ACTIVITY_NOT_AVAILABLE )
 	{
 		flinchActivity = ACT_SMALL_FLINCH;
@@ -465,18 +410,12 @@ Activity CBaseMonster :: GetSmallFlinchActivity ( void )
 
 void CBaseMonster::BecomeDead( void )
 {
-	pev->takedamage = DAMAGE_YES;// don't let autoaim aim at corpses.
-	
-	// give the corpse half of the monster's original maximum health. 
-	pev->health = pev->max_health / 2;
-	pev->max_health = 5; // max_health now becomes a counter for how many blood decals the corpse can place.
+	pev->takedamage = DAMAGE_YES;
 
-	// make the corpse fly away from the attack vector
+	pev->health = pev->max_health / 2;
+	pev->max_health = 5;
+
 	pev->movetype = MOVETYPE_TOSS;
-	//pev->flags &= ~FL_ONGROUND;
-	//pev->origin.z += 2;
-	//pev->velocity = g_vecAttackDir * -1;
-	//pev->velocity = pev->velocity * RANDOM_FLOAT( 300, 400 );
 }
 
 
@@ -484,7 +423,7 @@ BOOL CBaseMonster::ShouldGibMonster( int iGib )
 {
 	if ( ( iGib == GIB_NORMAL && pev->health < GIB_HEALTH_VALUE ) || ( iGib == GIB_ALWAYS ) )
 		return TRUE;
-	
+
 	return FALSE;
 }
 
@@ -494,7 +433,7 @@ void CBaseMonster::CallGibMonster( void )
 	BOOL fade = CVAR_GET_FLOAT("violence_hgibs") == 0;
 
 	pev->takedamage = DAMAGE_NO;
-	pev->solid = SOLID_NOT;// do something with the body. while monster blows up
+	pev->solid = SOLID_NOT;
 
 	if ( fade )
 	{
@@ -502,29 +441,23 @@ void CBaseMonster::CallGibMonster( void )
 	}
 	else
 	{
-		pev->effects = EF_NODRAW; // make the model invisible.
+		pev->effects = EF_NODRAW;
 		GibMonster();
 	}
 
 	pev->deadflag = DEAD_DEAD;
 	FCheckAITrigger();
 
-	// don't let the status bar glitch for players.with <0 health.
 	if (pev->health < -99)
 	{
 		pev->health = 0;
 	}
-	
+
 	if ( ShouldFadeOnDeath() && !fade )
 		UTIL_Remove(this);
 }
 
 
-/*
-============
-Killed
-============
-*/
 void CBaseMonster :: Killed( entvars_t *pevAttacker, int iGib )
 {
 	unsigned int	cCount = 0;
@@ -539,13 +472,10 @@ void CBaseMonster :: Killed( entvars_t *pevAttacker, int iGib )
 
 	Remember( bits_MEMORY_KILLED );
 
-	// clear the deceased's sound channels.(may have been firing or reloading when killed)
 	EMIT_SOUND(ENT(pev), CHAN_WEAPON, "common/null.wav", 1, ATTN_NORM);
 	m_IdealMonsterState = MONSTERSTATE_DEAD;
-	// Make sure this condition is fired too (TakeDamage breaks out before this happens on death)
 	SetConditions( bits_COND_LIGHT_DAMAGE );
-	
-	// tell owner ( if any ) that we're dead.This is mostly for MonsterMaker functionality.
+
 	CBaseEntity *pOwner = CBaseEntity::Instance(pev->owner);
 	if ( pOwner )
 	{
@@ -562,23 +492,15 @@ void CBaseMonster :: Killed( entvars_t *pevAttacker, int iGib )
 		SetTouch( NULL );
 		BecomeDead();
 	}
-	
-	// don't let the status bar glitch for players.with <0 health.
+
 	if (pev->health < -99)
 	{
 		pev->health = 0;
 	}
-	
-	//pev->enemy = ENT( pevAttacker );//why? (sjb)
-	
+
 	m_IdealMonsterState = MONSTERSTATE_DEAD;
 }
 
-//
-// fade out - slowly fades a entity out, then removes it.
-//
-// DON'T USE ME FOR GIBS AND STUFF IN MULTIPLAYER! 
-// SET A FUTURE THINK AND A RENDERMODE!!
 void CBaseEntity :: SUB_StartFadeOut ( void )
 {
 	if (pev->rendermode == kRenderNormal)
@@ -609,12 +531,6 @@ void CBaseEntity :: SUB_FadeOut ( void  )
 	}
 }
 
-//=========================================================
-// WaitTillLand - in order to emit their meaty scent from
-// the proper location, gibs should wait until they stop 
-// bouncing to emit their scent. That's what this function
-// does.
-//=========================================================
 void CGib :: WaitTillLand ( void )
 {
 	if (!IsInWorld())
@@ -628,30 +544,21 @@ void CGib :: WaitTillLand ( void )
 		SetThink (&CGib::SUB_StartFadeOut);
 		pev->nextthink = gpGlobals->time + m_lifeTime;
 
-		// If you bleed, you stink!
 		if ( m_bloodColor != DONT_BLEED )
 		{
-			// ok, start stinkin!
 			CSoundEnt::InsertSound ( bits_SOUND_MEAT, pev->origin, 384, 25 );
 		}
 	}
 	else
 	{
-		// wait and check again in another half second.
 		pev->nextthink = gpGlobals->time + 0.5;
 	}
 }
 
-//
-// Gib bounces on the ground or wall, sponges some blood down, too!
-//
 void CGib :: BounceGibTouch ( CBaseEntity *pOther )
 {
 	Vector	vecSpot;
 	TraceResult	tr;
-	
-	//if ( RANDOM_LONG(0,1) )
-	//	return;// don't bleed everytime
 
 	if (pev->flags & FL_ONGROUND)
 	{
@@ -665,7 +572,7 @@ void CGib :: BounceGibTouch ( CBaseEntity *pOther )
 	{
 		if ( g_Language != LANGUAGE_GERMAN && m_cBloodDecals > 0 && m_bloodColor != DONT_BLEED )
 		{
-			vecSpot = pev->origin + Vector ( 0 , 0 , 8 );//move up a bit, and trace down.
+			vecSpot = pev->origin + Vector ( 0 , 0 , 8 );
 			UTIL_TraceLine ( vecSpot, vecSpot + Vector ( 0, 0, -24 ),  ignore_monsters, ENT(pev), & tr);
 
 			UTIL_BloodDecalTrace( &tr, m_bloodColor );
@@ -677,7 +584,7 @@ void CGib :: BounceGibTouch ( CBaseEntity *pOther )
 		{
 			float volume;
 			float zvel = fabs(pev->velocity.z);
-		
+
 			volume = 0.8 * V_min(1.0, ((float)zvel) / 450.0);
 
 			CBreakable::MaterialSoundRandom( edict(), (Materials)m_material, volume );
@@ -685,14 +592,11 @@ void CGib :: BounceGibTouch ( CBaseEntity *pOther )
 	}
 }
 
-//
-// Sticky gib puts blood on the wall and stays put. 
-//
 void CGib :: StickyGibTouch ( CBaseEntity *pOther )
 {
 	Vector	vecSpot;
 	TraceResult	tr;
-	
+
 	SetThink ( &CGib::SUB_Remove );
 	pev->nextthink = gpGlobals->time + 10;
 
@@ -713,20 +617,15 @@ void CGib :: StickyGibTouch ( CBaseEntity *pOther )
 	pev->movetype = MOVETYPE_NONE;
 }
 
-//
-// Throw a chunk
-//
 void CGib :: Spawn( const char *szGibModel )
 {
 	pev->movetype = MOVETYPE_BOUNCE;
-	pev->friction = 0.55; // deading the bounce a bit
-	
-	// sometimes an entity inherits the edict from a former piece of glass,
-	// and will spawn using the same render FX or rendermode! bad!
+	pev->friction = 0.55;
+
 	pev->renderamt = 255;
 	pev->rendermode = kRenderNormal;
 	pev->renderfx = kRenderFxNone;
-	pev->solid = SOLID_SLIDEBOX;/// hopefully this will fix the VELOCITY TOO LOW crap
+	pev->solid = SOLID_SLIDEBOX;
 	pev->classname = MAKE_STRING("gib");
 
 	SET_MODEL(ENT(pev), szGibModel);
@@ -738,40 +637,19 @@ void CGib :: Spawn( const char *szGibModel )
 	SetTouch ( &CGib::BounceGibTouch );
 
 	m_material = matNone;
-	m_cBloodDecals = 5;// how many blood decals this gib can place (1 per bounce until none remain). 
+	m_cBloodDecals = 5;
 }
 
-// take health
 int CBaseMonster :: TakeHealth (float flHealth, int bitsDamageType)
 {
 	if (!pev->takedamage)
 		return 0;
 
-	// clear out any damage types we healed.
-	// UNDONE: generic health should not heal any
-	// UNDONE: time-based damage
-
 	m_bitsDamageType &= ~(bitsDamageType & ~DMG_TIMEBASED);
-	
+
 	return CBaseEntity::TakeHealth(flHealth, bitsDamageType);
 }
 
-/*
-============
-TakeDamage
-
-The damage is coming from inflictor, but get mad at attacker
-This should be the only function that ever reduces health.
-bitsDamageType indicates the type of damage sustained, ie: DMG_SHOCK
-
-Time-based damage: only occurs while the monster is within the trigger_hurt.
-When a monster is poisoned via an arrow etc it takes all the poison damage at once.
-
-
-
-GLOBALS ASSUMED SET:  g_iSkillLevel
-============
-*/
 int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
 	float	flTake;
@@ -787,17 +665,13 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 
 	if ( pev->deadflag == DEAD_NO )
 	{
-		// no pain sound during death animation.
-		PainSound();// "Ouch!"
+		PainSound();
 	}
 
-	//!!!LATER - make armor consideration here!
 	flTake = flDamage;
 
-	// set damage type sustained
 	m_bitsDamageType |= bitsDamageType;
 
-	// grab the vector of the incoming attack. ( pretend that the inflictor is a little lower than it really is, so the body will tend to fly upward a bit).
 	vecDir = Vector( 0, 0, 0 );
 	if (!FNullEnt( pevInflictor ))
 	{
@@ -809,9 +683,6 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 		}
 	}
 
-	// add to the damage total for clients, which will be sent as a single
-	// message at the end of the frame
-	// todo: remove after combining shotgun blasts?
 	if ( IsPlayer() )
 	{
 		if ( pevInflictor )
@@ -819,24 +690,20 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 
 		pev->dmg_take += flTake;
 
-		// check for godmode or invincibility
 		if ( pev->flags & FL_GODMODE )
 		{
 			return 0;
 		}
 	}
 
-	// if this is a player, move him around!
 	if ( ( !FNullEnt( pevInflictor ) ) && (pev->movetype == MOVETYPE_WALK) && (!pevAttacker || pevAttacker->solid != SOLID_TRIGGER) )
 	{
 		pev->velocity = pev->velocity + vecDir * -DamageForce( flDamage );
 	}
 
-	// do the damage
 	pev->health -= flTake;
 
-	
-	// HACKHACK Don't kill monsters in a script.  Let them break their scripts first
+
 	if ( m_MonsterState == MONSTERSTATE_SCRIPT )
 	{
 		SetConditions( bits_COND_LIGHT_DAMAGE );
@@ -865,13 +732,11 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 		return 0;
 	}
 
-	// react to the damage (get mad)
 	if ( (pev->flags & FL_MONSTER) && !FNullEnt(pevAttacker) )
 	{
 		if ( pevAttacker->flags & (FL_MONSTER | FL_CLIENT) )
-		{// only if the attack was a monster or client!
-			
-			// enemy's last known position is somewhere down the vector that the attack came from.
+		{
+
 			if (pevInflictor)
 			{
 				if (m_hEnemy == NULL || pevInflictor == m_hEnemy->pev || !HasConditions(bits_COND_SEE_ENEMY))
@@ -886,9 +751,6 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 
 			MakeIdealYaw( m_vecEnemyLKP );
 
-			// add pain to the conditions 
-			// !!!HACKHACK - fudged for now. Do we want to have a virtual function to determine what is light and 
-			// heavy damage per monster class?
 			if ( flDamage > 0 )
 			{
 				SetConditions(bits_COND_LIGHT_DAMAGE);
@@ -904,15 +766,10 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 	return 1;
 }
 
-//=========================================================
-// DeadTakeDamage - takedamage function called when a monster's
-// corpse is damaged.
-//=========================================================
 int CBaseMonster :: DeadTakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
 	Vector			vecDir;
 
-	// grab the vector of the incoming attack. ( pretend that the inflictor is a little lower than it really is, so the body will tend to fly upward a bit).
 	vecDir = Vector( 0, 0, 0 );
 	if (!FNullEnt( pevInflictor ))
 	{
@@ -924,12 +781,11 @@ int CBaseMonster :: DeadTakeDamage( entvars_t *pevInflictor, entvars_t *pevAttac
 		}
 	}
 
-#if 0// turn this back on when the bounding box issues are resolved.
+#if 0
 
 	pev->flags &= ~FL_ONGROUND;
 	pev->origin.z += 1;
-	
-	// let the damage scoot the corpse around a bit.
+
 	if ( !FNullEnt(pevInflictor) && (pevAttacker->solid != SOLID_TRIGGER) )
 	{
 		pev->velocity = pev->velocity + vecDir * -DamageForce( flDamage );
@@ -937,7 +793,6 @@ int CBaseMonster :: DeadTakeDamage( entvars_t *pevInflictor, entvars_t *pevAttac
 
 #endif
 
-	// kill the corpse if enough damage was done to destroy the corpse and the damage is of a type that is allowed to destroy the corpse.
 	if ( bitsDamageType & DMG_GIB_CORPSE )
 	{
 		if ( pev->health <= flDamage )
@@ -946,10 +801,9 @@ int CBaseMonster :: DeadTakeDamage( entvars_t *pevInflictor, entvars_t *pevAttac
 			Killed( pevAttacker, GIB_ALWAYS );
 			return 0;
 		}
-		// Accumulate corpse gibbing damage, so you can gib with multiple hits
 		pev->health -= flDamage * 0.1;
 	}
-	
+
 	return 1;
 }
 
@@ -957,7 +811,7 @@ int CBaseMonster :: DeadTakeDamage( entvars_t *pevInflictor, entvars_t *pevAttac
 float CBaseMonster :: DamageForce( float damage )
 { 
 	float force = damage * ((32 * 32 * 72.0) / (pev->size.x * pev->size.y * pev->size.z)) * 5;
-	
+
 	if ( force > 1000.0) 
 	{
 		force = 1000.0;
@@ -966,12 +820,6 @@ float CBaseMonster :: DamageForce( float damage )
 	return force;
 }
 
-//
-// RadiusDamage - this entity is exploding, or otherwise needs to inflict damage upon entities within a certain range.
-// 
-// only damage ents that can clearly be seen by the explosion!
-
-	
 void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, float flRadius, int iClassIgnore, int bitsDamageType )
 {
 	CBaseEntity *pEntity = NULL;
@@ -986,51 +834,45 @@ void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacke
 
 	int bInWater = (UTIL_PointContents ( vecSrc ) == CONTENTS_WATER);
 
-	vecSrc.z += 1;// in case grenade is lying on the ground
+	vecSrc.z += 1;
 
 	if ( !pevAttacker )
 		pevAttacker = pevInflictor;
 
-	// iterate on all entities in the vicinity.
 	while ((pEntity = UTIL_FindEntityInSphere( pEntity, vecSrc, flRadius )) != NULL)
 	{
 		if ( pEntity->pev->takedamage != DAMAGE_NO )
 		{
-			// UNDONE: this should check a damage mask, not an ignore
 			if ( iClassIgnore != CLASS_NONE && pEntity->Classify() == iClassIgnore )
-			{// houndeyes don't hurt other houndeyes with their attack
+			{
 				continue;
 			}
 
-			// blast's don't tavel into or out of water
 			if (bInWater && pEntity->pev->waterlevel == 0)
 				continue;
 			if (!bInWater && pEntity->pev->waterlevel == 3)
 				continue;
 
 			vecSpot = pEntity->BodyTarget( vecSrc );
-			
+
 			UTIL_TraceLine ( vecSrc, vecSpot, dont_ignore_monsters, ENT(pevInflictor), &tr );
 
 			if ( tr.flFraction == 1.0 || tr.pHit == pEntity->edict() )
-			{// the explosion can 'see' this entity, so hurt them!
+			{
 				if (tr.fStartSolid)
 				{
-					// if we're stuck inside them, fixup the position and distance
 					tr.vecEndPos = vecSrc;
 					tr.flFraction = 0.0;
 				}
-				
-				// decrease damage for an ent that's farther from the bomb.
+
 				flAdjustedDamage = ( vecSrc - tr.vecEndPos ).Length() * falloff;
 				flAdjustedDamage = flDamage - flAdjustedDamage;
-			
+
 				if ( flAdjustedDamage < 0 )
 				{
 					flAdjustedDamage = 0;
 				}
-			
-				// ALERT( at_console, "hit %s\n", STRING( pEntity->pev->classname ) );
+
 				if (tr.flFraction != 1.0)
 				{
 					ClearMultiDamage( );
@@ -1059,14 +901,6 @@ void CBaseMonster :: RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entva
 }
 
 
-//=========================================================
-// CheckTraceHullAttack - expects a length to trace, amount 
-// of damage to do, and damage type. Returns a pointer to
-// the damaged entity in case the monster wishes to do
-// other stuff to the victim (punchangle, etc)
-//
-// Used for many contact-range melee attacks. Bites, claws, etc.
-//=========================================================
 CBaseEntity* CBaseMonster :: CheckTraceHullAttack( float flDist, int iDamage, int iDmgType, BOOL bCheckFriendlyFire )
 {
 	TraceResult tr;
@@ -1081,13 +915,11 @@ CBaseEntity* CBaseMonster :: CheckTraceHullAttack( float flDist, int iDamage, in
 	Vector vecEnd = vecStart + (gpGlobals->v_forward * flDist );
 
 	UTIL_TraceHull( vecStart, vecEnd, dont_ignore_monsters, head_hull, ENT(pev), &tr );
-	
+
 	if ( tr.pHit )
 	{
 		CBaseEntity *pEntity = CBaseEntity::Instance( tr.pHit );
 
-		// Shepard : Check if a friendly NPC (like Half-Cat) is harming another friend or the player
-		// if it's the case, remove the damage
 		if ( bCheckFriendlyFire && pEntity->pev->flags & FL_MONSTER )
 		{
 			if ( IRelationship( this ) == CLASS_PLAYER_ALLY &&
@@ -1107,18 +939,13 @@ CBaseEntity* CBaseMonster :: CheckTraceHullAttack( float flDist, int iDamage, in
 }
 
 
-//=========================================================
-// FInViewCone - returns true is the passed ent is in
-// the caller's forward view cone. The dot product is performed
-// in 2d, making the view cone infinitely tall. 
-//=========================================================
 BOOL CBaseMonster :: FInViewCone ( CBaseEntity *pEntity )
 {
 	Vector2D	vec2LOS;
 	float	flDot;
 
 	UTIL_MakeVectors ( pev->angles );
-	
+
 	vec2LOS = ( pEntity->pev->origin - pev->origin ).Make2D();
 	vec2LOS = vec2LOS.Normalize();
 
@@ -1134,18 +961,13 @@ BOOL CBaseMonster :: FInViewCone ( CBaseEntity *pEntity )
 	}
 }
 
-//=========================================================
-// FInViewCone - returns true is the passed vector is in
-// the caller's forward view cone. The dot product is performed
-// in 2d, making the view cone infinitely tall. 
-//=========================================================
 BOOL CBaseMonster :: FInViewCone ( Vector *pOrigin )
 {
 	Vector2D	vec2LOS;
 	float		flDot;
 
 	UTIL_MakeVectors ( pev->angles );
-	
+
 	vec2LOS = ( *pOrigin - pev->origin ).Make2D();
 	vec2LOS = vec2LOS.Normalize();
 
@@ -1161,67 +983,53 @@ BOOL CBaseMonster :: FInViewCone ( Vector *pOrigin )
 	}
 }
 
-//=========================================================
-// FVisible - returns true if a line can be traced from
-// the caller's eyes to the target
-//=========================================================
 BOOL CBaseEntity :: FVisible ( CBaseEntity *pEntity )
 {
 	TraceResult tr;
 	Vector		vecLookerOrigin;
 	Vector		vecTargetOrigin;
-	
+
 	if (FBitSet( pEntity->pev->flags, FL_NOTARGET ))
 		return FALSE;
 
-	// don't look through water
 	if ((pev->waterlevel != 3 && pEntity->pev->waterlevel == 3) 
 		|| (pev->waterlevel == 3 && pEntity->pev->waterlevel == 0))
 		return FALSE;
 
-	vecLookerOrigin = pev->origin + pev->view_ofs;//look through the caller's 'eyes'
+	vecLookerOrigin = pev->origin + pev->view_ofs;
 	vecTargetOrigin = pEntity->EyePosition();
 
-	UTIL_TraceLine(vecLookerOrigin, vecTargetOrigin, ignore_monsters, ignore_glass, ENT(pev)/*pentIgnore*/, &tr);
-	
+	UTIL_TraceLine(vecLookerOrigin, vecTargetOrigin, ignore_monsters, ignore_glass, ENT(pev) , &tr);
+
 	if (tr.flFraction != 1.0)
 	{
-		return FALSE;// Line of sight is not established
+		return FALSE;
 	}
 	else
 	{
-		return TRUE;// line of sight is valid.
+		return TRUE;
 	}
 }
 
-//=========================================================
-// FVisible - returns true if a line can be traced from
-// the caller's eyes to the target vector
-//=========================================================
 BOOL CBaseEntity :: FVisible ( const Vector &vecOrigin )
 {
 	TraceResult tr;
 	Vector		vecLookerOrigin;
-	
-	vecLookerOrigin = EyePosition();//look through the caller's 'eyes'
 
-	UTIL_TraceLine(vecLookerOrigin, vecOrigin, ignore_monsters, ignore_glass, ENT(pev)/*pentIgnore*/, &tr);
-	
+	vecLookerOrigin = EyePosition();
+
+	UTIL_TraceLine(vecLookerOrigin, vecOrigin, ignore_monsters, ignore_glass, ENT(pev) , &tr);
+
 	if (tr.flFraction != 1.0)
 	{
-		return FALSE;// Line of sight is not established
+		return FALSE;
 	}
 	else
 	{
-		return TRUE;// line of sight is valid.
+		return TRUE;
 	}
 }
 
-/*
-================
-TraceAttack
-================
-*/
 void CBaseEntity::TraceAttack(entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)
 {
 	Vector vecOrigin = ptr->vecEndPos - vecDir * 4;
@@ -1231,44 +1039,16 @@ void CBaseEntity::TraceAttack(entvars_t *pevAttacker, float flDamage, Vector vec
 		AddMultiDamage( pevAttacker, this, flDamage, bitsDamageType );
 
 		int blood = BloodColor();
-		
+
 		if ( blood != DONT_BLEED )
 		{
-			SpawnBlood(vecOrigin, blood, flDamage);// a little surface blood.
+			SpawnBlood(vecOrigin, blood, flDamage);
 			TraceBleed( flDamage, vecDir, ptr, bitsDamageType );
 		}
 	}
 }
 
 
-/*
-//=========================================================
-// TraceAttack
-//=========================================================
-void CBaseMonster::TraceAttack(entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)
-{
-	Vector vecOrigin = ptr->vecEndPos - vecDir * 4;
-
-	ALERT ( at_console, "%d\n", ptr->iHitgroup );
-
-
-	if ( pev->takedamage )
-	{
-		AddMultiDamage( pevAttacker, this, flDamage, bitsDamageType );
-
-		int blood = BloodColor();
-		
-		if ( blood != DONT_BLEED )
-		{
-			SpawnBlood(vecOrigin, blood, flDamage);// a little surface blood.
-		}
-	}
-}
-*/
-
-//=========================================================
-// TraceAttack
-//=========================================================
 void CBaseMonster :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)
 {
 	if ( pev->takedamage )
@@ -1300,21 +1080,12 @@ void CBaseMonster :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector
 			break;
 		}
 
-		SpawnBlood(ptr->vecEndPos, BloodColor(), flDamage);// a little surface blood.
+		SpawnBlood(ptr->vecEndPos, BloodColor(), flDamage);
 		TraceBleed( flDamage, vecDir, ptr, bitsDamageType );
 		AddMultiDamage( pevAttacker, this, flDamage, bitsDamageType );
 	}
 }
 
-/*
-================
-FireBullets
-
-Go to the trouble of combining multiple pellets into a single damage call.
-
-This version is used by Monsters.
-================
-*/
 void CBaseEntity::FireBullets(ULONG cShots, Vector vecSrc, Vector vecDirShooting, Vector vecSpread, float flDistance, int iBulletType, int iTracerFreq, int iDamage, entvars_t *pevAttacker )
 {
 	static int tracerCount;
@@ -1324,12 +1095,11 @@ void CBaseEntity::FireBullets(ULONG cShots, Vector vecSrc, Vector vecDirShooting
 	Vector vecUp = gpGlobals->v_up;
 
 	if ( pevAttacker == NULL )
-		pevAttacker = pev;  // the default attacker is ourselves
+		pevAttacker = pev;
 
 	ClearMultiDamage();
 	gMultiDamage.type = DMG_BULLET | DMG_NEVERGIB;
 
-	// Osiris : muzzleflash dynamic light
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_DLIGHT );
 		WRITE_COORD( vecSrc.x );
@@ -1343,7 +1113,6 @@ void CBaseEntity::FireBullets(ULONG cShots, Vector vecSrc, Vector vecDirShooting
 		WRITE_BYTE( 0 );
 	MESSAGE_END();
 
-	// Shepard : Play "tailing" if we are outside
 	UTIL_TraceLine( pev->origin, pev->origin + gpGlobals->v_up * 8192.0f, dont_ignore_monsters, ENT( pev ), &tr );
 	if ( UTIL_PointContents( tr.vecEndPos ) == CONTENTS_SKY )
 	{
@@ -1358,7 +1127,6 @@ void CBaseEntity::FireBullets(ULONG cShots, Vector vecSrc, Vector vecDirShooting
 
 	for (ULONG iShot = 1; iShot <= cShots; iShot++)
 	{
-		// get circular gaussian spread
 		float x, y, z;
 		do {
 			x = RANDOM_FLOAT(-0.5,0.5) + RANDOM_FLOAT(-0.5,0.5);
@@ -1372,7 +1140,7 @@ void CBaseEntity::FireBullets(ULONG cShots, Vector vecSrc, Vector vecDirShooting
 		Vector vecEnd;
 
 		vecEnd = vecSrc + vecDir * flDistance;
-		UTIL_TraceLine(vecSrc, vecEnd, dont_ignore_monsters, ENT(pev)/*pentIgnore*/, &tr);
+		UTIL_TraceLine(vecSrc, vecEnd, dont_ignore_monsters, ENT(pev) , &tr);
 
 		tracer = 0;
 		if (iTracerFreq != 0 && (tracerCount++ % iTracerFreq) == 0)
@@ -1380,15 +1148,15 @@ void CBaseEntity::FireBullets(ULONG cShots, Vector vecSrc, Vector vecDirShooting
 			Vector vecTracerSrc;
 
 			if ( IsPlayer() )
-			{// adjust tracer position for player
+			{
 				vecTracerSrc = vecSrc + Vector ( 0 , 0 , -4 ) + gpGlobals->v_right * 2 + gpGlobals->v_forward * 16;
 			}
 			else
 			{
 				vecTracerSrc = vecSrc;
 			}
-			
-			if ( iTracerFreq != 1 )		// guns that always trace also always decal
+
+			if ( iTracerFreq != 1 )
 				tracer = 1;
 			switch( iBulletType )
 			{
@@ -1408,7 +1176,6 @@ void CBaseEntity::FireBullets(ULONG cShots, Vector vecSrc, Vector vecDirShooting
 				break;
 			}
 		}
-		// do damage, paint decals
 		if (tr.flFraction != 1.0)
 		{
 			CBaseEntity *pEntity = CBaseEntity::Instance(tr.pHit);
@@ -1416,7 +1183,7 @@ void CBaseEntity::FireBullets(ULONG cShots, Vector vecSrc, Vector vecDirShooting
 			if ( iDamage )
 			{
 				pEntity->TraceAttack(pevAttacker, iDamage, vecDir, &tr, DMG_BULLET | ((iDamage > 16) ? DMG_ALWAYSGIB : DMG_NEVERGIB) );
-				
+
 				TEXTURETYPE_PlaySound(&tr, vecSrc, vecEnd, iBulletType);
 				DecalGunshot( &tr, iBulletType );
 			} 
@@ -1441,11 +1208,10 @@ void CBaseEntity::FireBullets(ULONG cShots, Vector vecSrc, Vector vecDirShooting
 					DecalGunshot( &tr, iBulletType );
 				}
 				break;
-			
-			case BULLET_NONE: // FIX 
+
+			case BULLET_NONE:
 				pEntity->TraceAttack(pevAttacker, 50, vecDir, &tr, DMG_CLUB);
 				TEXTURETYPE_PlaySound(&tr, vecSrc, vecEnd, iBulletType);
-				// only decal glass
 				if ( !FNullEnt(tr.pHit) && VARS(tr.pHit)->rendermode != 0)
 				{
 					UTIL_DecalTrace( &tr, DECAL_GLASSBREAK1 + RANDOM_LONG(0,2) );
@@ -1454,22 +1220,12 @@ void CBaseEntity::FireBullets(ULONG cShots, Vector vecSrc, Vector vecDirShooting
 				break;
 			}
 		}
-		// make bullet trails
 		UTIL_BubbleTrail( vecSrc, tr.vecEndPos, (flDistance * tr.flFraction) / 64.0 );
 	}
 	ApplyMultiDamage(pev, pevAttacker);
 }
 
 
-/*
-================
-FireBullets
-
-Go to the trouble of combining multiple pellets into a single damage call.
-
-This version is used by Players, uses the random seed generator to sync client and server side shots.
-================
-*/
 Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecDirShooting, Vector vecSpread, float flDistance, int iBulletType, int iTracerFreq, int iDamage, entvars_t *pevAttacker, int shared_rand )
 {
 	static int tracerCount;
@@ -1479,12 +1235,11 @@ Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecD
 	float x, y, z;
 
 	if ( pevAttacker == NULL )
-		pevAttacker = pev;  // the default attacker is ourselves
+		pevAttacker = pev;
 
 	ClearMultiDamage();
 	gMultiDamage.type = DMG_BULLET | DMG_NEVERGIB;
 
-	// Osiris : muzzleflash dynamic light
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_DLIGHT );
 		WRITE_COORD( vecSrc.x );
@@ -1498,7 +1253,6 @@ Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecD
 		WRITE_BYTE( 0 );
 	MESSAGE_END();
 
-	// Shepard : Play "tailing" if we are outside
 	UTIL_TraceLine( pev->origin, pev->origin + gpGlobals->v_up * 8192.0f, dont_ignore_monsters, ENT( pev ), &tr );
 	if ( UTIL_PointContents( tr.vecEndPos ) == CONTENTS_SKY )
 	{
@@ -1513,8 +1267,6 @@ Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecD
 
 	for ( ULONG iShot = 1; iShot <= cShots; iShot++ )
 	{
-		//Use player's random seed.
-		// get circular gaussian spread
 		x = UTIL_SharedRandomFloat( shared_rand + iShot, -0.5, 0.5 ) + UTIL_SharedRandomFloat( shared_rand + ( 1 + iShot ) , -0.5, 0.5 );
 		y = UTIL_SharedRandomFloat( shared_rand + ( 2 + iShot ), -0.5, 0.5 ) + UTIL_SharedRandomFloat( shared_rand + ( 3 + iShot ), -0.5, 0.5 );
 		z = x * x + y * y;
@@ -1525,14 +1277,12 @@ Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecD
 		Vector vecEnd;
 
 		vecEnd = vecSrc + vecDir * flDistance;
-		UTIL_TraceLine(vecSrc, vecEnd, dont_ignore_monsters, ENT(pev)/*pentIgnore*/, &tr);
-		
-		// do damage, paint decals
+		UTIL_TraceLine(vecSrc, vecEnd, dont_ignore_monsters, ENT(pev) , &tr);
+
 		if (tr.flFraction != 1.0)
 		{
 			CBaseEntity *pEntity = CBaseEntity::Instance(tr.pHit);
 
-			// HR:P damage boost
 			float flDmgBoost = 0.0f;
 			CBaseEntity *pPlayerEntity = CBaseEntity::Instance( pevAttacker );
 			if ( pPlayerEntity && pPlayerEntity->IsPlayer() )
@@ -1541,7 +1291,7 @@ Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecD
 			if ( iDamage )
 			{
 				pEntity->TraceAttack(pevAttacker, (iDamage + (int)flDmgBoost), vecDir, &tr, DMG_BULLET | ((iDamage > 16) ? DMG_ALWAYSGIB : DMG_NEVERGIB) );
-				
+
 				TEXTURETYPE_PlaySound(&tr, vecSrc, vecEnd, iBulletType);
 				DecalGunshot( &tr, iBulletType );
 			} 
@@ -1552,10 +1302,9 @@ Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecD
 			case BULLET_PLAYER_HENRY: pEntity->TraceAttack( pevAttacker, (gSkillData.plrDmgHenry + (int)flDmgBoost), vecDir, &tr, DMG_BULLET ); break;
 			case BULLET_PLAYER_BUCKSHOT: pEntity->TraceAttack( pevAttacker, (gSkillData.plrDmgBuckshot + (int)flDmgBoost), vecDir, &tr, DMG_BULLET ); break;
 			case BULLET_PLAYER_GATLING: pEntity->TraceAttack( pevAttacker, (gSkillData.plrDmgGatling + (int)flDmgBoost), vecDir, &tr, DMG_BULLET ); break;
-			case BULLET_NONE: // FIX 
+			case BULLET_NONE:
 				pEntity->TraceAttack(pevAttacker, (50 + (int)flDmgBoost), vecDir, &tr, DMG_CLUB);
 				TEXTURETYPE_PlaySound(&tr, vecSrc, vecEnd, iBulletType);
-				// only decal glass
 				if ( !FNullEnt(tr.pHit) && VARS(tr.pHit)->rendermode != 0)
 				{
 					UTIL_DecalTrace( &tr, DECAL_GLASSBREAK1 + RANDOM_LONG(0,2) );
@@ -1564,7 +1313,6 @@ Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecD
 				break;
 			}
 		}
-		// make bullet trails
 		UTIL_BubbleTrail( vecSrc, tr.vecEndPos, (flDistance * tr.flFraction) / 64.0 );
 	}
 	ApplyMultiDamage(pev, pevAttacker);
@@ -1576,35 +1324,18 @@ void CBaseEntity :: TraceBleed( float flDamage, Vector vecDir, TraceResult *ptr,
 {
 	if (BloodColor() == DONT_BLEED)
 		return;
-	
+
 	if (flDamage == 0)
 		return;
 
 	if (! (bitsDamageType & (DMG_CRUSH | DMG_BULLET | DMG_SLASH | DMG_BLAST | DMG_CLUB | DMG_MORTAR)))
 		return;
-	
-	// make blood decal on the wall! 
+
 	TraceResult Bloodtr;
 	Vector vecTraceDir; 
 	float flNoise;
 	int cCount;
 	int i;
-
-/*
-	if ( !IsAlive() )
-	{
-		// dealing with a dead monster. 
-		if ( pev->max_health <= 0 )
-		{
-			// no blood decal for a monster that has already decalled its limit.
-			return; 
-		}
-		else
-		{
-			pev->max_health--;
-		}
-	}
-*/
 
 	if (flDamage < 10)
 	{
@@ -1624,7 +1355,7 @@ void CBaseEntity :: TraceBleed( float flDamage, Vector vecDir, TraceResult *ptr,
 
 	for ( i = 0 ; i < cCount ; i++ )
 	{
-		vecTraceDir = vecDir * -1;// trace in the opposite direction the shot came from (the direction the shot is going)
+		vecTraceDir = vecDir * -1;
 
 		vecTraceDir.x += RANDOM_FLOAT( -flNoise, flNoise );
 		vecTraceDir.y += RANDOM_FLOAT( -flNoise, flNoise );
@@ -1639,21 +1370,16 @@ void CBaseEntity :: TraceBleed( float flDamage, Vector vecDir, TraceResult *ptr,
 	}
 }
 
-//=========================================================
-//=========================================================
 void CBaseMonster :: MakeDamageBloodDecal ( int cCount, float flNoise, TraceResult *ptr, const Vector &vecDir )
 {
-	// make blood decal on the wall! 
 	TraceResult Bloodtr;
 	Vector vecTraceDir; 
 	int i;
 
 	if ( !IsAlive() )
 	{
-		// dealing with a dead monster. 
 		if ( pev->max_health <= 0 )
 		{
-			// no blood decal for a monster that has already decalled its limit.
 			return; 
 		}
 		else
@@ -1671,19 +1397,6 @@ void CBaseMonster :: MakeDamageBloodDecal ( int cCount, float flNoise, TraceResu
 		vecTraceDir.z += RANDOM_FLOAT( -flNoise, flNoise );
 
 		UTIL_TraceLine( ptr->vecEndPos, ptr->vecEndPos + vecTraceDir * 172, ignore_monsters, ENT(pev), &Bloodtr);
-
-/*
-		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
-			WRITE_BYTE( TE_SHOWLINE);
-			WRITE_COORD( ptr->vecEndPos.x );
-			WRITE_COORD( ptr->vecEndPos.y );
-			WRITE_COORD( ptr->vecEndPos.z );
-			
-			WRITE_COORD( Bloodtr.vecEndPos.x );
-			WRITE_COORD( Bloodtr.vecEndPos.y );
-			WRITE_COORD( Bloodtr.vecEndPos.z );
-		MESSAGE_END();
-*/
 
 		if ( Bloodtr.flFraction != 1.0 )
 		{

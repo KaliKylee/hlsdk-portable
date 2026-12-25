@@ -11,8 +11,6 @@
 #ifndef __MATHLIB__
 #define __MATHLIB__
 
-// mathlib.h
-
 #include <math.h>
 
 #ifdef __cplusplus
@@ -24,8 +22,8 @@ typedef double vec_t;
 #else
 typedef float vec_t;
 #endif
-typedef vec_t vec3_t[3];	// x,y,z
-typedef vec_t vec4_t[4];	// x,y,z,w
+typedef vec_t vec3_t[3];
+typedef vec_t vec4_t[4];
 
 #define	SIDE_FRONT		0
 #define	SIDE_ON			2
@@ -36,7 +34,6 @@ typedef vec_t vec4_t[4];	// x,y,z,w
 
 extern vec3_t vec3_origin;
 
-// Use this definition globally
 #define	ON_EPSILON		0.01
 #define	EQUAL_EPSILON	0.001
 

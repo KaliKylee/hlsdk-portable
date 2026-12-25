@@ -13,9 +13,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Half-Cat (as a Snark)
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -25,27 +22,20 @@
 #include "soundent.h"
 #include "weapons.h"
 
-//=========================================================
-// Monster's Class Declaration Go Here
-//=========================================================
 class CHalfCatSnark : public CGrenade
 {
 public:
-	// Spawn and precache
 	void Spawn( void );
 	void Precache( void );
 
-	// Relationship
 	int Classify( void );
 
-	// Damage stuff
 	void GibMonster( void ) {};
 	void Killed( entvars_t *pevAttacker, int iGib );
 	int TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType );
 	void EXPORT HuntThink( void );
 	void EXPORT SuperBounceTouch( CBaseEntity *pOther );
 
-	// Half-Cat specific stuff
 	EHANDLE m_hOwner;
 
 	static float m_flNextBounceSoundTime;
@@ -93,12 +83,12 @@ void CHalfCatSnark::Spawn( void )
 
 	m_flDie = gpGlobals->time + 15.0f;
 
-	m_flFieldOfView = 0.0f; // 180 degrees
+	m_flFieldOfView = 0.0f;
 
 	if ( pev->owner )
 		m_hOwner = Instance( pev->owner );
 
-	m_flNextBounceSoundTime = gpGlobals->time; // Reset each time a Half-Cat is spawned.
+	m_flNextBounceSoundTime = gpGlobals->time;
 
 	pev->sequence = HALFCAT_RUN;
 	ResetSequenceInfo();
@@ -118,18 +108,18 @@ void CHalfCatSnark::Precache( void )
 int CHalfCatSnark::Classify( void )
 {
 	if ( m_iMyClass != 0 )
-		return m_iMyClass; // Protect against recursion
+		return m_iMyClass;
 
 	if ( m_hEnemy != NULL )
 	{
-		m_iMyClass = CLASS_INSECT; // No one cares about it
+		m_iMyClass = CLASS_INSECT;
 		switch ( m_hEnemy->Classify() )
 		{
 		case CLASS_PLAYER:
 		case CLASS_HUMAN_PASSIVE:
 		case CLASS_HUMAN_MILITARY:
 			m_iMyClass = 0;
-			return CLASS_ALIEN_MILITARY; // Barney's get mad, Grunts get mad at it
+			return CLASS_ALIEN_MILITARY;
 		}
 		m_iMyClass = 0;
 	}
@@ -139,7 +129,7 @@ int CHalfCatSnark::Classify( void )
 
 void CHalfCatSnark::Killed( entvars_t *pevAttacker, int iGib )
 {
-	pev->model = iStringNull; // Make invisible
+	pev->model = iStringNull;
 	SetThink( &CHalfCatSnark::SUB_Remove );
 	SetTouch( NULL );
 	pev->nextthink = gpGlobals->time + 0.1;
@@ -150,7 +140,6 @@ void CHalfCatSnark::Killed( entvars_t *pevAttacker, int iGib )
 
 	UTIL_BloodDrips( pev->origin, g_vecZero, BloodColor(), 80 );
 
-	// Reset owner so death message happens
 	if ( m_hOwner != NULL )
 		pev->owner = m_hOwner->edict();
 
@@ -174,7 +163,6 @@ void CHalfCatSnark::HuntThink( void )
 	StudioFrameAdvance();
 	pev->nextthink = gpGlobals->time + 0.1f;
 
-	// Explode when ready
 	if ( gpGlobals->time >= m_flDie )
 	{
 		g_vecAttackDir = pev->velocity.Normalize();
@@ -194,7 +182,6 @@ void CHalfCatSnark::HuntThink( void )
 	else if ( pev->movetype = MOVETYPE_FLY )
 		pev->movetype = MOVETYPE_BOUNCE;
 
-	// Return if it's not the time to hunt
 	if ( m_flNextHunt > gpGlobals->time )
 		return;
 
@@ -212,7 +199,6 @@ void CHalfCatSnark::HuntThink( void )
 
 	if ( m_hEnemy == NULL || !m_hEnemy->IsAlive() )
 	{
-		// Find target, bounce a bit towards it.
 		Look( 512.0f );
 		m_hEnemy = BestVisibleEnemy();
 	}
@@ -259,25 +245,20 @@ void CHalfCatSnark::SuperBounceTouch( CBaseEntity *pOther )
 {
 	TraceResult pTr = UTIL_GetGlobalTrace();
 
-	// Don't hit the guy that launched this grenade
 	if ( pev->owner && pOther->edict() == pev->owner )
 		return;
 
-	// At least until we've bounced once
 	pev->owner = NULL;
 	pev->angles.x = 0.0f;
 	pev->angles.z = 0.0f;
 
-	// Avoid bouncing too much
 	if ( m_flNextHit > gpGlobals->time )
 		return;
 
 	if ( pOther->pev->takedamage && m_flNextAttack < gpGlobals->time )
 	{
-		// Attack! Make sure it's me who has touched them
 		if ( pTr.pHit == pOther->edict() )
 		{
-			// And it's not another Half-Cat
 			if ( pTr.pHit->v.modelindex != pev->modelindex )
 			{
 				ClearMultiDamage();
@@ -302,14 +283,12 @@ void CHalfCatSnark::SuperBounceTouch( CBaseEntity *pOther )
 
 	if ( g_pGameRules->IsMultiplayer() )
 	{
-		// In multiplayer, we limit how often Half-Cat can make their bounce sounds to prevent overflows.
-		if ( gpGlobals->time < m_flNextBounceSoundTime ) // Too soon!
+		if ( gpGlobals->time < m_flNextBounceSoundTime )
 			return;
 	}
 
 	if ( !(pev->flags & FL_ONGROUND) )
 	{
-		// Play bounce sound
 		switch ( RANDOM_LONG( 0, 1 ) )
 		{
 		case 0: EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, "cat/cat_atk1.wav", 1, ATTN_NORM, 0, PITCH_NORM ); break;
@@ -318,8 +297,8 @@ void CHalfCatSnark::SuperBounceTouch( CBaseEntity *pOther )
 		CSoundEnt::InsertSound( bits_SOUND_COMBAT, pev->origin, 256.0f, 0.25f );
 	}
 	else
-		CSoundEnt::InsertSound( bits_SOUND_COMBAT, pev->origin, 100.0f, 0.1f ); // skittering sound
+		CSoundEnt::InsertSound( bits_SOUND_COMBAT, pev->origin, 100.0f, 0.1f );
 
-	m_flNextBounceSoundTime = gpGlobals->time + 0.5f; // Half second.
+	m_flNextBounceSoundTime = gpGlobals->time + 0.5f;
 }
 #endif

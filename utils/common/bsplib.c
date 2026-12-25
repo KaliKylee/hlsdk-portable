@@ -13,8 +13,6 @@
 #include "bsplib.h"
 #include "scriplib.h"
 
-//=============================================================================
-
 int			nummodels;
 dmodel_t	dmodels[MAX_MAP_MODELS];
 int			dmodels_checksum;
@@ -28,7 +26,7 @@ byte		dlightdata[MAX_MAP_LIGHTING];
 int			dlightdata_checksum;
 
 int			texdatasize;
-byte		dtexdata[MAX_MAP_MIPTEX]; // (dmiptexlump_t)
+byte		dtexdata[MAX_MAP_MIPTEX];
 int			dtexdata_checksum;
 
 int			entdatasize;
@@ -78,12 +76,6 @@ int			dsurfedges_checksum;
 int			num_entities;
 entity_t	entities[MAX_MAP_ENTITIES];
 
-/*
-===============
-FastChecksum
-===============
-*/
-
 int FastChecksum(void *buffer, int bytes)
 {
 	int	checksum = 0;
@@ -94,21 +86,16 @@ int FastChecksum(void *buffer, int bytes)
 	return checksum;
 }
 
-/*
-===============
-CompressVis
-===============
-*/
 int CompressVis (byte *vis, byte *dest)
 {
 	int		j;
 	int		rep;
 	int		visrow;
 	byte	*dest_p;
-	
+
 	dest_p = dest;
 	visrow = (numleafs + 7)>>3;
-	
+
 	for (j=0 ; j<visrow ; j++)
 	{
 		*dest_p++ = vis[j];
@@ -124,16 +111,11 @@ int CompressVis (byte *vis, byte *dest)
 		*dest_p++ = rep;
 		j--;
 	}
-	
+
 	return dest_p - dest;
 }
 
 
-/*
-===================
-DecompressVis
-===================
-*/
 void DecompressVis (byte *in, byte *decompressed)
 {
 	int		c;
@@ -150,7 +132,7 @@ void DecompressVis (byte *in, byte *decompressed)
 			*out++ = *in++;
 			continue;
 		}
-	
+
 		c = in[1];
 		in += 2;
 		while (c)
@@ -161,23 +143,13 @@ void DecompressVis (byte *in, byte *decompressed)
 	} while (out - decompressed < row);
 }
 
-//=============================================================================
-
-/*
-=============
-SwapBSPFile
-
-Byte swaps all data in a bsp file.
-=============
-*/
 void SwapBSPFile (qboolean todisk)
 {
 	int				i, j, c;
 	dmodel_t		*d;
 	dmiptexlump_t	*mtl;
 
-	
-// models	
+
 	for (i=0 ; i<nummodels ; i++)
 	{
 		d = &dmodels[i];
@@ -188,7 +160,7 @@ void SwapBSPFile (qboolean todisk)
 		d->visleafs = LittleLong (d->visleafs);
 		d->firstface = LittleLong (d->firstface);
 		d->numfaces = LittleLong (d->numfaces);
-		
+
 		for (j=0 ; j<3 ; j++)
 		{
 			d->mins[j] = LittleFloat(d->mins[j]);
@@ -197,18 +169,12 @@ void SwapBSPFile (qboolean todisk)
 		}
 	}
 
-//
-// vertexes
-//
 	for (i=0 ; i<numvertexes ; i++)
 	{
 		for (j=0 ; j<3 ; j++)
 			dvertexes[i].point[j] = LittleFloat (dvertexes[i].point[j]);
 	}
-		
-//
-// planes
-//	
+
 	for (i=0 ; i<numplanes ; i++)
 	{
 		for (j=0 ; j<3 ; j++)
@@ -216,10 +182,7 @@ void SwapBSPFile (qboolean todisk)
 		dplanes[i].dist = LittleFloat (dplanes[i].dist);
 		dplanes[i].type = LittleLong (dplanes[i].type);
 	}
-	
-//
-// texinfos
-//	
+
 	for (i=0 ; i<numtexinfo ; i++)
 	{
 		for (j=0 ; j<8 ; j++)
@@ -227,10 +190,7 @@ void SwapBSPFile (qboolean todisk)
 		texinfo[i].miptex = LittleLong (texinfo[i].miptex);
 		texinfo[i].flags = LittleLong (texinfo[i].flags);
 	}
-	
-//
-// faces
-//
+
 	for (i=0 ; i<numfaces ; i++)
 	{
 		dfaces[i].texinfo = LittleShort (dfaces[i].texinfo);
@@ -241,9 +201,6 @@ void SwapBSPFile (qboolean todisk)
 		dfaces[i].numedges = LittleShort (dfaces[i].numedges);
 	}
 
-//
-// nodes
-//
 	for (i=0 ; i<numnodes ; i++)
 	{
 		dnodes[i].planenum = LittleLong (dnodes[i].planenum);
@@ -258,9 +215,6 @@ void SwapBSPFile (qboolean todisk)
 		dnodes[i].numfaces = LittleShort (dnodes[i].numfaces);
 	}
 
-//
-// leafs
-//
 	for (i=0 ; i<numleafs ; i++)
 	{
 		dleafs[i].contents = LittleLong (dleafs[i].contents);
@@ -275,9 +229,6 @@ void SwapBSPFile (qboolean todisk)
 		dleafs[i].visofs = LittleLong (dleafs[i].visofs);
 	}
 
-//
-// clipnodes
-//
 	for (i=0 ; i<numclipnodes ; i++)
 	{
 		dclipnodes[i].planenum = LittleLong (dclipnodes[i].planenum);
@@ -285,9 +236,6 @@ void SwapBSPFile (qboolean todisk)
 		dclipnodes[i].children[1] = LittleShort (dclipnodes[i].children[1]);
 	}
 
-//
-// miptex
-//
 	if (texdatasize)
 	{
 		mtl = (dmiptexlump_t *)dtexdata;
@@ -299,22 +247,13 @@ void SwapBSPFile (qboolean todisk)
 		for (i=0 ; i<c ; i++)
 			mtl->dataofs[i] = LittleLong(mtl->dataofs[i]);
 	}
-	
-//
-// marksurfaces
-//
+
 	for (i=0 ; i<nummarksurfaces ; i++)
 		dmarksurfaces[i] = LittleShort (dmarksurfaces[i]);
 
-//
-// surfedges
-//
 	for (i=0 ; i<numsurfedges ; i++)
 		dsurfedges[i] = LittleLong (dsurfedges[i]);
 
-//
-// edges
-//
 	for (i=0 ; i<numedges ; i++)
 	{
 		dedges[i].v[0] = LittleShort (dedges[i].v[0]);
@@ -331,30 +270,21 @@ int CopyLump (int lump, void *dest, int size)
 
 	length = header->lumps[lump].filelen;
 	ofs = header->lumps[lump].fileofs;
-	
+
 	if (length % size)
 		Error ("LoadBSPFile: odd lump size");
-	
+
 	memcpy (dest, (byte *)header + ofs, length);
 
 	return length / size;
 }
 
-/*
-=============
-LoadBSPFile
-=============
-*/
 void	LoadBSPFile (char *filename)
 {
 	int			i;
-	
-//
-// load the file header
-//
+
 	LoadFile (filename, (void **)&header);
 
-// swap the header
 	for (i=0 ; i< sizeof(dheader_t)/4 ; i++)
 		((int *)header)[i] = LittleLong ( ((int *)header)[i]);
 
@@ -378,11 +308,8 @@ void	LoadBSPFile (char *filename)
 	lightdatasize = CopyLump (LUMP_LIGHTING, dlightdata, 1);
 	entdatasize = CopyLump (LUMP_ENTITIES, dentdata, 1);
 
-	free (header);		// everything has been copied out
-		
-//
-// swap everything
-//	
+	free (header);
+
 	SwapBSPFile (false);
 
 	dmodels_checksum = FastChecksum( dmodels, nummodels*sizeof(dmodels[0]) );
@@ -403,8 +330,6 @@ void	LoadBSPFile (char *filename)
 
 }
 
-//============================================================================
-
 FILE		*wadfile;
 dheader_t	outheader;
 
@@ -413,30 +338,23 @@ void AddLump (int lumpnum, void *data, int len)
 	lump_t *lump;
 
 	lump = &header->lumps[lumpnum];
-	
+
 	lump->fileofs = LittleLong( ftell(wadfile) );
 	lump->filelen = LittleLong(len);
 	SafeWrite (wadfile, data, (len+3)&~3);
 }
 
-/*
-=============
-WriteBSPFile
-
-Swaps the bsp file in place, so it should not be referenced again
-=============
-*/
 void	WriteBSPFile (char *filename)
 {		
 	header = &outheader;
 	memset (header, 0, sizeof(dheader_t));
-	
+
 	SwapBSPFile (true);
 
 	header->version = LittleLong (BSPVERSION);
-	
+
 	wadfile = SafeOpenWrite (filename);
-	SafeWrite (wadfile, header, sizeof(dheader_t));	// overwritten later
+	SafeWrite (wadfile, header, sizeof(dheader_t));
 
 	AddLump (LUMP_PLANES, dplanes, numplanes*sizeof(dplane_t));
 	AddLump (LUMP_LEAFS, dleafs, numleafs*sizeof(dleaf_t));
@@ -454,13 +372,11 @@ void	WriteBSPFile (char *filename)
 	AddLump (LUMP_VISIBILITY, dvisdata, visdatasize);
 	AddLump (LUMP_ENTITIES, dentdata, entdatasize);
 	AddLump (LUMP_TEXTURES, dtexdata, texdatasize);
-	
+
 	fseek (wadfile, 0, SEEK_SET);
 	SafeWrite (wadfile, header, sizeof(dheader_t));
 	fclose (wadfile);	
 }
-
-//============================================================================
 
 #define ENTRIES(a)		(sizeof(a)/sizeof(*(a)))
 #define ENTRYSIZE(a)	(sizeof(*(a)))
@@ -498,13 +414,6 @@ GlobUsage( char *szItem, int itemstorage, int maxstorage )
 	return itemstorage;
 }
 
-/*
-=============
-PrintBSPFileSizes
-
-Dumps info about current file
-=============
-*/
 void PrintBSPFileSizes (void)
 {
 	int	numtextures = texdatasize ? ((dmiptexlump_t*)dtexdata)->nummiptex : 0;
@@ -535,18 +444,13 @@ void PrintBSPFileSizes (void)
 }
 
 
-/*
-=================
-ParseEpair
-=================
-*/
 epair_t *ParseEpair (void)
 {
 	epair_t	*e;
-	
+
 	e = malloc (sizeof(epair_t));
 	memset (e, 0, sizeof(epair_t));
-	
+
 	if (strlen(token) >= MAX_KEY-1)
 		Error ("ParseEpar: token too long");
 	e->key = copystring(token);
@@ -559,11 +463,6 @@ epair_t *ParseEpair (void)
 }
 
 
-/*
-================
-ParseEntity
-================
-*/
 qboolean	ParseEntity (void)
 {
 	epair_t		*e;
@@ -574,7 +473,7 @@ qboolean	ParseEntity (void)
 
 	if (strcmp (token, "{") )
 		Error ("ParseEntity: { not found");
-	
+
 	if (num_entities == MAX_MAP_ENTITIES)
 		Error ("num_entities == MAX_MAP_ENTITIES");
 
@@ -591,17 +490,10 @@ qboolean	ParseEntity (void)
 		e->next = mapent->epairs;
 		mapent->epairs = e;
 	} while (1);
-	
+
 	return true;
 }
 
-/*
-================
-ParseEntities
-
-Parses the dentdata string into entities
-================
-*/
 void ParseEntities (void)
 {
 	num_entities = 0;
@@ -613,33 +505,26 @@ void ParseEntities (void)
 }
 
 
-/*
-================
-UnparseEntities
-
-Generates the dentdata string from all the entities
-================
-*/
 void UnparseEntities (void)
 {
 	char	*buf, *end;
 	epair_t	*ep;
 	char	line[2048];
 	int		i;
-	
+
 	buf = dentdata;
 	end = buf;
 	*end = 0;
-	
+
 	for (i=0 ; i<num_entities ; i++)
 	{
 		ep = entities[i].epairs;
 		if (!ep)
-			continue;	// ent got removed
-		
+			continue;
+
 		strcat (end,"{\n");
 		end += 2;
-				
+
 		for (ep = entities[i].epairs ; ep ; ep=ep->next)
 		{
 			sprintf (line, "\"%s\" \"%s\"\n", ep->key, ep->value);
@@ -660,7 +545,7 @@ void UnparseEntities (void)
 void 	SetKeyValue (entity_t *ent, char *key, char *value)
 {
 	epair_t	*ep;
-	
+
 	for (ep=ent->epairs ; ep ; ep=ep->next)
 		if (!strcmp (ep->key, key) )
 		{
@@ -678,7 +563,7 @@ void 	SetKeyValue (entity_t *ent, char *key, char *value)
 char 	*ValueForKey (entity_t *ent, char *key)
 {
 	epair_t	*ep;
-	
+
 	for (ep=ent->epairs ; ep ; ep=ep->next)
 		if (!strcmp (ep->key, key) )
 			return ep->value;
@@ -688,7 +573,7 @@ char 	*ValueForKey (entity_t *ent, char *key)
 vec_t	FloatForKey (entity_t *ent, char *key)
 {
 	char	*k;
-	
+
 	k = ValueForKey (ent, key);
 	return atof(k);
 }
@@ -699,7 +584,6 @@ void 	GetVectorForKey (entity_t *ent, char *key, vec3_t vec)
 	double	v1, v2, v3;
 
 	k = ValueForKey (ent, key);
-// scanf into doubles, then assign, so it is vec_t size independent
 	v1 = v2 = v3 = 0;
 	sscanf (k, "%lf %lf %lf", &v1, &v2, &v3);
 	vec[0] = v1;

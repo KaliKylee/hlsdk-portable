@@ -51,7 +51,7 @@ protected:
 	virtual bool getSelectedPixelRange(int& cx0,int& cx1);
 	virtual int  cursorToPixelSpace(int cursorPos);
 	virtual void selectCheck();
-protected: //InputSignal
+protected:
 	virtual void cursorMoved(int x,int y,Panel* panel);
 	virtual void cursorEntered(Panel* panel);
 	virtual void cursorExited(Panel* panel);

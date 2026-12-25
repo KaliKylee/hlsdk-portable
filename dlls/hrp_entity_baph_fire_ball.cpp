@@ -11,9 +11,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// Baph's fire ball
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -25,7 +22,7 @@ LINK_ENTITY_TO_CLASS( baph_fire_ball, CBaphFireBall );
 
 TYPEDESCRIPTION	CBaphFireBall::m_SaveData[] =
 {
-	DEFINE_FIELD( CBaphFireBall, m_hEnemy, FIELD_CLASSPTR ),
+	DEFINE_FIELD( CBaphFireBall, m_hEnemy, FIELD_EHANDLE ),
 	DEFINE_FIELD( CBaphFireBall, m_vecIdeal, FIELD_VECTOR),
 };
 IMPLEMENT_SAVERESTORE( CBaphFireBall, CBaseMonster );
@@ -69,7 +66,6 @@ void CBaphFireBall::FireBallThink( void )
 {
 	pev->nextthink = gpGlobals->time + 0.1f;
 
-	// Check world boundaries
 	if ( m_hEnemy == NULL || !m_hEnemy->IsAlive() || pev->origin.x < -4096.0f || pev->origin.x > 4096.0f || pev->origin.y < -4096.0f || pev->origin.y > 4096.0f || pev->origin.z < -4096.0f || pev->origin.z > 4096.0f )
 	{
 		Explode();
@@ -86,16 +82,16 @@ void CBaphFireBall::FireBallThink( void )
 
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_ELIGHT );
-		WRITE_SHORT( entindex() );		// Entity, attachment
-		WRITE_COORD( pev->origin.x );	// Origin
+		WRITE_SHORT( entindex() );
+		WRITE_COORD( pev->origin.x );
 		WRITE_COORD( pev->origin.y );
 		WRITE_COORD( pev->origin.z );
-		WRITE_COORD( 256 );				// Radius
-		WRITE_BYTE( 255 );				// Red
-		WRITE_BYTE( 0 );				// Green
-		WRITE_BYTE( 0 );				// Blue
-		WRITE_BYTE( 10 );				// Life * 10
-		WRITE_COORD( 256 );				// Decay
+		WRITE_COORD( 256 );
+		WRITE_BYTE( 255 );
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 10 );
+		WRITE_COORD( 256 );
 	MESSAGE_END();
 
 	pev->frame = (int)(pev->frame + 1) % 20;
@@ -112,7 +108,6 @@ void CBaphFireBall::MoveToOrigin( Vector _vecTarget )
 	if ( m_vecIdeal == Vector( 0.0f, 0.0f, 0.0f ) )
 		m_vecIdeal = pev->velocity;
 
-	// Accelerate
 	float flSpeed = m_vecIdeal.Length();
 	if ( flSpeed > 300.0f )
 		m_vecIdeal = m_vecIdeal.Normalize() * 300.0f;

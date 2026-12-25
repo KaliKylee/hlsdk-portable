@@ -12,16 +12,12 @@
 #endif
 
 #ifndef M_PI
-#define M_PI		3.14159265358979323846	// matches value in gcc v2 math.h
+#define M_PI		3.14159265358979323846
 #endif
 
 #ifndef PITCH
-// MOVEMENT INFO
-// up / down
 #define	PITCH	0
-// left / right
 #define	YAW		1
-// fall over
 #define	ROLL	2
 #endif
 
@@ -37,4 +33,4 @@ void	QuaternionMatrix( vec4_t quaternion, float (*matrix)[4] );
 void	QuaternionSlerp( vec4_t p, vec4_t q, float t, vec4_t qt );
 void	AngleQuaternion( float *angles, vec4_t quaternion );
 
-#endif // STUDIO_UTIL_H
+#endif

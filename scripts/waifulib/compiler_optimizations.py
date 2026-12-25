@@ -34,7 +34,7 @@ VALID_BUILD_TYPES = ['fastnative', 'fast', 'humanrights', 'debug', 'sanitize', '
 
 LINKFLAGS = {
 	'common': {
-		'msvc':  ['/DEBUG'], # always create PDB, doesn't affect result binaries
+		'msvc':  ['/DEBUG'],
 		'gcc':   ['-Wl,--no-undefined'],
 		'owcc':  ['-Wl,option stack=512k']
 	},
@@ -59,7 +59,6 @@ LINKFLAGS = {
 
 CFLAGS = {
 	'common': {
-		# disable thread-safe local static initialization for C++11 code, as it cause crashes on Windows XP
 		'msvc':    ['/D_USING_V110_SDK71_', '/FS', '/Zc:threadSafeInit-', '/MT', '/MP', '/Zc:__cplusplus'],
 		'clang':   ['-g', '-gdwarf-2', '-fvisibility=hidden', '-fno-threadsafe-statics', '-fasynchronous-unwind-tables'],
 		'gcc':     ['-g', '-fvisibility=hidden', '-fasynchronous-unwind-tables'],
@@ -129,7 +128,6 @@ LTO_LINKFLAGS = {
 POLLY_CFLAGS = {
 	'gcc':   ['-fgraphite-identity'],
 	'clang': ['-mllvm', '-polly']
-	# msvc sosat :(
 }
 
 OPENMP_CFLAGS = {
@@ -186,8 +184,6 @@ def options(opt):
 def configure(conf):
 	conf.start_msg('Build type')
 
-	# legacy naming for default release build
-	# https://chaos.social/@karolherbst/111340511652012860
 	if conf.options.BUILD_TYPE == 'release':
 		conf.options.BUILD_TYPE = 'humanrights'
 
@@ -203,7 +199,6 @@ def configure(conf):
 	conf.msg('Generate profile', 'yes' if conf.options.PROFILE_GENERATE else 'no')
 	conf.msg('Use profile', conf.options.PROFILE_USE if not conf.options.PROFILE_GENERATE else 'no')
 
-	# -march=native should not be used
 	if conf.options.BUILD_TYPE.startswith('fast'):
 		Logs.warn('WARNING: \'%s\' build type should not be used in release builds', conf.options.BUILD_TYPE)
 
@@ -245,21 +240,14 @@ def get_optimization_flags(conf):
 
 	if conf.env.DEST_OS == 'nswitch':
 		if conf.options.BUILD_TYPE == 'debug':
-			# enable remote debugger
 			cflags.append('-DNSWITCH_DEBUG')
-		# this port don't have stack printing support
 		cflags.remove('-fasynchronous-unwind-tables')
 	elif conf.env.DEST_OS == 'psvita':
-		# this optimization is broken in vitasdk
 		cflags.append('-fno-optimize-sibling-calls')
-		# remove fvisibility to allow everything to be exported by default
 		cflags.remove('-fvisibility=hidden')
-		# this port don't have stack printing support
 		cflags.remove('-fasynchronous-unwind-tables')
 
 	if conf.env.DEST_CPU == 'riscv' and conf.env.DEST_OS == 'linux' and conf.options.BUILD_TYPE in ['release', 'fast']:
-		# try to guess better flags, as march=native is not supported in my toolchain yet
-		# shoddy work, remove later
 		s = None
 		for line in Utils.readf('/proc/cpuinfo').splitlines():
 			if line.startswith('uarch'):
@@ -272,20 +260,13 @@ def get_optimization_flags(conf):
 		conf.msg('Guessed best -march', march)
 
 	if conf.env.COMPILER_CC in ['gcc', 'clang'] and conf.options.LIMITED_DEBUGINFO:
-		# probably not a good idea to do this, but it should save space on Android builds especially
-		# that are never going to be run under debugger, but we still want that readable fileline
-		# info in backtraces
-		# might enable this for release/fast/fastnative builds in the future
 		cflags = ['-gline-tables-only' if flag.startswith('-g') else flag for flag in cflags]
 
 	if conf.env.COMPILER_CC in ['gcc', 'clang'] and conf.env.DEST_OS not in ['android']:
-		# HLSDK by default compiles with these options under Linux
-		# no reason for us to not do the same
 		if conf.env.DEST_CPU == 'x86':
 			cflags.append('-march=pentium-m')
 			cflags.append('-mtune=core2')
 
-	# on all compilers (except MSVC?) we need to copy CFLAGS to LINKFLAGS
 	if conf.options.LTO and conf.env.COMPILER_CC != 'msvc':
 		linkflags += cflags
 

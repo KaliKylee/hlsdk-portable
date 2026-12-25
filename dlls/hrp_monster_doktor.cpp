@@ -12,11 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Doktor
-//=========================================================
-
-// WARNING: The "shoot dart code" might be hardcoded, please forgive me
 
 #include "extdll.h"
 #include "util.h"
@@ -24,50 +19,36 @@
 #include "monsters.h"
 #include "squadmonster.h"
 
-//=========================================================
-// Monster's Anim Events Go Here
-//=========================================================
 #define AE_MELEE_RIGHT	1
 #define AE_MELEE_LEFT	2
 #define AE_MELEE_BOTH	3
 #define AE_RANGE		4
 
-//=========================================================
-// Monster's Class Declaration Go Here
-//=========================================================
 class CDoktor : public CSquadMonster
 {
 public:
-	// Spawn and precache
 	void Spawn( void );
 	void Precache( void );
 
-	// Relationship and yaw speed
 	int Classify( void ) { return CLASS_ALIEN_MONSTER; }
 	void SetYawSpeed( void );
 
-	// Animation and damage stuff
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 
-	// Attack stuff
 	BOOL CheckRangeAttack1( float flDot, float flDist );
 	BOOL CheckRangeAttack2( float flDot, float flDist ) { return FALSE; }
 
-	// Sound stuff
 	void AlertSound( void );
 	void IdleSound( void );
 	void PainSound( void );
 
-	// Squad stuff
 	void PrescheduleThink( void );
 
-	// Sounds arrays
 	static const char *pAlertSounds[];
 	static const char *pIdleSounds[];
 	static const char *pPainSounds[];
 
-	// Save/restore stuff
 	int Save( CSave &save );
 	int Restore( CRestore &restore );
 	static TYPEDESCRIPTION m_SaveData[];
@@ -77,18 +58,12 @@ private:
 };
 LINK_ENTITY_TO_CLASS( monster_doktor, CDoktor );
 
-//=========================================================
-// Monster's Save Data Go Here
-//=========================================================
 TYPEDESCRIPTION CDoktor::m_SaveData[] = 
 {
 	DEFINE_FIELD( CDoktor, m_flNextSyringeAttack, FIELD_TIME )
 };
 IMPLEMENT_SAVERESTORE( CDoktor, CSquadMonster );
 
-//=========================================================
-// Monster's Sounds Arrays Go Here
-//=========================================================
 const char *CDoktor::pAlertSounds[] =
 {
 	"doktor/dok_alert1.wav",
@@ -111,7 +86,7 @@ void CDoktor::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/doktor.mdl" );
 
@@ -137,7 +112,7 @@ void CDoktor::Precache( void )
 	int i;
 
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/doktor.mdl" );
 
@@ -225,11 +200,10 @@ void CDoktor::HandleAnimEvent( MonsterEvent_t *pEvent )
 			if ( HasConditions( bits_COND_SEE_ENEMY ) )
 			{
 				vecDirToEnemy = (m_hEnemy->pev->origin - pev->origin);
-				// Taken from HGrunt throw grenade code, predict enemy movement
 				vecDirToEnemy = vecDirToEnemy + ((vecDirToEnemy - pev->origin).Length() / 8192.0f) * m_hEnemy->pev->velocity;
 				vecAngDir = UTIL_VecToAngles( vecDirToEnemy );
 				vecDirToEnemy = vecDirToEnemy.Normalize();
-				vecAngDir.x = -vecAngDir.x; // It seems that pitch is reversed
+				vecAngDir.x = -vecAngDir.x;
 				vecAngDir.x += 5.0f;
 			}
 			else
@@ -246,7 +220,6 @@ void CDoktor::HandleAnimEvent( MonsterEvent_t *pEvent )
 			vecArmLeftPos = vecArmLeftPos + vecDirToEnemy * 32.0f;
 			vecArmRightPos = vecArmRightPos + vecDirToEnemy * 32.0f;
 
-			// Without this offset, the player could just stand between the darts without being hurt
 			Vector vecOffset = gpGlobals->v_right * 3.0f;
 			CBaseEntity *pSyringeLeft = CBaseEntity::Create( "doktor_dart", vecArmLeftPos + vecOffset, vecAngDir, edict() );
 			UTIL_MakeVectors( pSyringeLeft->pev->angles );
@@ -264,7 +237,6 @@ void CDoktor::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 int CDoktor::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	// HACK HACK --- until we fix this.
 	if ( IsAlive() )
 		PainSound();
 
@@ -273,10 +245,8 @@ int CDoktor::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float 
 
 BOOL CDoktor::CheckRangeAttack1( float flDot, float flDist )
 {
-	// Close (but not too much) to my enemy and looking at it
 	if ( flDist >= 64.0f && flDist <= 512.0f && flDot >= 0.5f )
 	{
-		// Time to shoot?
 		if ( gpGlobals->time > m_flNextSyringeAttack )
 		{
 			TraceResult pTr;
@@ -315,11 +285,11 @@ void CDoktor::PrescheduleThink( void )
 	if ( InSquad() && m_hEnemy != NULL )
 	{
 		if ( HasConditions( bits_COND_SEE_ENEMY ) )
-			MySquadLeader()->m_flLastEnemySightTime = gpGlobals->time; // Update the squad's last enemy sighting time.
+			MySquadLeader()->m_flLastEnemySightTime = gpGlobals->time;
 		else
 		{
 			if ( gpGlobals->time - MySquadLeader()->m_flLastEnemySightTime > 5.0f )
-				MySquadLeader()->m_fEnemyEluded = TRUE; // Been a while since we've seen the enemy
+				MySquadLeader()->m_fEnemyEluded = TRUE;
 		}
 	}
 }

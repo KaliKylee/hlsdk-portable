@@ -18,20 +18,16 @@
 
 typedef struct ref_params_s
 {
-	// output
 	vec3_t		vieworg;
 	vec3_t		viewangles;
 
 	vec3_t		forward;
 	vec3_t		right;
 	vec3_t		up;
-	
-	// Client frametime;
+
 	float		frametime;
-	// Client time
 	float		time;
 
-	// Misc
 	int		intermission;
 	int		paused;
 	int		spectator;
@@ -58,21 +54,16 @@ typedef struct ref_params_s
 	int		hardware;
 	int		smoothing;
 
-	// Last issued usercmd
 	struct usercmd_s	*cmd;
 
-	// Movevars
 	struct movevars_s	*movevars;
 
-	int		viewport[4];	// the viewport coordinates x, y, width, height
-	int		nextView;		// the renderer calls ClientDLL_CalcRefdef() and Renderview
-					// so long in cycles until this value is 0 (multiple views)
-	int		onlyClientDraw;	// if !=0 nothing is drawn by the engine except clientDraw functions
-// Xash3D extension
-	float		fov_x, fov_y;	// actual fov can be overrided on nextView
+	int		viewport[4];
+	int		nextView;
+	int		onlyClientDraw;
+	float		fov_x, fov_y;
 } ref_params_t;
 
-// same as ref_params but for overview mode
 typedef struct ref_overview_s
 {
 	vec3_t		origin;
@@ -87,4 +78,4 @@ typedef struct ref_overview_s
 	float		flZoom;
 } ref_overview_t;
 
-#endif//REF_PARAMS_H
+#endif

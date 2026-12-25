@@ -6,13 +6,13 @@ apply plugin: 'com.android.application'
 
 android {
     ndkVersion '26.1.10909125'
-    namespace 'com.example.hlsdk'
+    namespace 'su.xash.hrp'
 
     defaultConfig {
         applicationId 'com.hlrats.parasomnia'
-        versionName '1.0'
+        versionName 'v1.0b'
         versionCode getBuildNum()
-        minSdkVersion 3
+        minSdkVersion 21
         targetSdk 34
         compileSdk 34
 
@@ -45,7 +45,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
         }
         release {
-            signingConfig signingConfigs.debug   // APK instalavel sem keystore propria
+            signingConfig signingConfigs.debug
             minifyEnabled false
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'

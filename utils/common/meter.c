@@ -1,9 +1,3 @@
-/*
-	meter.c
-
-	Implements a dorky progess meter
-*/
-
 int showmeter = 0;
 static int meter_cur, meter_max;
 

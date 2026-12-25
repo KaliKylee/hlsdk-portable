@@ -12,9 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// Baph's fire ball
-//=========================================================
 
 class CBaphFireBall : public CBaseMonster
 {
@@ -25,7 +22,7 @@ public:
 
 	void Spawn( void );
 	void Precache( void );
-	
+
 	void FireBallInit( CBaseEntity *pTarget );
 	void EXPORT FireBallThink( void );
 	void EXPORT FireBallTouch( CBaseEntity *pOther );

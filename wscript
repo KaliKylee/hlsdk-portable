@@ -1,6 +1,5 @@
 #! /usr/bin/env python
 # encoding: utf-8
-# a1batross, mittorn, 2018
 
 from waflib import Build, Configure, Context, Logs, TaskGen
 import sys
@@ -12,7 +11,7 @@ APPNAME = 'hlsdk-portable'
 top = '.'
 default_prefix = '/'
 
-Context.Context.line_just = 60 # should fit for everything on 80x26
+Context.Context.line_just = 60
 
 STRLCPY_TEST = '''#include <string.h>
 int main(int argc, char **argv) { return strlcpy(argv[1], argv[2], 10); }'''
@@ -25,7 +24,7 @@ def export_define(conf, define, value=1):
 	if not value:
 		return
 	if value is True:
-		value = 1 # so python won't define it as string True
+		value = 1
 
 	conf.env.EXPORT_DEFINES_LIST += ['%s=%s' % (define, value)]
 
@@ -36,7 +35,7 @@ def simple_check(conf, fragment, msg, mandatory=False, **kw):
 @Configure.conf
 def get_taskgen_count(self):
 	try: idx = self.tg_idx_count
-	except: idx = 0 # don't set tg_idx_count to not increase counter
+	except: idx = 0
 	return idx
 
 @TaskGen.feature('cshlib', 'cxxshlib', 'fcshlib')
@@ -59,7 +58,6 @@ def options(opt):
 	grp.add_option('--enable-android-apk', action = 'store_true', dest = 'ANDROID_APK', default = False,
 		help = 'Enable Android APK styled libraries deploy')
 
-	# a1ba: hidden option for CI
 	grp.add_option('--enable-msvcdeps', action='store_true', dest='MSVCDEPS', default=False, help='')
 	grp.add_option('--enable-wafcache', action='store_true', dest='WAFCACHE', default=False, help='')
 
@@ -75,14 +73,11 @@ def configure(conf):
 	else:
 		conf.env.MSVC_TARGETS = ['x86']
 
-	# Load compilers early
 	conf.load('xcompile compiler_c compiler_cxx')
 
 	if conf.env.DEST_OS == 'ps4':
 		conf.load('ps4')
 
-	# Disable compiler-backed dependency calculation with caching
-	# bug: https://gitlab.com/ita1024/waf/-/issues/2478
 	if not conf.options.WAFCACHE:
 		conf.load('gccdeps')
 
@@ -91,7 +86,6 @@ def configure(conf):
 
 	conf.env.WAFCACHE = conf.options.WAFCACHE
 
-	# HACKHACK: override msvc DEST_CPU value by something that we understand
 	if conf.env.DEST_CPU == 'amd64':
 		conf.env.DEST_CPU = 'x86_64'
 
@@ -100,7 +94,7 @@ def configure(conf):
 
 	conf.load('msvs msdev subproject clang_compilation_database strip_on_install enforce_pic force_32bit')
 
-	conf.check_pic(True) # modern defaults
+	conf.check_pic(True)
 	if conf.env.DEST_OS != 'win32':
 		def check_libc_extension(frag, msg, define):
 			conf.export_define(define, conf.simple_check(frag, msg, use='werror export'))
@@ -108,12 +102,6 @@ def configure(conf):
 		check_libc_extension(STRLCPY_TEST, 'strlcpy', 'HAVE_STRLCPY')
 		check_libc_extension(STRLCAT_TEST, 'strlcat', 'HAVE_STRLCAT')
 
-	# NOTE: We restrict 64-bit builds ONLY for Win/Linux running on Intel architecture
-	# Because compatibility with original GoldSrc
-	# NOTE: Since modern OSX (since Catalina) don't support 32-bit applications, there is no point
-	# to restrict them to 32-bit engine, despite GoldSrc is still officially supported.
-	# There is now `-4` (or `--32bits`) configure flag for those
-	# who want to specifically build engine for 32-bit
 	if conf.env.DEST_OS in ['win32', 'linux'] and conf.env.DEST_CPU == 'x86_64':
 		force_32bit = not conf.options.ALLOW64
 	else:
@@ -123,26 +111,20 @@ def configure(conf):
 		conf.force_32bit()
 
 	cflags, linkflags = conf.get_optimization_flags()
-	cxxflags = list(cflags) # optimization flags are common between C and C++ but we need a copy
+	cxxflags = list(cflags)
 
-	# on the Switch, allow undefined symbols by default, which is needed for libsolder to work
-	# we'll specifically disallow them for the engine executable
-	# additionally, shared libs are linked without standard libs, we'll add those back in the engine wscript
 	if conf.env.DEST_OS == 'nswitch':
 		linkflags.remove('-Wl,--no-undefined')
 		conf.env.append_unique('LINKFLAGS_cshlib', ['-nostdlib', '-nostartfiles'])
 		conf.env.append_unique('LINKFLAGS_cxxshlib', ['-nostdlib', '-nostartfiles'])
-	# same on the vita
 	elif conf.env.DEST_OS == 'psvita':
 		conf.env.append_unique('CFLAGS_cshlib', ['-fPIC'])
 		conf.env.append_unique('CXXFLAGS_cxxshlib', ['-fPIC', '-fno-use-cxa-atexit'])
 		conf.env.append_unique('LINKFLAGS_cshlib', ['-nostdlib', '-Wl,--unresolved-symbols=ignore-all'])
 		conf.env.append_unique('LINKFLAGS_cxxshlib', ['-nostdlib', '-Wl,--unresolved-symbols=ignore-all'])
-	# check if we need to use irix linkflags
 	elif conf.env.DEST_OS == 'irix' and conf.env.COMPILER_CC == 'gcc':
 		linkflags.remove('-Wl,--no-undefined')
 		linkflags.append('-Wl,--unresolved-symbols=ignore-all')
-		# check if we're in a sgug environment
 		if 'sgug' in os.environ['LD_LIBRARYN32_PATH']:
 			linkflags.append('-lc')
 
@@ -155,17 +137,13 @@ def configure(conf):
 
 	if conf.env.COMPILER_CC != 'msvc' and not conf.options.DISABLE_WERROR:
 		opt_flags = [
-			# '-Wall', '-Wextra', '-Wpedantic',
 			'-fdiagnostics-color=always',
 
-			# stable diagnostics, forced to error, sorted
 			'-Werror=bool-compare',
 			'-Werror=bool-operation',
 			'-Werror=cast-align=strict',
 			'-Werror=duplicated-cond',
-			# '-Werror=format=2',
 			'-Werror=implicit-fallthrough=2',
-			# '-Werror=logical-op',
 			'-Werror=packed',
 			'-Werror=packed-not-aligned',
 			'-Werror=parentheses',
@@ -174,37 +152,29 @@ def configure(conf):
 			'-Werror=sizeof-pointer-memaccess',
 			'-Werror=sizeof-array-div',
 			'-Werror=sizeof-pointer-div',
-			# '-Werror=strict-aliasing',
 			'-Werror=string-compare',
 			'-Werror=tautological-compare',
 			'-Werror=use-after-free=3',
 			'-Werror=vla',
 			'-Werror=write-strings',
 
-			# unstable diagnostics, may cause false positives
 			'-Winit-self',
 			'-Wmisleading-indentation',
 			'-Wunintialized',
 
-			# disabled, flood
-			# '-Wdouble-promotion',
 		]
 
 		opt_cflags = [
-			# '-Werror=declaration-after-statement',
 			'-Werror=enum-conversion',
 			'-Werror=implicit-int',
 			'-Werror=implicit-function-declaration',
 			'-Werror=incompatible-pointer-types',
 			'-Werror=int-conversion',
 			'-Werror=jump-misses-init',
-			# '-Werror=old-style-declaration',
-			# '-Werror=old-style-definition',
-			# '-Werror=strict-prototypes',
-			'-fnonconst-initializers' # owcc
+			'-fnonconst-initializers'
 		]
 
-		opt_cxxflags = [] # TODO:
+		opt_cxxflags = []
 
 		cflags = conf.filter_cflags(opt_flags + opt_cflags, cflags)
 		cxxflags = conf.filter_cxxflags(opt_flags + opt_cxxflags, cxxflags)
@@ -220,7 +190,6 @@ def configure(conf):
 		if not conf.options.ANDROID_OPTS:
 			conf.check_cc(lib='m')
 
-		# LIB_M added in xcompile!
 		pass
 	elif conf.env.DEST_OS == 'win32':
 		a = [ 'user32', 'winmm', 'gdi32' ]
@@ -235,7 +204,6 @@ def configure(conf):
 	else:
 		conf.check_cc(lib='m')
 
-	# check if we can use C99 tgmath
 	if conf.check_cc(header_name='tgmath.h', mandatory=False):
 		if conf.env.COMPILER_CC == 'msvc':
 			conf.define('_CRT_SILENCE_NONCONFORMING_TGMATH_H', 1)
@@ -282,19 +250,15 @@ def configure(conf):
 	if conf.env.HLDEMO_BUILD and conf.env.OEM_BUILD:
 		conf.fatal('Don\'t mix Demo and OEM builds!')
 
-	# strip lib from pattern
 	if conf.env.DEST_OS != 'android':
 		if conf.env.cxxshlib_PATTERN.startswith('lib'):
 			conf.env.cxxshlib_PATTERN = conf.env.cxxshlib_PATTERN[3:]
 
-	conf.env.FREEVGUI_NO_INSTALL = True # prevents FreeVGUI from installing itself
+	conf.env.FREEVGUI_NO_INSTALL = True
 
-	# engine is obligated to provide VGUI interface in 32-bit builds on Windows/Linux/Mac as shared library
-	# on platforms supported only by Xash3D FWGS, freevgui can be linked statically into client library
 	if conf.env.DEST_OS in ['win32', 'linux', 'darwin'] and conf.env.DEST_CPU == 'x86':
 		conf.env.USE_STATIC_FREEVGUI = False
 	else:
-		# no prebuilt vgui shared library exists here by default, so link FreeVGUI into the client
 		conf.env.USE_STATIC_FREEVGUI = True
 
 	conf.load('library_naming')
@@ -310,7 +274,6 @@ def build(bld):
 	if bld.is_install and not bld.options.destdir:
 		bld.fatal('Set the install destination directory using --destdir option')
 
-	# don't clean QtCreator files and reconfigure saved options
 	bld.clean_files = bld.bldnode.ant_glob('**',
 		excl='*.user configuration.py .lock* *conf_check_*/** config.log %s/*' % Build.CACHE_DIR,
 		quiet=True, generator=True)

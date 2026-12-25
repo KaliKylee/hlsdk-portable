@@ -12,9 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// Cult hermit
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -59,7 +56,7 @@ void CCultHermit::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/culthermit.mdl" );
 
@@ -68,7 +65,7 @@ void CCultHermit::Spawn( void )
 	pev->solid			= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	m_bloodColor		= BLOOD_COLOR_RED;
-	if ( pev->health == 0 ) // LRC
+	if ( pev->health == 0 )
 		pev->health		= 10;
 
 	pev->view_ofs		= Vector( 0.0f, 0.0f, 50.0f );
@@ -84,7 +81,7 @@ void CCultHermit::Spawn( void )
 
 void CCultHermit::Precache( void )
 {
-	if ( pev->model ) // LRC
+	if ( pev->model )
 		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/culthermit.mdl" );
@@ -94,7 +91,6 @@ void CCultHermit::Precache( void )
 	PRECACHE_SOUND( "culthermit/herm_pain3.wav" );
 	PRECACHE_SOUND( "culthermit/herm_pain4.wav" );
 
-	// Every new Cult hermit must call this, otherwise when a level is loaded, nobody will talk (time is reset to 0)
 	TalkInit();
 	CTalkMonster::Precache();
 }

@@ -12,20 +12,12 @@
 *   without written permission from Valve LLC.
 *
 ****/
-/*
-
-===== explode.cpp ========================================================
-
-  Explosion-related code
-
-*/
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
 #include "decals.h"
 #include "explode.h"
 
-// Spark Shower
 class CShower : public CBaseEntity
 {
 	void Spawn( void );
@@ -49,7 +41,7 @@ void CShower::Spawn( void )
 	pev->gravity = 0.5;
 	pev->nextthink = gpGlobals->time + 0.1;
 	pev->solid = SOLID_NOT;
-	SET_MODEL( edict(), "models/grenade.mdl");	// Need a model, just use the grenade, we don't draw it anyway
+	SET_MODEL( edict(), "models/grenade.mdl");
 	UTIL_SetSize(pev, g_vecZero, g_vecZero );
 	pev->effects |= EF_NODRAW;
 	pev->speed = RANDOM_FLOAT( 0.5, 1.5 );
@@ -93,8 +85,8 @@ public:
 	virtual int		Restore( CRestore &restore );
 	static	TYPEDESCRIPTION m_SaveData[];
 
-	int m_iMagnitude;// how large is the fireball? how much damage?
-	int m_spriteScale; // what's the exact fireball sprite scale? 
+	int m_iMagnitude;
+	int m_spriteScale;
 };
 
 TYPEDESCRIPTION	CEnvExplosion::m_SaveData[] = 
@@ -123,22 +115,10 @@ void CEnvExplosion::Spawn( void )
 	pev->effects = EF_NODRAW;
 
 	pev->movetype = MOVETYPE_NONE;
-	/*
-	if ( m_iMagnitude > 250 )
-	{
-		m_iMagnitude = 250;
-	}
-	*/
 
 	float flSpriteScale;
 	flSpriteScale = ( m_iMagnitude - 50) * 0.6;
-	
-	/*
-	if ( flSpriteScale > 50 )
-	{
-		flSpriteScale = 50;
-	}
-	*/
+
 	if ( flSpriteScale < 10 )
 	{
 		flSpriteScale = 10;
@@ -151,16 +131,15 @@ void CEnvExplosion::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 { 
 	TraceResult tr;
 
-	pev->model = iStringNull;//invisible
-	pev->solid = SOLID_NOT;// intangible
+	pev->model = iStringNull;
+	pev->solid = SOLID_NOT;
 
-	Vector		vecSpot;// trace starts here!
+	Vector		vecSpot;
 
 	vecSpot = pev->origin + Vector ( 0 , 0 , 8 );
-	
+
 	UTIL_TraceLine ( vecSpot, vecSpot + Vector ( 0, 0, -40 ),  ignore_monsters, ENT(pev), & tr);
-	
-	// Pull out of the wall a bit
+
 	if ( tr.flFraction != 1.0 )
 	{
 		pev->origin = tr.vecEndPos + (tr.vecPlaneNormal * (m_iMagnitude - 24) * 0.6);
@@ -170,7 +149,6 @@ void CEnvExplosion::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 		pev->origin = pev->origin;
 	}
 
-	// draw decal
 	if (! ( pev->spawnflags & SF_ENVEXPLOSION_NODECAL))
 	{
 		if ( RANDOM_FLOAT( 0 , 1 ) < 0.5 )
@@ -183,7 +161,6 @@ void CEnvExplosion::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 		}
 	}
 
-	// draw fireball
 	if ( !( pev->spawnflags & SF_ENVEXPLOSION_NOFIREBALL ) )
 	{
 		MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, pev->origin );
@@ -192,8 +169,8 @@ void CEnvExplosion::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 			WRITE_COORD( pev->origin.y );
 			WRITE_COORD( pev->origin.z );
 			WRITE_SHORT( g_sModelIndexFireball );
-			WRITE_BYTE( (BYTE)m_spriteScale ); // scale * 10
-			WRITE_BYTE( 15  ); // framerate
+			WRITE_BYTE( (BYTE)m_spriteScale );
+			WRITE_BYTE( 15  );
 			WRITE_BYTE( TE_EXPLFLAG_NONE );
 		MESSAGE_END();
 	}
@@ -205,13 +182,12 @@ void CEnvExplosion::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 			WRITE_COORD( pev->origin.y );
 			WRITE_COORD( pev->origin.z );
 			WRITE_SHORT( g_sModelIndexFireball );
-			WRITE_BYTE( 0 ); // no sprite
-			WRITE_BYTE( 15  ); // framerate
+			WRITE_BYTE( 0 );
+			WRITE_BYTE( 15  );
 			WRITE_BYTE( TE_EXPLFLAG_NONE );
 		MESSAGE_END();
 	}
 
-	// do damage
 	if ( !( pev->spawnflags & SF_ENVEXPLOSION_NODAMAGE ) )
 	{
 		RadiusDamage ( pev, pev, m_iMagnitude, CLASS_NONE, DMG_BLAST );
@@ -220,7 +196,6 @@ void CEnvExplosion::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 	SetThink( &CEnvExplosion::Smoke );
 	pev->nextthink = gpGlobals->time + 0.3;
 
-	// draw sparks
 	if ( !( pev->spawnflags & SF_ENVEXPLOSION_NOSPARKS ) )
 	{
 		int sparkCount = RANDOM_LONG(0,3);
@@ -242,11 +217,11 @@ void CEnvExplosion::Smoke( void )
 			WRITE_COORD( pev->origin.y );
 			WRITE_COORD( pev->origin.z );
 			WRITE_SHORT( g_sModelIndexSmoke );
-			WRITE_BYTE( (BYTE)m_spriteScale ); // scale * 10
-			WRITE_BYTE( 12  ); // framerate
+			WRITE_BYTE( (BYTE)m_spriteScale );
+			WRITE_BYTE( 12  );
 		MESSAGE_END();
 	}
-	
+
 	if ( !(pev->spawnflags & SF_ENVEXPLOSION_REPEATABLE) )
 	{
 		UTIL_Remove( this );
@@ -254,7 +229,6 @@ void CEnvExplosion::Smoke( void )
 }
 
 
-// HACKHACK -- create one of these and fake a keyvalue to get the right explosion setup
 void ExplosionCreate( const Vector &center, const Vector &angles, edict_t *pOwner, int magnitude, BOOL doDamage )
 {
 	KeyValueData	kvd;

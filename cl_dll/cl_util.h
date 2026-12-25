@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-// cl_util.h
-//
 
 #include "cvardef.h"
 
@@ -23,11 +20,10 @@
 #define FALSE 0
 #endif
 
-#include <stdio.h> // for safe_sprintf()
-#include <stdarg.h>  // "
-#include <string.h> // for strncpy()
+#include <stdio.h>
+#include <stdarg.h>
+#include <string.h>
 
-// Macros to hook function calls into the HUD object
 #define HOOK_MESSAGE(x) gEngfuncs.pfnHookUserMsg(#x, __MsgFunc_##x );
 
 #define DECLARE_MESSAGE(y, x) int __MsgFunc_##x(const char *pszName, int iSize, void *pbuf) \
@@ -51,29 +47,20 @@ inline struct cvar_s *CVAR_CREATE( const char *cv, const char *val, const int fl
 #define SPR_Frames (*gEngfuncs.pfnSPR_Frames)
 #define SPR_GetList (*gEngfuncs.pfnSPR_GetList)
 
-// SPR_Draw  draws a the current sprite as solid
 #define SPR_Draw (*gEngfuncs.pfnSPR_Draw)
-// SPR_DrawHoles  draws the current sprites,  with color index255 not drawn (transparent)
 #define SPR_DrawHoles (*gEngfuncs.pfnSPR_DrawHoles)
-// SPR_DrawAdditive  adds the sprites RGB values to the background  (additive transulency)
 #define SPR_DrawAdditive (*gEngfuncs.pfnSPR_DrawAdditive)
 
-// SPR_EnableScissor  sets a clipping rect for HUD sprites.  (0,0) is the top-left hand corner of the screen.
 #define SPR_EnableScissor (*gEngfuncs.pfnSPR_EnableScissor)
-// SPR_DisableScissor  disables the clipping rect
 #define SPR_DisableScissor (*gEngfuncs.pfnSPR_DisableScissor)
-//
 #define FillRGBA (*gEngfuncs.pfnFillRGBA)
 
 
-// ScreenHeight returns the height of the screen, in pixels
 #define ScreenHeight (gHUD.m_scrinfo.iHeight)
-// ScreenWidth returns the width of the screen, in pixels
 #define ScreenWidth (gHUD.m_scrinfo.iWidth)
 
 #define BASE_XRES 640.f
 
-// use this to project world coordinates to screen coordinates
 #define XPROJECT(x)	( (1.0f+(x))*ScreenWidth*0.5f )
 #define YPROJECT(y) ( (1.0f-(y))*ScreenHeight*0.5f )
 
@@ -87,7 +74,6 @@ inline struct cvar_s *CVAR_CREATE( const char *cv, const char *val, const int fl
 #define AngleVectors (*gEngfuncs.pfnAngleVectors)
 
 
-// Gets the height & width of a sprite,  at the specified frame
 inline int SPR_Height( HLSPRITE x, int f )	{ return gEngfuncs.pfnSPR_Height(x, f); }
 inline int SPR_Width( HLSPRITE x, int f )	{ return gEngfuncs.pfnSPR_Width(x, f); }
 
@@ -129,7 +115,7 @@ inline char *safe_strcpy( char *dst, const char *src, int len_dst)
 {
 	if( len_dst <= 0 )
 	{
-		return NULL; // this is bad
+		return NULL;
 	}
 
 	strncpy(dst,src,len_dst);
@@ -142,7 +128,7 @@ inline int safe_sprintf( char *dst, int len_dst, const char *format, ...)
 {
 	if( len_dst <= 0 )
 	{
-		return -1; // this is bad
+		return -1;
 	}
 
 	va_list v;
@@ -158,14 +144,8 @@ inline int safe_sprintf( char *dst, int len_dst, const char *format, ...)
 	return 0;
 }
 
-// sound functions
 inline void PlaySound( char *szSound, float vol ) { gEngfuncs.pfnPlaySoundByName( szSound, vol ); }
 inline void PlaySound( int iSound, float vol ) { gEngfuncs.pfnPlaySoundByIndex( iSound, vol ); }
-
-// Shepard : Fix for GCC 6 and VS 2015 (thanks malortie)
-/*#define max(a, b)  (((a) > (b)) ? (a) : (b))
-#define min(a, b)  (((a) < (b)) ? (a) : (b))
-#define fabs(x)	   ((x) > 0 ? (x) : 0 - (x))*/
 
 void ScaleColors( int &r, int &g, int &b, int a );
 
@@ -182,9 +162,7 @@ void VectorInverse ( float *v );
 
 extern vec3_t vec3_origin;
 
-// disable 'possible loss of data converting float to int' warning message
 #pragma warning( disable: 4244 )
-// disable 'truncation from 'const double' to 'float' warning message
 #pragma warning( disable: 4305 )
 
 inline void UnpackRGB(int &r, int &g, int &b, unsigned long ulRGB)\

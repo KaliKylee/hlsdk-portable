@@ -34,15 +34,11 @@ For more information, please refer to <http://unlicense.org/>
 #include "key_modifiers.h"
 #include "cursor_type.h"
 
-// VGUI generic vertex
-
 typedef struct
 {
 	float	point[2];
 	float	coord[2];
 } vpoint_t;
-
-// C-Style VGUI enums
 
 enum VGUI_MouseCode
 {
@@ -177,7 +173,6 @@ enum VGUI_MouseAction
 typedef struct  vguiapi_s
 {
 	int	initialized;
-	// called from vgui_support
 	void	(*DrawInit)( void );
 	void	(*DrawShutdown)( void );
 	void	(*SetupDrawingText)( int *pColor );
@@ -201,7 +196,6 @@ typedef struct  vguiapi_s
 	int		(*GetClipboardText)( char *buffer, size_t bufferSize );
 	void	(*SetClipboardText)( const char *text );
 	key_modifier_t (*GetKeyModifiers)( void );
-	// called from engine side
 	void	(*Startup)( int width, int height );
 	void	(*Shutdown)( void );
 	void	*(*GetPanel)( void );
@@ -211,7 +205,6 @@ typedef struct  vguiapi_s
 	void	(*MouseMove)( int x, int y );
 	void	(*TextInput)( const char *text );
 
-	// called from vgui_support, appended later so older support libraries keep working
-	void	(*SetPaintOffset)( int x, int y );	// translates 2D drawing for the everything that's not VGUI, used to simulate GoldSrc behavior which installs matrix in push/popMakeCurrent
+	void	(*SetPaintOffset)( int x, int y );
 } vguiapi_t;
-#endif // VGUI_API_H
+#endif

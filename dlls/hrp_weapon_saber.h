@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Cavalry saber
-//=========================================================
 
 #ifndef CSABER_H
 #define CSABER_H
@@ -70,4 +67,4 @@ private:
 	TraceResult m_pTraceResult;
 };
 
-#endif // CSABER_H
+#endif

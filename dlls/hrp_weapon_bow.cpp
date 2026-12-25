@@ -13,9 +13,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Bow
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -96,7 +93,6 @@ void CBow::Holster( int skiplocal )
 
 void CBow::PrimaryAttack( void )
 {
-	// You are not allowed to fire empty
 	if ( m_iClip <= 0 )
 	{
 		PlayEmptySound();
@@ -104,17 +100,13 @@ void CBow::PrimaryAttack( void )
 		return;
 	}
 
-	// Weapon's volume and muzzleflash
 	m_pPlayer->m_iWeaponVolume = QUIET_GUN_VOLUME;
 
-	// Remove an arrow
 	m_iClip--;
 
-	// Third person anim and firing sound
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
 	EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, "weapons/bow_fire.wav", 1.0f, ATTN_NORM );
 
-	// Perform some calculations to fire the arrow
 	Vector vecAnglesAim = m_pPlayer->pev->v_angle + m_pPlayer->pev->punchangle;
 	UTIL_MakeVectors( vecAnglesAim );
 	vecAnglesAim.x = -vecAnglesAim.x;
@@ -122,13 +114,11 @@ void CBow::PrimaryAttack( void )
 	Vector vecDir = gpGlobals->v_forward;
 
 #ifndef CLIENT_DLL
-	// Create the arrow
 	CBowArrow *pArrow = CBowArrow::ArrowCreate();
 	pArrow->pev->origin = vecSrc;
 	pArrow->pev->angles = vecAnglesAim;
 	pArrow->pev->owner = m_pPlayer->edict();
 
-	// Update arrow velocity/depending depending if we are underwater or not
 	if ( m_pPlayer->pev->waterlevel == 3 )
 	{
 		pArrow->pev->velocity = vecDir * ARROW_WATER_VELOCITY;
@@ -142,15 +132,12 @@ void CBow::PrimaryAttack( void )
 	pArrow->pev->avelocity.z = 10.0f;
 #endif
 
-	// Punch and firing animation
 	m_pPlayer->pev->punchangle.x -= 10.0f;
 	SendWeaponAnim( BOW_SHOOT, UseDecrement(), 0 );
 
-	// Play the "out of ammo" sentence
 	if ( !m_iClip && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
 		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
-	// Timings
 	m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.75f;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.25f;
 }
@@ -162,24 +149,20 @@ void CBow::SecondaryAttack( void )
 
 void CBow::Reload( void )
 {
-	// No more ammo
 	if ( m_pPlayer->ammo_arrow <= 0 )
 		return;
 
-	// Reload and apply the timings
 	if ( DefaultReload( BOW_MAX_CLIP, BOW_RELOAD, 2.0f, 0 ) )
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 2.25f;
 }
 
 void CBow::WeaponIdle( void )
 {
-	// Common to all firing weapons
 	ResetEmptySound();
 	m_pPlayer->GetAutoaimVector( AUTOAIM_10DEGREES );
 	if ( m_flTimeWeaponIdle > UTIL_WeaponTimeBase() )
 		return;
 
-	// Just play an idle animation
 	SendWeaponAnim( (m_iClip == 0) ? BOW_IDLE_EMPTY : BOW_IDLE, UseDecrement(), 0 );
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.0f;
 }

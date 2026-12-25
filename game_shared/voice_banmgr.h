@@ -12,7 +12,6 @@
 #endif
 
 
-// This class manages the (persistent) list of squelched players.
 class CVoiceBanMgr
 {
 public:
@@ -20,17 +19,14 @@ public:
 				CVoiceBanMgr();
 				~CVoiceBanMgr();	
 
-	// Init loads the list of squelched players from disk.
 	bool		Init(char const *pGameDir);
 	void		Term();
 
-	// Saves the state into voice_squelch.dt.
 	void		SaveState(char const *pGameDir);
 
 	bool		GetPlayerBan(char const playerID[16]);
 	void		SetPlayerBan(char const playerID[16], bool bSquelch);
 
-	// Call your callback for each banned player.
 	void		ForEachBannedPlayer(void (*callback)(char id[16]));
 
 
@@ -54,4 +50,4 @@ protected:
 };
 
 
-#endif // VOICE_BANMGR_H
+#endif

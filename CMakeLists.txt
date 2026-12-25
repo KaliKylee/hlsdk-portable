@@ -20,29 +20,23 @@
 # SOFTWARE.
 #
 
-# 3.9 added captures in if(MATCHES)
 cmake_minimum_required(VERSION 3.9)
 
 if(NOT ${CMAKE_VERSION} VERSION_LESS "3.15.0")
 	cmake_policy(SET CMP0091 NEW)
-	# use the static CRT for all targets
 	set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 
-# Install custom module path
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_CURRENT_SOURCE_DIR}/cmake/")
 
 include(CheckIncludeFile)
 include(CheckFunctionExists)
 include(CheckCSourceCompiles)
-include(VSForceXPToolchain) # Force XP toolchain for Visual Studio
+include(VSForceXPToolchain)
 include(CheckIPOSupported)
 
 project (HLSDK-PORTABLE)
 
-#--------------
-# USER DEFINES \
-################\
 option(BUILD_CLIENT "Build client dll" ON)
 option(BUILD_SERVER "Build server dll" ON)
 option(LTO "Enable interprocedural optimization" OFF)
@@ -67,8 +61,6 @@ else()
 	option(64BIT "Disable auto -m32 appending to compiler flags" ON)
 endif()
 
-# It seems CMAKE_SYSTEM_PROCESSOR parameter completely useless for APPLE platform,
-# so may need to set options here manually.
 if((WIN32 OR ${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
 	AND (((CMAKE_SYSTEM_PROCESSOR STREQUAL "x64"
 	OR CMAKE_SYSTEM_PROCESSOR STREQUAL "X64"
@@ -87,28 +79,19 @@ if((WIN32 OR ${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
 	set(USE_STATIC_FREEVGUI OFF)
 else()
 	option(GOLDSOURCE_SUPPORT "Build goldsource compatible client library" OFF)
-	# no prebuilt vgui shared library exists here by default, so link FreeVGUI into the client
 	set(USE_STATIC_FREEVGUI ON)
 endif()
-
-#-----------------
-# MAIN BUILD CODE \
-###################\
 
 CHECK_FUNCTION_EXISTS(strlcpy HAVE_STRLCPY)
 CHECK_FUNCTION_EXISTS(strlcat HAVE_STRLCAT)
 
 file(STRINGS "mod_options.txt" MOD_OPTIONS_STRINGS REGEX "^([A-Za-z0-9_-]+)=([A-Za-z0-9_-]+)\ \#\ (.*)$")
 foreach(LINE IN LISTS MOD_OPTIONS_STRINGS)
-	# file() itself doesn't populate CMAKE_MATCH_<n>, so
-	# reparse the string
 
 	if(${LINE} MATCHES "^([A-Za-z0-9_-]+)=([A-Za-z0-9_-]+)\ \#\ (.*)$")
-		# detect boolean options
 		if(${CMAKE_MATCH_2} STREQUAL "ON" OR ${CMAKE_MATCH_2} STREQUAL "OFF")
 			option(${CMAKE_MATCH_1} "${CMAKE_MATCH_3}" ${CMAKE_MATCH_2})
 
-			# let's check it here as well
 			if(${CMAKE_MATCH_1})
 				message(STATUS ${CMAKE_MATCH_3} " is enabled")
 				add_definitions(-D${CMAKE_MATCH_1})
@@ -150,16 +133,12 @@ endif()
 if(${CMAKE_SYSTEM_NAME} STREQUAL "Android")
 	find_program(TERMUX_INFO termux-info)
 	if(NOT TERMUX_INFO)
-		# no-op
 	else()
-		# set through flags because otherwise macro won't be seen in tests
 		set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -D__TERMUX__=1")
 		set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS} -D__TERMUX__=1")
 	endif()
 endif()
 
-# Xash3D FWGS Library Naming Scheme compliance
-# see documentation: https://github.com/FWGS/xash3d-fwgs/blob/master/Documentation/extensions/library-naming.md
 include(LibraryNaming)
 
 if(XASH_PS4)
@@ -178,8 +157,7 @@ if (MINGW)
 endif()
 
 if(NOT MSVC)
-	#add_compile_options(-Wempty-body) # GCC/Clang flag
-	add_compile_options(-Wreturn-type) # GCC/Clang flag
+	add_compile_options(-Wreturn-type)
 else()
 	add_definitions(-D_CRT_SILENCE_NONCONFORMING_TGMATH_H)
 endif()

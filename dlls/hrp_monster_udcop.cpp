@@ -12,11 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// UD Cop
-//=========================================================
-
-// FIXME : Cops with the Colt SAA should use the Colt reload animation, not the Henry one!
 
 #include "extdll.h"
 #include "util.h"
@@ -29,61 +24,45 @@
 #include "squadmonster.h"
 #include "weapons.h"
 
-//=========================================================
-// Monster's Body Group Go Here
-//=========================================================
 #define BODY_GUN_SAFE_COLT		0
 #define BODY_GUN_HAND_COLT		1
 #define BODY_GUN_HAND_HENRY		2
 #define BODY_GUN_NONE			3
 
-//=========================================================
-// Monster's Class Declaration Go Here
-//=========================================================
 class CUDCop : public CSquadMonster
 {
 public:
-	// Spawn and precache
 	void KeyValue( KeyValueData *pkvd );
 	void Spawn( void );
 	void Precache( void );
 
-	// Relationship and yaw speed
 	int Classify( void ) { return CLASS_ALIEN_MONSTER; }
 	void SetYawSpeed( void );
 
-	// Attack stuff
 	BOOL CheckRangeAttack1( float flDot, float flDist );
 	BOOL CheckRangeAttack2( float flDot, float flDist );
 
-	// Animation and damage stuff
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
 	void Killed( entvars_t *pevAttacker, int iGib );
 	void SetActivity( Activity NewActivity );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 
-	// Sound stuff
 	void DeathSound( void );
 
-	// Schedule stuff
 	Schedule_t *GetSchedule( void );
 	Schedule_t *GetScheduleOfType( int Type );
 
-	// Shooter stuff
 	void CheckAmmo( void );
 	void PrescheduleThink( void );
 
-	// Sounds arrays
 	static const char *pAttackHitSounds[];
 	static const char *pAttackMissSounds[];
 	static const char *pDeathSounds[];
 
-	// Save/restore stuff
 	int Save( CSave &save );
 	int Restore( CRestore &restore );
 	static TYPEDESCRIPTION m_SaveData[];
 
-	// Define custom schedule
 	CUSTOM_SCHEDULES;
 private:
 	BOOL m_bGunDrawn;
@@ -93,9 +72,6 @@ private:
 };
 LINK_ENTITY_TO_CLASS( monster_udcop, CUDCop );
 
-//=========================================================
-// Monster's Save Data Go Here
-//=========================================================
 TYPEDESCRIPTION CUDCop::m_SaveData[] = 
 {
 	DEFINE_FIELD( CUDCop, m_bGunDrawn, FIELD_BOOLEAN ),
@@ -105,9 +81,6 @@ TYPEDESCRIPTION CUDCop::m_SaveData[] =
 };
 IMPLEMENT_SAVERESTORE( CUDCop, CSquadMonster );
 
-//=========================================================
-// Monster's Schedules And Tasks Go Here
-//=========================================================
 Task_t tlUDCopEnemyDraw[] =
 {
 	{ TASK_STOP_MOVING,					0				},
@@ -132,9 +105,6 @@ DEFINE_CUSTOM_SCHEDULES( CUDCop )
 };
 IMPLEMENT_CUSTOM_SCHEDULES( CUDCop, CSquadMonster );
 
-//=========================================================
-// Monster's Sounds Arrays Go Here
-//=========================================================
 const char *CUDCop::pAttackHitSounds[] = 
 {
 	"zombie/claw_strike1.wav",
@@ -175,7 +145,7 @@ void CUDCop::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/udcop.mdl" );
 
@@ -215,7 +185,7 @@ void CUDCop::Precache( void )
 	int i;
 
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/udcop.mdl" );
 
@@ -239,7 +209,6 @@ void CUDCop::SetYawSpeed( void )
 
 BOOL CUDCop::CheckRangeAttack1( float flDot, float flDist )
 {
-	// Gun is empty? Reload it
 	if ( m_cAmmoLoaded < 1 )
 	{
 		m_flCheckAttackTime = gpGlobals->time + 3.0f;
@@ -247,10 +216,8 @@ BOOL CUDCop::CheckRangeAttack1( float flDot, float flDist )
 		return FALSE;
 	}
 
-	// Close to my enemy and looking at it
 	if ( flDist >= 64.0f && flDist <= 4096.0f && flDot >= 0.5f )
 	{
-		// Too soon to check
 		if ( gpGlobals->time > m_flCheckAttackTime )
 		{
 			TraceResult pTr;
@@ -272,7 +239,6 @@ BOOL CUDCop::CheckRangeAttack1( float flDot, float flDist )
 
 BOOL CUDCop::CheckRangeAttack2( float flDot, float flDist )
 {
-	// Gun is empty? Reload it
 	if ( m_cAmmoLoaded < 1 )
 	{
 		m_flCheckAttackTime = gpGlobals->time + 3.0f;
@@ -280,10 +246,8 @@ BOOL CUDCop::CheckRangeAttack2( float flDot, float flDist )
 		return FALSE;
 	}
 
-	// Close to my enemy and looking at it
 	if ( flDist >= 64.0f && flDist <= 8192.0f && flDot >= 0.5f )
 	{
-		// Too soon to check
 		if ( gpGlobals->time > m_flCheckAttackTime )
 		{
 			TraceResult pTr;
@@ -307,11 +271,11 @@ void CUDCop::HandleAnimEvent( MonsterEvent_t *pEvent )
 {
 	switch ( pEvent->event )
 	{
-		case AE_DRAW: // Draw the gun (Colt SAA only)
+		case AE_DRAW:
 			pev->body = BODY_GUN_HAND_COLT;
 			m_bGunDrawn = TRUE;
 			break;
-		case AE_SHOOT: // Shoot the gun
+		case AE_SHOOT:
 		{
 			Vector vecShootOrigin;
 
@@ -338,17 +302,16 @@ void CUDCop::HandleAnimEvent( MonsterEvent_t *pEvent )
 			m_cAmmoLoaded--;
 		}
 		break;
-		case AE_HOLSTER: // Holster the gun (Colt SAA only)
+		case AE_HOLSTER:
 			pev->body = BODY_GUN_SAFE_COLT;
 			m_bGunDrawn = FALSE;
 			break;
-		case AE_RELOAD: // Reload the gun
+		case AE_RELOAD:
 			m_cAmmoLoaded = pev->iuser2 == 1 ? 15 : 6;
 			ClearConditions( bits_COND_NO_AMMO_LOADED );
 			break;
 		case 6:
 		{
-			// do stuff for this event.
 			CBaseEntity *pHurt = CheckTraceHullAttack( 70, gSkillData.udcopDmgKick, DMG_CLUB );
 			if ( pHurt )
 			{
@@ -369,7 +332,7 @@ void CUDCop::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 void CUDCop::Killed( entvars_t *pevAttacker, int iGib )
 {
-	if ( pev->body < BODY_GUN_NONE ) // Drop some ammo
+	if ( pev->body < BODY_GUN_NONE )
 	{
 		Vector vecGunPos, vecGunAng;
 		pev->body = BODY_GUN_NONE;
@@ -391,30 +354,26 @@ void CUDCop::SetActivity( Activity NewActivity )
 		else
 			iSequence = LookupSequence( "reload" );
 
-		// Set to the desired anim, or default anim if the desired is not present
 		if ( iSequence > ACTIVITY_NOT_AVAILABLE )
 		{
 			if ( pev->sequence != iSequence || !m_fSequenceLoops )
 			{
-				// don't reset frame between walk and run
 				if ( !(m_Activity == ACT_WALK || m_Activity == ACT_RUN) || !(NewActivity == ACT_WALK || NewActivity == ACT_RUN))
 					pev->frame = 0;
 			}
 
-			pev->sequence = iSequence;	// Set to the reset anim (if it's there)
+			pev->sequence = iSequence;
 			ResetSequenceInfo();
 			SetYawSpeed();
 		}
 		else
 		{
-			// Not available try to get default anim
 			ALERT ( at_aiconsole, "%s has no sequence for act:%d\n", STRING( pev->classname ), NewActivity );
-			pev->sequence = 0;	// Set to the reset anim (if it's there)
+			pev->sequence = 0;
 		}
 
-		m_Activity = NewActivity; // Go ahead and set this so it doesn't keep trying when the anim is not present
+		m_Activity = NewActivity;
 
-		// In case someone calls this with something other than the ideal activity
 		m_IdealActivity = m_Activity;
 	}
 	else
@@ -466,11 +425,11 @@ void CUDCop::PrescheduleThink( void )
 	if ( InSquad() && m_hEnemy != NULL )
 	{
 		if ( HasConditions( bits_COND_SEE_ENEMY ) )
-			MySquadLeader()->m_flLastEnemySightTime = gpGlobals->time; // Update the squad's last enemy sighting time.
+			MySquadLeader()->m_flLastEnemySightTime = gpGlobals->time;
 		else
 		{
 			if ( gpGlobals->time - MySquadLeader()->m_flLastEnemySightTime > 5.0f )
-				MySquadLeader()->m_fEnemyEluded = TRUE; // Been a while since we've seen the enemy
+				MySquadLeader()->m_fEnemyEluded = TRUE;
 		}
 	}
 }

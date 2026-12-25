@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Baph
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -23,31 +20,23 @@
 #include "monsters.h"
 #include "zombie.h"
 
-//=========================================================
-// Monster's Class Declaration Go Here
-//=========================================================
 class CBaph : public CZombie
 {
 public:
-	// Spawn and precache
 	void Spawn( void );
 	void Precache( void );
 
-	// Relationship and yaw speed
 	int Classify( void ) { return CLASS_ALIEN_MONSTER; }
 
-	// Animation and damage stuff
 	BOOL CheckRangeAttack1( float flDot, float flDist );
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 
-	// Sound stuff
 	void AlertSound( void );
 	void AttackSound( void );
 	void IdleSound( void );
 	void PainSound( void );
 
-	// Sounds arrays
 	static const char *pAlertSounds[];
 	static const char *pAttackHitSounds[];
 	static const char *pAttackMissSounds[];
@@ -55,7 +44,6 @@ public:
 	static const char *pIdleSounds[];
 	static const char *pPainSounds[];
 
-	// Save/restore stuff
 	int Save( CSave &save );
 	int Restore( CRestore &restore );
 	static TYPEDESCRIPTION m_SaveData[];
@@ -66,9 +54,6 @@ private:
 };
 LINK_ENTITY_TO_CLASS( monster_baph, CBaph );
 
-//=========================================================
-// Monster's Save Data Go Here
-//=========================================================
 TYPEDESCRIPTION CBaph::m_SaveData[] =
 {
 	DEFINE_FIELD( CBaph, m_bLastAttackCheck, FIELD_BOOLEAN ),
@@ -77,9 +62,6 @@ TYPEDESCRIPTION CBaph::m_SaveData[] =
 };
 IMPLEMENT_SAVERESTORE( CBaph, CZombie );
 
-//=========================================================
-// Monster's Sounds Arrays Go Here
-//=========================================================
 const char *CBaph::pAlertSounds[] =
 {
 	"baph/baph_alert1.wav",
@@ -123,7 +105,7 @@ void CBaph::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/baph.mdl" );
 
@@ -149,7 +131,7 @@ void CBaph::Precache( void )
 	int i;
 
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/baph.mdl" );
 
@@ -179,10 +161,8 @@ BOOL CBaph::CheckRangeAttack1(float flDot, float flDist)
 	if ( m_flNextFireBallTime > gpGlobals->time )
 		return FALSE;
 
-	// Close to my enemy and looking at it
 	if ( flDist <= 2048.0f && flDot >= 0.5f )
 	{
-		// Too soon to check
 		if ( gpGlobals->time > m_flCheckAttackTime )
 		{
 			TraceResult pTr;
@@ -262,7 +242,6 @@ void CBaph::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 int CBaph::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	// HACK HACK --- until we fix this.
 	if ( IsAlive() )
 		PainSound();
 

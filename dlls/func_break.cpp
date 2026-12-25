@@ -12,13 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-/*
-
-===== bmodels.cpp ========================================================
-
-  spawn, think, and use functions for entities that use brush models
-
-*/
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
@@ -29,49 +22,43 @@
 
 extern DLL_GLOBAL Vector		g_vecAttackDir;
 
-// =================== FUNC_Breakable ==============================================
-
-// Just add more items to the bottom of this array and they will automagically be supported
-// This is done instead of just a classname in the FGD so we can control which entities can
-// be spawned, and still remain fairly flexible
 const char *CBreakable::pSpawnObjects[] =
 {
-	NULL,				// 0
-	"item_whiskey",		// 1
-	"item_meatpie",		// 2
-	"weapon_colt",		// 3
-	"ammo_45",			// 4
-	"weapon_henry",		// 5
-	"item_cocaine",		// 6
-	"item_drymeat",		// 7
-	"weapon_shotgun",	// 8
-	"ammo_buckshot",	// 9
-	"item_meatpie",		// 10
-	"item_whiskey",		// 11
-	"weapon_gatling",	// 12
-	"item_money",		// 13
-	"weapon_gatling",	// 14
-	"weapon_dynamite",	// 15
-	"item_whaleoil",	// 16
-	"weapon_dynamite",	// 17
+	NULL,
+	"item_whiskey",
+	"item_meatpie",
+	"weapon_colt",
+	"ammo_45",
+	"weapon_henry",
+	"item_cocaine",
+	"item_drymeat",
+	"weapon_shotgun",
+	"ammo_buckshot",
+	"item_meatpie",
+	"item_whiskey",
+	"weapon_gatling",
+	"item_money",
+	"weapon_gatling",
+	"weapon_dynamite",
+	"item_whaleoil",
+	"weapon_dynamite",
 #ifdef USE_MP_WEAPONS
-	"weapon_bow",		// 18
+	"weapon_bow",
 #else
-	"weapon_meatpie",	// 18
+	"weapon_meatpie",
 #endif
-	"weapon_shotgun",	// 19
+	"weapon_shotgun",
 #ifdef USE_MP_WEAPONS
-	"weapon_halfcat",	// 20
+	"weapon_halfcat",
 #else
-	"weapon_dynamite",	// 20
+	"weapon_dynamite",
 #endif
-	"weapon_henry",		// 21
-	"item_whaleoil",	// 22
+	"weapon_henry",
+	"item_whaleoil",
 };
 
 void CBreakable::KeyValue( KeyValueData* pkvd )
 {
-	// UNDONE_WC: explicitly ignoring these fields, but they shouldn't be in the map file!
 	if (FStrEq(pkvd->szKeyName, "explosion"))
 	{
 		if (!stricmp(pkvd->szValue, "directed"))
@@ -87,8 +74,6 @@ void CBreakable::KeyValue( KeyValueData* pkvd )
 	{
 		int i = atoi( pkvd->szValue);
 
-		// 0:glass, 1:metal, 2:flesh, 3:wood
-
 		if ((i < 0) || (i >= matLastMaterial))
 			m_Material = matWood;
 		else
@@ -102,7 +87,6 @@ void CBreakable::KeyValue( KeyValueData* pkvd )
 	}
 	else if (FStrEq(pkvd->szKeyName, "shards"))
 	{
-//			m_iShards = atof(pkvd->szValue);
 			pkvd->fHandled = TRUE;
 	}
 	else if (FStrEq(pkvd->szKeyName, "gibmodel") )
@@ -124,12 +108,12 @@ void CBreakable::KeyValue( KeyValueData* pkvd )
 	}
 	else if (FStrEq(pkvd->szKeyName, "lip") )
 		pkvd->fHandled = TRUE;
-	else if ( FStrEq( pkvd->szKeyName, "obj_amount" ) ) // Shepard
+	else if ( FStrEq( pkvd->szKeyName, "obj_amount" ) )
 	{
 		m_iObjectAmount = atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
-	else if ( FStrEq( pkvd->szKeyName, "obj_body" ) ) // Shepard
+	else if ( FStrEq( pkvd->szKeyName, "obj_body" ) )
 	{
 		m_iObjectBody = atoi( pkvd->szValue );
 		pkvd->fHandled = TRUE;
@@ -139,25 +123,18 @@ void CBreakable::KeyValue( KeyValueData* pkvd )
 }
 
 
-//
-// func_breakable - bmodel that breaks into pieces after taking damage
-//
 LINK_ENTITY_TO_CLASS( func_breakable, CBreakable );
 TYPEDESCRIPTION CBreakable::m_SaveData[] =
 {
 	DEFINE_FIELD( CBreakable, m_Material, FIELD_INTEGER ),
 	DEFINE_FIELD( CBreakable, m_Explosion, FIELD_INTEGER ),
 
-// Don't need to save/restore these because we precache after restore
-//	DEFINE_FIELD( CBreakable, m_idShard, FIELD_INTEGER ),
-
 	DEFINE_FIELD( CBreakable, m_angle, FIELD_FLOAT ),
 	DEFINE_FIELD( CBreakable, m_iszGibModel, FIELD_STRING ),
 	DEFINE_FIELD( CBreakable, m_iszSpawnObject, FIELD_STRING ),
-	DEFINE_FIELD( CBreakable, m_iObjectAmount, FIELD_INTEGER ), // Shepard
-	DEFINE_FIELD( CBreakable, m_iObjectBody, FIELD_INTEGER ) // Shepard
+	DEFINE_FIELD( CBreakable, m_iObjectAmount, FIELD_INTEGER ),
+	DEFINE_FIELD( CBreakable, m_iObjectBody, FIELD_INTEGER )
 
-	// Explosion magnitude is stored in pev->impulse
 };
 
 IMPLEMENT_SAVERESTORE( CBreakable, CBaseEntity );
@@ -170,30 +147,26 @@ void CBreakable::Spawn( void )
 		pev->takedamage	= DAMAGE_NO;
 	else
 		pev->takedamage	= DAMAGE_YES;
-  
+
 	pev->solid		= SOLID_BSP;
     pev->movetype	= MOVETYPE_PUSH;
     m_angle			= pev->angles.y;
 	pev->angles.y	= 0;
 
-	// HACK:  matGlass can receive decals, we need the client to know about this
-	//  so use class to store the material flag
 	if ( m_Material == matGlass )
 	{
 		pev->playerclass = 1;
 	}
 
-	SET_MODEL(ENT(pev), STRING(pev->model) );//set size and link into world.
+	SET_MODEL(ENT(pev), STRING(pev->model) );
 
 	SetTouch( &CBreakable::BreakTouch );
-	if ( FBitSet( pev->spawnflags, SF_BREAK_TRIGGER_ONLY ) )		// Only break on trigger
+	if ( FBitSet( pev->spawnflags, SF_BREAK_TRIGGER_ONLY ) )
 		SetTouch( NULL );
 
-	// Flag unbreakable glass as "worldbrush" so it will block ALL tracelines
 	if ( !IsBreakable() && pev->rendermode != kRenderNormal )
 		pev->flags |= FL_WORLDBRUSH;
 
-	// Shepard : Spawn X times the entity
 	if ( m_iObjectAmount < 1 )
 		m_iObjectAmount = 1;
 }
@@ -269,8 +242,8 @@ const char **CBreakable::MaterialSoundList( Materials precacheMaterial, int &sou
 		pSoundList = pSoundsConcrete;
 		soundCount = ARRAYSIZE(pSoundsConcrete);
 		break;
-	
-	
+
+
 	case matCeilingTile:
 	case matNone:
 	default:
@@ -314,13 +287,13 @@ void CBreakable::Precache( void )
 	{
 	case matWood:
 		pGibName = "models/woodgibs.mdl";
-		
+
 		PRECACHE_SOUND("debris/bustcrate1.wav");
 		PRECACHE_SOUND("debris/bustcrate2.wav");
 		break;
 	case matFlesh:
 		pGibName = "models/fleshgibs.mdl";
-		
+
 		PRECACHE_SOUND("debris/bustflesh1.wav");
 		PRECACHE_SOUND("debris/bustflesh2.wav");
 		break;
@@ -328,7 +301,7 @@ void CBreakable::Precache( void )
 		PRECACHE_SOUND("buttons/spark5.wav");
 		PRECACHE_SOUND("buttons/spark6.wav");
 		pGibName = "models/computergibs.mdl";
-		
+
 		PRECACHE_SOUND("debris/bustmetal1.wav");
 		PRECACHE_SOUND("debris/bustmetal2.wav");
 		break;
@@ -336,31 +309,31 @@ void CBreakable::Precache( void )
 	case matUnbreakableGlass:
 	case matGlass:
 		pGibName = "models/glassgibs.mdl";
-		
+
 		PRECACHE_SOUND("debris/bustglass1.wav");
 		PRECACHE_SOUND("debris/bustglass2.wav");
 		break;
 	case matMetal:
 		pGibName = "models/metalplategibs.mdl";
-		
+
 		PRECACHE_SOUND("debris/bustmetal1.wav");
 		PRECACHE_SOUND("debris/bustmetal2.wav");
 		break;
 	case matCinderBlock:
 		pGibName = "models/cindergibs.mdl";
-		
+
 		PRECACHE_SOUND("debris/bustconcrete1.wav");
 		PRECACHE_SOUND("debris/bustconcrete2.wav");
 		break;
 	case matRocks:
 		pGibName = "models/rockgibs.mdl";
-		
+
 		PRECACHE_SOUND("debris/bustconcrete1.wav");
 		PRECACHE_SOUND("debris/bustconcrete2.wav");
 		break;
 	case matCeilingTile:
 		pGibName = "models/ceilinggibs.mdl";
-		
+
 		PRECACHE_SOUND ("debris/bustceiling.wav");  
 		break;
 	}
@@ -370,14 +343,9 @@ void CBreakable::Precache( void )
 
 	m_idShard = PRECACHE_MODEL( (char *)pGibName );
 
-	// Precache the spawn item's data
 	if ( m_iszSpawnObject )
 		UTIL_PrecacheOther( (char *)STRING( m_iszSpawnObject ) );
 }
-
-// play shard sound when func_breakable takes damage.
-// the more damage, the louder the shard sound.
-
 
 void CBreakable::DamageSound( void )
 {
@@ -385,9 +353,6 @@ void CBreakable::DamageSound( void )
 	char *rgpsz[6];
 	int i;
 	int material = m_Material;
-
-//	if (RANDOM_LONG(0,1))
-//		return;
 
 	fvol = RANDOM_FLOAT(0.75, 1.0);
 
@@ -438,7 +403,6 @@ void CBreakable::DamageSound( void )
 		break;
 
 	case matCeilingTile:
-		// UNDONE: no ceiling tile shard sound yet
 		i = 0;
 		break;
 	}
@@ -451,15 +415,14 @@ void CBreakable::BreakTouch( CBaseEntity *pOther )
 {
 	float flDamage;
 	entvars_t*	pevToucher = pOther->pev;
-	
-	// only players can break these right now
+
 	if ( !pOther->IsPlayer() || !IsBreakable() )
 	{
         return;
 	}
 
 	if ( FBitSet ( pev->spawnflags, SF_BREAK_TOUCH ) )
-	{// can be broken when run into 
+	{
 		flDamage = pevToucher->velocity.Length() * 0.01;
 
 		if (flDamage >= pev->health)
@@ -467,22 +430,20 @@ void CBreakable::BreakTouch( CBaseEntity *pOther )
 			SetTouch( NULL );
 			TakeDamage(pevToucher, pevToucher, flDamage, DMG_CRUSH);
 
-			// do a little damage to player if we broke glass or computer
 			pOther->TakeDamage( pev, pev, flDamage/4, DMG_SLASH );
 		}
 	}
 
 	if ( FBitSet ( pev->spawnflags, SF_BREAK_PRESSURE ) && pevToucher->absmin.z >= pev->maxs.z - 2 )
-	{// can be broken when stood upon
-		
-		// play creaking sound here.
+	{
+
 		DamageSound();
 
 		SetThink ( &CBreakable::Die );
 		SetTouch( NULL );
-		
+
 		if ( m_flDelay == 0 )
-		{// !!!BUGBUG - why doesn't zero delay work?
+		{
 			m_flDelay = 0.1;
 		}
 
@@ -493,11 +454,6 @@ void CBreakable::BreakTouch( CBaseEntity *pOther )
 }
 
 
-//
-// Smash the our breakable object
-//
-
-// Break when triggered
 void CBreakable::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	if ( IsBreakable() )
@@ -513,7 +469,6 @@ void CBreakable::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE us
 
 void CBreakable::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType )
 {
-	// random spark if this is a 'computer' object
 	if (RANDOM_LONG(0,1) )
 	{
 		switch( m_Material )
@@ -522,7 +477,7 @@ void CBreakable::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vec
 			{
 				UTIL_Sparks( ptr->vecEndPos );
 
-				float flVolume = RANDOM_FLOAT ( 0.7 , 1.0 );//random volume range
+				float flVolume = RANDOM_FLOAT ( 0.7 , 1.0 );
 				switch ( RANDOM_LONG(0,1) )
 				{
 					case 0: EMIT_SOUND(ENT(pev), CHAN_VOICE, "buttons/spark5.wav", flVolume, ATTN_NORM);	break;
@@ -530,7 +485,7 @@ void CBreakable::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vec
 				}
 			}
 			break;
-			
+
 			case matUnbreakableGlass:
 				UTIL_Ricochet( ptr->vecEndPos, RANDOM_FLOAT(0.5,1.5) );
 			break;
@@ -540,47 +495,34 @@ void CBreakable::TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vec
 	CBaseDelay::TraceAttack( pevAttacker, flDamage, vecDir, ptr, bitsDamageType );
 }
 
-//=========================================================
-// Special takedamage for func_breakable. Allows us to make
-// exceptions that are breakable-specific
-// bitsDamageType indicates the type of damage sustained ie: DMG_CRUSH
-//=========================================================
 int CBreakable :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType )
 {
 	Vector	vecTemp;
 
-	// if Attacker == Inflictor, the attack was a melee or other instant-hit attack.
-	// (that is, no actual entity projectile was involved in the attack so use the shooter's origin). 
 	if ( pevAttacker == pevInflictor )	
 	{
 		vecTemp = pevInflictor->origin - ( pev->absmin + ( pev->size * 0.5 ) );
-		
-		// if a client hit the breakable with a saber, and breakable is saber-sensitive, break it now.
+
 		if ( FBitSet ( pevAttacker->flags, FL_CLIENT ) &&
 				 FBitSet ( pev->spawnflags, SF_BREAK_SABER ) && (bitsDamageType & DMG_SLASH))
 			flDamage = pev->health;
 	}
 	else
-	// an actual missile was involved.
 	{
 		vecTemp = pevInflictor->origin - ( pev->absmin + ( pev->size * 0.5 ) );
 	}
-	
+
 	if (!IsBreakable())
 		return 0;
 
-	// Breakables take double damage from the saber
 	if ( bitsDamageType & DMG_SLASH )
 		flDamage *= 2;
 
-	// Boxes / glass / etc. don't take much poison damage, just the impact of the dart - consider that 10%
 	if ( bitsDamageType & DMG_POISON )
 		flDamage *= 0.1;
 
-// this global is still used for glass and other non-monster killables, along with decals.
 	g_vecAttackDir = vecTemp.Normalize();
-		
-// do the damage
+
 	pev->health -= flDamage;
 	if (pev->health <= 0)
 	{
@@ -588,9 +530,6 @@ int CBreakable :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, f
 		Die();
 		return 0;
 	}
-
-	// Make a shard noise each time func breakable is hit.
-	// Don't play shard noise if cbreakable actually died.
 
 	DamageSound();
 
@@ -600,14 +539,11 @@ int CBreakable :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, f
 
 void CBreakable::Die( void )
 {
-	Vector vecSpot;// shard origin
-	Vector vecVelocity;// shard velocity
+	Vector vecSpot;
+	Vector vecVelocity;
 	CBaseEntity *pEntity = NULL;
 	char cFlag = 0;
 	float fvol;
-
-	// The more negative pev->health, the louder
-	// the sound should be.
 
 	fvol = RANDOM_FLOAT(0.85, 1.0) + (abs(pev->health) / 100.0);
 
@@ -678,8 +614,8 @@ void CBreakable::Die( void )
 		EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "debris/bustceiling.wav", fvol, ATTN_NORM, 0, PITCH_NORM);
 		break;
 	}
-    
-		
+
+
 	if (m_Explosion == expDirected)
 		vecVelocity = g_vecAttackDir * 200;
 	else
@@ -693,34 +629,26 @@ void CBreakable::Die( void )
 	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, vecSpot );
 		WRITE_BYTE( TE_BREAKMODEL);
 
-		// position
 		WRITE_COORD( vecSpot.x );
 		WRITE_COORD( vecSpot.y );
 		WRITE_COORD( vecSpot.z );
 
-		// size
 		WRITE_COORD( pev->size.x);
 		WRITE_COORD( pev->size.y);
 		WRITE_COORD( pev->size.z);
 
-		// velocity
 		WRITE_COORD( vecVelocity.x ); 
 		WRITE_COORD( vecVelocity.y );
 		WRITE_COORD( vecVelocity.z );
 
-		// randomization
 		WRITE_BYTE( 10 ); 
 
-		// Model
-		WRITE_SHORT( m_idShard );	//model id#
+		WRITE_SHORT( m_idShard );
 
-		// # of shards
-		WRITE_BYTE( 0 );	// let client decide
+		WRITE_BYTE( 0 );
 
-		// duration
-		WRITE_BYTE( 25 );// 2.5 seconds
+		WRITE_BYTE( 25 );
 
-		// flags
 		WRITE_BYTE( cFlag );
 	MESSAGE_END();
 
@@ -730,14 +658,11 @@ void CBreakable::Die( void )
 	if ( size < pev->size.z )
 		size = pev->size.z;
 
-	// !!! HACK  This should work!
-	// Build a box above the entity that looks like an 8 pixel high sheet
 	Vector mins = pev->absmin;
 	Vector maxs = pev->absmax;
 	mins.z = pev->absmax.z;
 	maxs.z += 8;
 
-	// BUGBUG -- can only find 256 entities on a breakable -- should be enough
 	CBaseEntity *pList[256];
 	int count = UTIL_EntitiesInBox( pList, 256, mins, maxs, FL_ONGROUND );
 	if ( count )
@@ -749,11 +674,9 @@ void CBreakable::Die( void )
 		}
 	}
 
-	// Don't fire something that could fire myself
 	pev->targetname = 0;
 
 	pev->solid = SOLID_NOT;
-	// Fire targets on break
 	SUB_UseTargets( NULL, USE_TOGGLE, 0 );
 
 	SetThink( &CBreakable::SUB_Remove );
@@ -761,7 +684,7 @@ void CBreakable::Die( void )
 	if ( m_iszSpawnObject )
 	{
 		CBaseEntity *pSpawnedEntity;
-		if ( m_iObjectAmount > 1 ) // Shepard : Spawn multiple times the same entity
+		if ( m_iObjectAmount > 1 )
 		{
 			for ( int i = 0; i < m_iObjectAmount; i++ )
 			{
@@ -773,7 +696,7 @@ void CBreakable::Die( void )
 		else
 		{
 			pSpawnedEntity = CBaseEntity::Create( (char *)STRING( m_iszSpawnObject ), VecBModelOrigin( pev ), pev->angles, edict() );
-			if ( pSpawnedEntity ) // Shepard : Spawn the entity with a specific body
+			if ( pSpawnedEntity )
 				pSpawnedEntity->pev->body = m_iObjectBody;
 		}
 	}
@@ -815,21 +738,19 @@ public:
 	void	KeyValue( KeyValueData *pkvd );
 	void	Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	void	EXPORT StopSound( void );
-//	virtual void	SetActivator( CBaseEntity *pActivator ) { m_pPusher = pActivator; }
 
 	virtual int	ObjectCaps( void ) { return (CBaseEntity :: ObjectCaps() & ~FCAP_ACROSS_TRANSITION) | FCAP_CONTINUOUS_USE; }
 	virtual int		Save( CSave &save );
 	virtual int		Restore( CRestore &restore );
 
 	inline float MaxSpeed( void ) { return m_maxSpeed; }
-	
-	// breakables use an overridden takedamage
+
 	virtual int TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType );
-	
+
 	static	TYPEDESCRIPTION m_SaveData[];
 
 	static char *m_soundNames[3];
-	int		m_lastSound;	// no need to save/restore, just keeps the same sound from playing twice in a row
+	int		m_lastSound;
 	float	m_maxSpeed;
 	float	m_soundTime;
 };
@@ -864,11 +785,10 @@ void CPushable :: Spawn( void )
 	m_maxSpeed = 400 - pev->friction;
 	SetBits( pev->flags, FL_FLOAT );
 	pev->friction = 0;
-	
-	pev->origin.z += 1;	// Pick up off of the floor
+
+	pev->origin.z += 1;
 	UTIL_SetOrigin( pev, pev->origin );
 
-	// Multiply by area of the box's cross-section (assume 1000 units^3 standard volume)
 	pev->skin = ( pev->skin * (pev->maxs.x - pev->mins.x) * (pev->maxs.y - pev->mins.y) ) * 0.0005;
 	m_soundTime = 0;
 }
@@ -893,20 +813,20 @@ void CPushable :: KeyValue( KeyValueData *pkvd )
 
 		switch( bbox )
 		{
-		case 0:	// Point
+		case 0:
 			UTIL_SetSize(pev, Vector(-8, -8, -8), Vector(8, 8, 8));
 			break;
 
-		case 2: // Big Hull!?!?	!!!BUGBUG Figure out what this hull really is
+		case 2:
 			UTIL_SetSize(pev, VEC_DUCK_HULL_MIN*2, VEC_DUCK_HULL_MAX*2);
 			break;
 
-		case 3: // Player duck
+		case 3:
 			UTIL_SetSize(pev, VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX);
 			break;
 
 		default:
-		case 1: // Player
+		case 1:
 			UTIL_SetSize(pev, VEC_HULL_MIN, VEC_HULL_MAX);
 			break;
 		}
@@ -922,7 +842,6 @@ void CPushable :: KeyValue( KeyValueData *pkvd )
 }
 
 
-// Pull the func_pushable
 void CPushable :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	if ( !pActivator || !pActivator->IsPlayer() )
@@ -951,10 +870,8 @@ void CPushable :: Move( CBaseEntity *pOther, int push )
 	entvars_t*	pevToucher = pOther->pev;
 	int playerTouch = 0;
 
-	// Is entity standing on this pushable ?
 	if ( FBitSet(pevToucher->flags,FL_ONGROUND) && pevToucher->groundentity && VARS(pevToucher->groundentity) == pev )
 	{
-		// Only push if floating
 		if ( pev->waterlevel > 0 )
 			pev->velocity.z += pevToucher->velocity.z * 0.1;
 
@@ -964,7 +881,7 @@ void CPushable :: Move( CBaseEntity *pOther, int push )
 
 	if ( pOther->IsPlayer() )
 	{
-		if ( push && !(pevToucher->button & (IN_FORWARD|IN_USE)) )	// Don't push unless the player is pushing forward and NOT use (pull)
+		if ( push && !(pevToucher->button & (IN_FORWARD|IN_USE)) )
 			return;
 		playerTouch = 1;
 	}
@@ -973,7 +890,7 @@ void CPushable :: Move( CBaseEntity *pOther, int push )
 
 	if ( playerTouch )
 	{
-		if ( !(pevToucher->flags & FL_ONGROUND) )	// Don't push away from jumping/falling players unless in water
+		if ( !(pevToucher->flags & FL_ONGROUND) )
 		{
 			if ( pev->waterlevel < 1 )
 				return;
@@ -1006,8 +923,6 @@ void CPushable :: Move( CBaseEntity *pOther, int push )
 			{
 				m_lastSound = RANDOM_LONG(0,2);
 				EMIT_SOUND(ENT(pev), CHAN_WEAPON, m_soundNames[m_lastSound], 0.5, ATTN_NORM);
-	//			SetThink( StopSound );
-	//			pev->nextthink = pev->ltime + 0.1;
 			}
 			else
 				STOP_SOUND( ENT(pev), CHAN_WEAPON, m_soundNames[m_lastSound] );

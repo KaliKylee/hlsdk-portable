@@ -12,7 +12,7 @@
 #endif
 
 
-#include "archtypes.h"     // DAL
+#include "archtypes.h"
 #include <assert.h>
 #include <string.h>
 
@@ -29,29 +29,23 @@ private:
 	uint32	*m_pDWords;
 	int				m_iBit;
 };
-	
 
-// CBitVec allows you to store a list of bits and do operations on them like they were 
-// an atomic type.
+
 template<int NUM_BITS>
 class CBitVec
 {
 public:
-	
+
 					CBitVec();
 
-	// Set all values to the specified value (0 or 1..)
 	void			Init(int val = 0);
 
-	// Access the bits like an array.
 	CBitVecAccessor	operator[](int i);
 
-	// Operations on other bit vectors.
 	CBitVec&		operator=(CBitVec<NUM_BITS> const &other);
 	bool			operator==(CBitVec<NUM_BITS> const &other);
 	bool			operator!=(CBitVec<NUM_BITS> const &other);
 
-	// Get underlying dword representations of the bits.
 	int				GetNumDWords();
 	uint32	GetDWord(int i);
 	void			SetDWord(int i, uint32 val);
@@ -65,10 +59,6 @@ private:
 };
 
 
-
-// ------------------------------------------------------------------------ //
-// CBitVecAccessor inlines.
-// ------------------------------------------------------------------------ //
 
 inline CBitVecAccessor::CBitVecAccessor(uint32 *pDWords, int iBit)
 {
@@ -91,10 +81,6 @@ inline CBitVecAccessor::operator uint32()
 }
 
 
-
-// ------------------------------------------------------------------------ //
-// CBitVec inlines.
-// ------------------------------------------------------------------------ //
 
 template<int NUM_BITS>
 inline int CBitVec<NUM_BITS>::GetNumBits()
@@ -177,5 +163,5 @@ inline void CBitVec<NUM_BITS>::SetDWord(int i, uint32 val)
 }
 
 
-#endif // BITVEC_H
+#endif
 

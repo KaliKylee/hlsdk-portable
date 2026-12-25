@@ -8,22 +8,16 @@
 *
 ****/
 
-// wadlib.h
-
-//
-// wad reading
-//
-
 #define	CMP_NONE		0
 #define	CMP_LZSS		1
 
 #define	TYP_NONE		0
 #define	TYP_LABEL		1
-#define	TYP_LUMPY		64				// 64 + grab command number
+#define	TYP_LUMPY		64
 
 typedef struct
 {
-	char		identification[4];		// should be WAD2 or 2DAW
+	char		identification[4];
 	int			numlumps;
 	int			infotableofs;
 } wadinfo_t;
@@ -33,14 +27,14 @@ typedef struct
 {
 	int			filepos;
 	int			disksize;
-	int			size;					// uncompressed
+	int			size;
 	char		type;
 	char		compression;
 	char		pad1, pad2;
-	char		name[16];				// must be null terminated
+	char		name[16];
 } lumpinfo_t;
 
-extern	lumpinfo_t		*lumpinfo;		// location of each lump on disk
+extern	lumpinfo_t		*lumpinfo;
 extern	int				numlumps;
 extern	wadinfo_t		header;
 
@@ -54,9 +48,6 @@ void	*W_LoadLumpName (char *name);
 
 void CleanupName (char *in, char *out);
 
-//
-// wad creation
-//
 void	NewWad (char *pathname, qboolean bigendien);
 void	AddLump (char *name, void *buffer, int length, int type, int compress);
 void	WriteWad (int wad3);

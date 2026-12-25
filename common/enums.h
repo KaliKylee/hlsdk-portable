@@ -20,8 +20,8 @@ typedef enum netsrc_s
 	{
 		NS_CLIENT,
 		NS_SERVER,
-		NS_MULTICAST	// xxxMO
+		NS_MULTICAST
 	} netsrc_t;
-	
+
 #endif
 

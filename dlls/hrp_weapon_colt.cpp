@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Colt SAA
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -25,10 +22,10 @@
 #include "hrp_weapon_colt.h"
 
 LINK_ENTITY_TO_CLASS( weapon_colt, CColt );
-LINK_ENTITY_TO_CLASS( weapon_357, CColt ); // Half-Life backward compatibility maps
-LINK_ENTITY_TO_CLASS( weapon_9mmhandgun, CColt ); // Half-Life backward compatibility maps
-LINK_ENTITY_TO_CLASS( weapon_glock, CColt ); // Half-Life backward compatibility maps
-LINK_ENTITY_TO_CLASS( weapon_python, CColt ); // Half-Life backward compatibility maps
+LINK_ENTITY_TO_CLASS( weapon_357, CColt );
+LINK_ENTITY_TO_CLASS( weapon_9mmhandgun, CColt );
+LINK_ENTITY_TO_CLASS( weapon_glock, CColt );
+LINK_ENTITY_TO_CLASS( weapon_python, CColt );
 
 enum colt_e {
 	COLT_IDLE1 = 0,
@@ -104,7 +101,7 @@ void CColt::Holster( int skiplocal )
 
 void CColt::PrimaryAttack( void )
 {
-	if ( m_iParaExtraStuff == COLT_GANGSTA_STATE_LOOPING ) // Fire like a madman
+	if ( m_iParaExtraStuff == COLT_GANGSTA_STATE_LOOPING )
 		ColtFire( true );
 	else
 		ColtFire( false );
@@ -112,27 +109,25 @@ void CColt::PrimaryAttack( void )
 
 void CColt::SecondaryAttack( void )
 {
-	// Don't block Colt's function if we aren't in the appropriate mode
 	if ( m_iParaExtraStuff == COLT_GANGSTA_STATE_STOPPING )
 	{
 		WeaponIdle();
 		return;
 	}
 
-	if ( m_iParaExtraStuff == COLT_GANGSTA_STATE_NO ) // Not ready yet
+	if ( m_iParaExtraStuff == COLT_GANGSTA_STATE_NO )
 	{
 		SendWeaponAnim( COLT_GANGSTA_START, UseDecrement(), 0 );
 		m_iParaExtraStuff = COLT_GANGSTA_STATE_LOOPING;
 		m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.25f;
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.26f;
 	}
-	else if ( m_iParaExtraStuff == COLT_GANGSTA_STATE_LOOPING ) // Fire like a madman
+	else if ( m_iParaExtraStuff == COLT_GANGSTA_STATE_LOOPING )
 		ColtFire( true );
 }
 
 void CColt::ColtFire( bool bIsGangsta )
 {
-	// Don't fire underwater
 	if ( m_pPlayer->pev->waterlevel == 3 )
 	{
 		PlayEmptySound();
@@ -201,7 +196,7 @@ void CColt::ColtFire( bool bIsGangsta )
 	}
 
 	if ( !m_iClip && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
-		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 ); // HEV suit - indicate out of ammo condition
+		m_pPlayer->SetSuitUpdate( "!HEV_AMO0", FALSE, 0 );
 
 	m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + flDelay;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + flDelay + 0.5f;
@@ -223,7 +218,7 @@ void CColt::WeaponIdle( void )
 	if ( m_flTimeWeaponIdle > UTIL_WeaponTimeBase() )
 		return;
 
-	if ( m_iParaExtraStuff == COLT_GANGSTA_STATE_LOOPING ) // Stop secondary attack
+	if ( m_iParaExtraStuff == COLT_GANGSTA_STATE_LOOPING )
 	{
 		SendWeaponAnim( COLT_GANGSTA_STOP, UseDecrement(), 0 );
 		m_iParaExtraStuff = COLT_GANGSTA_STATE_STOPPING;

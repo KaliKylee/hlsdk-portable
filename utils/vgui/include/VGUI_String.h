@@ -28,7 +28,7 @@ public:
 	String(const String& src);
 
 public:
-	
+
 	~String();
 
 private:
@@ -46,7 +46,7 @@ public:
 	const char* getChars();
 
 public:
-	
+
 	static void test();
 
 };

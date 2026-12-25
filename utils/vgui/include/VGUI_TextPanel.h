@@ -12,8 +12,6 @@
 #include<VGUI_Panel.h>
 #include<VGUI_Scheme.h>
 
-//NOTE : If you are having trouble with this class, your problem is probably in TextImage
-
 namespace vgui
 {
 

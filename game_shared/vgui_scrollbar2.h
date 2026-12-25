@@ -22,9 +22,6 @@ class IntChangeSignal;
 class Button;
 class Slider2;
 
-//-----------------------------------------------------------------------------
-// Purpose: Hacked up version of the vgui scrollbar
-//-----------------------------------------------------------------------------
 class VGUIAPI ScrollBar2 : public Panel
 {
 public:
@@ -46,7 +43,7 @@ public:
 	virtual void 	doButtonPressed(int buttonIndex);
 	virtual void    setButtonPressedScrollValue(int value);
 	virtual void    validate();
-public: //bullshit public 
+public:
 	virtual void fireIntChangeSignal();
 protected:
 	virtual void performLayout();
@@ -59,4 +56,4 @@ protected:
 
 }
 
-#endif // VGUI_SCROLLBAR2_H
+#endif

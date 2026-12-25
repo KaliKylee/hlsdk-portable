@@ -14,9 +14,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P HUD item whale oil
-//=========================================================
 
 class CHudItemWhaleOil : public CHudBase
 {
@@ -33,4 +30,4 @@ private:
 	int m_iCount;
 };
 
-#endif // HRP_HUD_ITEM_WHALE_OIL_INCLUDED
+#endif

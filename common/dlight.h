@@ -21,11 +21,11 @@ typedef struct dlight_s
 	vec3_t		origin;
 	float		radius;
 	color24		color;
-	float		die;	// stop lighting after this time
-	float		decay;	// drop this each second
-	float		minlight;	// don't add when contributing less
+	float		die;
+	float		decay;
+	float		minlight;
 	int		key;
-	qboolean		dark;	// subtracts light instead of adding
+	qboolean		dark;
 } dlight_t;
 
-#endif//DLIGHT_H
+#endif

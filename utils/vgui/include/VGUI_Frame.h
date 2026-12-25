@@ -41,7 +41,7 @@ class VGUIAPI Frame : public Panel
   virtual void   setMinimizeButtonVisible(bool state);
   virtual void   setMaximizeButtonVisible(bool state);
   virtual void   setCloseButtonVisible(bool state);
- public: //bullshit public
+ public:
   virtual void fireClosingSignal();
   virtual void fireMinimizingSignal();
  protected:

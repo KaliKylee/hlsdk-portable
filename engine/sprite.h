@@ -16,17 +16,8 @@
 #if !defined(SPRITE_H)
 #define SPRITE_H
 
-/*
-==============================================================================
-
-SPRITE MODELS
-
-.spr extended version (Half-Life compatible sprites with some Xash3D extensions)
-==============================================================================
-*/
-
-#define IDSPRITEHEADER	(('P'<<24)+('S'<<16)+('D'<<8)+'I')	// little-endian "IDSP"
-#define SPRITE_VERSION	2				// Half-Life sprites
+#define IDSPRITEHEADER	(('P'<<24)+('S'<<16)+('D'<<8)+'I')
+#define SPRITE_VERSION	2
 
 #if !defined(SYNCTYPE_T)
 #define SYNCTYPE_T
@@ -41,7 +32,7 @@ typedef enum
 {
 	FRAME_SINGLE = 0,
 	FRAME_GROUP,
-	FRAME_ANGLED			// Xash3D ext
+	FRAME_ANGLED
 } frametype_t;
 
 typedef enum
@@ -63,21 +54,21 @@ typedef enum
 
 typedef enum
 {
-	SPR_CULL_FRONT = 0,			// oriented sprite will be draw with one face
-	SPR_CULL_NONE,			// oriented sprite will be draw back face too
+	SPR_CULL_FRONT = 0,
+	SPR_CULL_NONE,
 } facetype_t;
 
 typedef struct
 {
-	int		ident;		// LittleLong 'ISPR'
-	int		version;		// current version 2
-	angletype_t	type;		// camera align
-	drawtype_t	texFormat;	// rendering mode
-	int		boundingradius;	// quick face culling
-	int		bounds[2];	// mins\maxs
-	int		numframes;	// including groups
-	facetype_t	facetype;		// cullface (Xash3D ext)
-	synctype_t	synctype;		// animation synctype
+	int		ident;
+	int		version;
+	angletype_t	type;
+	drawtype_t	texFormat;
+	int		boundingradius;
+	int		bounds[2];
+	int		numframes;
+	facetype_t	facetype;
+	synctype_t	synctype;
 } dsprite_t;
 
 typedef struct
@@ -102,4 +93,4 @@ typedef struct
 	frametype_t	type;
 } dframetype_t;
 
-#endif//SPRITE_H
+#endif

@@ -8,8 +8,6 @@
 *
 ****/
 
-// mathlib.c -- math primitives
-
 #pragma warning( disable : 4244 )
 #pragma warning( disable : 4237 )
 #pragma warning( disable : 4305 )
@@ -24,11 +22,11 @@ double VectorLength(vec3_t v)
 {
 	int		i;
 	double	length;
-	
+
 	length = 0;
 	for (i=0 ; i< 3 ; i++)
 		length += v[i]*v[i];
-	length = sqrt (length);		// FIXME
+	length = sqrt (length);
 
 	return length;
 }
@@ -37,11 +35,11 @@ double VectorLength(vec3_t v)
 int VectorCompare (vec3_t v1, vec3_t v2)
 {
 	int		i;
-	
+
 	for (i=0 ; i<3 ; i++)
 		if (fabs(v1[i]-v2[i]) > EQUAL_EPSILON)
 			return false;
-			
+
 	return true;
 }
 
@@ -111,7 +109,7 @@ i=1;
 	length = sqrt (length);
 	if (length == 0)
 		return 0;
-		
+
 	for (i=0 ; i< 3 ; i++)
 		v[i] /= length;	
 
@@ -150,7 +148,7 @@ void AngleMatrix (const vec3_t angles, float (*matrix)[4] )
 {
 	float		angle;
 	float		sr, sp, sy, cr, cp, cy;
-	
+
 	angle = angles[2] * (Q_PI*2 / 360);
 	sy = sin(angle);
 	cy = cos(angle);
@@ -161,7 +159,6 @@ void AngleMatrix (const vec3_t angles, float (*matrix)[4] )
 	sr = sin(angle);
 	cr = cos(angle);
 
-	// matrix = (Z * Y) * X
 	matrix[0][0] = cp*cy;
 	matrix[1][0] = cp*sy;
 	matrix[2][0] = -sp;
@@ -180,7 +177,7 @@ void AngleIMatrix (const vec3_t angles, float matrix[3][4] )
 {
 	float		angle;
 	float		sr, sp, sy, cr, cp, cy;
-	
+
 	angle = angles[2] * (Q_PI*2 / 360);
 	sy = sin(angle);
 	cy = cos(angle);
@@ -191,7 +188,6 @@ void AngleIMatrix (const vec3_t angles, float matrix[3][4] )
 	sr = sin(angle);
 	cr = cos(angle);
 
-	// matrix = (Z * Y) * X
 	matrix[0][0] = cp*cy;
 	matrix[0][1] = cp*sy;
 	matrix[0][2] = -sp;
@@ -244,7 +240,6 @@ void VectorRotate (const vec3_t in1, const float in2[3][4], vec3_t out)
 }
 
 
-// rotate by the inverse of the matrix
 void VectorIRotate (const vec3_t in1, const float in2[3][4], vec3_t out)
 {
 	out[0] = in1[0]*in2[0][0] + in1[1]*in2[1][0] + in1[2]*in2[2][0];
@@ -267,7 +262,6 @@ void AngleQuaternion( const vec3_t angles, vec4_t quaternion )
 	float		angle;
 	float		sr, sp, sy, cr, cp, cy;
 
-	// FIXME: rescale the inputs to 1/2 angle
 	angle = angles[2] * 0.5;
 	sy = sin(angle);
 	cy = cos(angle);
@@ -278,10 +272,10 @@ void AngleQuaternion( const vec3_t angles, vec4_t quaternion )
 	sr = sin(angle);
 	cr = cos(angle);
 
-	quaternion[0] = sr*cp*cy-cr*sp*sy; // X
-	quaternion[1] = cr*sp*cy+sr*cp*sy; // Y
-	quaternion[2] = cr*cp*sy-sr*sp*cy; // Z
-	quaternion[3] = cr*cp*cy+sr*sp*sy; // W
+	quaternion[0] = sr*cp*cy-cr*sp*sy;
+	quaternion[1] = cr*sp*cy+sr*cp*sy;
+	quaternion[2] = cr*cp*sy-sr*sp*cy;
+	quaternion[3] = cr*cp*cy+sr*sp*sy;
 }
 
 void QuaternionMatrix( const vec4_t quaternion, float (*matrix)[4] )
@@ -305,7 +299,6 @@ void QuaternionSlerp( const vec4_t p, vec4_t q, float t, vec4_t qt )
 	int i;
 	float omega, cosom, sinom, sclp, sclq;
 
-	// decide if one of the quaternions is backwards
 	float a = 0;
 	float b = 0;
 	for (i = 0; i < 4; i++) {

@@ -12,7 +12,7 @@
 typedef struct
 {
 	int		numpoints;
-	vec3_t	p[8];		// variable sized
+	vec3_t	p[8];
 } winding_t;
 
 #define	MAX_POINTS_ON_WINDING	128

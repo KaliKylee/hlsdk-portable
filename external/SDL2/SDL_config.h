@@ -24,11 +24,6 @@
 
 #include "SDL_platform.h"
 
-/**
- *  \file SDL_config.h
- */
- 
-/* Add any platform that doesn't build using the configure system. */
 #if defined(__WIN32__)
 #include "SDL_config_windows.h"
 #elif defined(__MACOSX__)
@@ -40,12 +35,11 @@
 #elif defined(__PSP__)
 #include "SDL_config_psp.h"
 #else
-/* This is a minimal configuration just to get SDL running on new platforms */
 #include "SDL_config_minimal.h"
-#endif /* platform config */
+#endif
 
 #ifdef USING_GENERATED_CONFIG_H
 #error Wrong SDL_config.h, check your include path?
 #endif
 
-#endif /* _SDL_config_h */
+#endif

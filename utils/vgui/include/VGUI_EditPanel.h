@@ -39,7 +39,7 @@ public:
 	virtual void setFont(Font* font);
 	virtual void getText(int lineIndex, int offset,char* buf,int bufLen);
 
-public: //bullshit public
+public:
 	void getCursorBlink(bool& blink,int& nextBlinkTime);
 protected:
 	virtual void       paintBackground();

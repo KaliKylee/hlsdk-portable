@@ -4,13 +4,13 @@
 #ifdef __cplusplus
 extern "C"
 {
-#endif // __cplusplus
+#endif
 
 extern const char *g_VCSInfo_Commit;
 extern const char *g_VCSInfo_Branch;
 
 #ifdef __cplusplus
 }
-#endif // __cplusplus
+#endif
 
-#endif // VCS_INFO_H
+#endif

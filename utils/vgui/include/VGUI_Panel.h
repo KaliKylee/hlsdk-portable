@@ -9,21 +9,6 @@
 #define VGUI_PANEL_H
 
 
-/*
-
-TODO:
-
-Maybe have the border know who they are added to.
-A border can only be added to 1 thing, and will be
-removed from the other. That way they can actually
-be memory managed. Also do Layout's this way too.
-
-TODO:
-	outlinedRect should have a thickness arg
-
-*/
-
-					 
 #include<VGUI.h>
 #include<VGUI_Dar.h>
 #include<VGUI_Scheme.h>
@@ -90,7 +75,7 @@ public:
 	virtual void   removeInputSignal(InputSignal* s);
 	virtual void   addRepaintSignal(RepaintSignal* s);
 	virtual void   removeRepaintSignal(RepaintSignal* s);
-	virtual bool   isWithin(int x,int y); //in screen space
+	virtual bool   isWithin(int x,int y);
 	virtual Panel* isWithinTraverse(int x,int y);
 	virtual void   localToScreen(int& x,int& y);
 	virtual void   screenToLocal(int& x,int& y);
@@ -146,7 +131,7 @@ public:
 	virtual void   setLayoutInfo(LayoutInfo* layoutInfo);
 	virtual LayoutInfo* getLayoutInfo();
 	virtual bool   isCursorNone();
-public: //bullshit public
+public:
 	virtual void solveTraverse();
 	virtual void paintTraverse();
 	virtual void setSurfaceBaseTraverse(SurfaceBase* surfaceBase);

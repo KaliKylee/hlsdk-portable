@@ -12,17 +12,13 @@
 *   without written permission from Valve LLC.
 *
 ****/
-// pm_math.c -- math primitives
 
 #include "mathlib.h"
 #include "const.h"
 #include <math.h>
 
-// up / down
 #define	PITCH	0
-// left / right
 #define	YAW		1
-// fall over
 #define	ROLL	2 
 
 #pragma warning(disable : 4244)
@@ -42,7 +38,7 @@ void AngleVectors (const vec3_t angles, vec3_t forward, vec3_t right, vec3_t up)
 {
 	float		angle;
 	float		sr, sp, sy, cr, cp, cy;
-	
+
 	angle = angles[YAW] * (M_PI*2 / 360);
 	sy = sin(angle);
 	cy = cos(angle);
@@ -77,7 +73,7 @@ void AngleVectorsTranspose (const vec3_t angles, vec3_t forward, vec3_t right, v
 {
 	float		angle;
 	float		sr, sp, sy, cr, cp, cy;
-	
+
 	angle = angles[YAW] * (M_PI*2 / 360);
 	sy = sin(angle);
 	cy = cos(angle);
@@ -113,7 +109,7 @@ void AngleMatrix (const vec3_t angles, float (*matrix)[4] )
 {
 	float		angle;
 	float		sr, sp, sy, cr, cp, cy;
-	
+
 	angle = angles[YAW] * (M_PI*2 / 360);
 	sy = sin(angle);
 	cy = cos(angle);
@@ -124,7 +120,6 @@ void AngleMatrix (const vec3_t angles, float (*matrix)[4] )
 	sr = sin(angle);
 	cr = cos(angle);
 
-	// matrix = (YAW * PITCH) * ROLL
 	matrix[0][0] = cp*cy;
 	matrix[1][0] = cp*sy;
 	matrix[2][0] = -sp;
@@ -143,7 +138,7 @@ void AngleIMatrix (const vec3_t angles, float matrix[3][4] )
 {
 	float		angle;
 	float		sr, sp, sy, cr, cp, cy;
-	
+
 	angle = angles[YAW] * (M_PI*2 / 360);
 	sy = sin(angle);
 	cy = cos(angle);
@@ -154,7 +149,6 @@ void AngleIMatrix (const vec3_t angles, float matrix[3][4] )
 	sr = sin(angle);
 	cr = cos(angle);
 
-	// matrix = (YAW * PITCH) * ROLL
 	matrix[0][0] = cp*cy;
 	matrix[0][1] = cp*sy;
 	matrix[0][2] = -sp;
@@ -173,7 +167,6 @@ void AngleIMatrix (const vec3_t angles, float matrix[3][4] )
 void NormalizeAngles( float *angles )
 {
 	int i;
-	// Normalize angles
 	for ( i = 0; i < 3; i++ )
 	{
 		if ( angles[i] > 180.0 )
@@ -187,21 +180,12 @@ void NormalizeAngles( float *angles )
 	}
 }
 
-/*
-===================
-InterpolateAngles
-
-Interpolate Euler angles.
-FIXME:  Use Quaternions to avoid discontinuities
-Frac is 0.0 to 1.0 ( i.e., should probably be clamped, but doesn't have to be )
-===================
-*/
 void InterpolateAngles( float *start, float *end, float *output, float frac )
 {
 	int i;
 	float ang1, ang2;
 	float d;
-	
+
 	NormalizeAngles( start );
 	NormalizeAngles( end );
 
@@ -225,14 +209,8 @@ void InterpolateAngles( float *start, float *end, float *output, float frac )
 
 	NormalizeAngles( output );
 }
- 
 
-/*
-===================
-AngleBetweenVectors
 
-===================
-*/
 float AngleBetweenVectors( const vec3_t v1, const vec3_t v2 )
 {
 	float angle;
@@ -259,11 +237,11 @@ void VectorTransform (const vec3_t in1, float in2[3][4], vec3_t out)
 int VectorCompare (const vec3_t v1, const vec3_t v2)
 {
 	int		i;
-	
+
 	for (i=0 ; i<3 ; i++)
 		if (v1[i] != v2[i])
 			return 0;
-			
+
 	return 1;
 }
 
@@ -317,10 +295,10 @@ float Length(const vec3_t v)
 {
 	int		i;
 	float	length = 0.0f;
-		
+
 	for (i=0 ; i< 3 ; i++)
 		length += v[i]*v[i];
-	length = sqrt (length);		// FIXME
+	length = sqrt (length);
 
 	return length;
 }
@@ -339,7 +317,7 @@ float VectorNormalize (vec3_t v)
 	float	length, ilength;
 
 	length = v[0]*v[0] + v[1]*v[1] + v[2]*v[2];
-	length = sqrt (length);		// FIXME
+	length = sqrt (length);
 
 	if (length)
 	{
@@ -348,7 +326,7 @@ float VectorNormalize (vec3_t v)
 		v[1] *= ilength;
 		v[2] *= ilength;
 	}
-		
+
 	return length;
 
 }
@@ -404,7 +382,7 @@ void VectorMatrix( vec3_t forward, vec3_t right, vec3_t up)
 void VectorAngles( const vec3_t forward, vec3_t angles )
 {
 	float	tmp, yaw, pitch;
-	
+
 	if (forward[1] == 0 && forward[0] == 0)
 	{
 		yaw = 0;
@@ -424,7 +402,7 @@ void VectorAngles( const vec3_t forward, vec3_t angles )
 		if (pitch < 0)
 			pitch += 360;
 	}
-	
+
 	angles[0] = pitch;
 	angles[1] = yaw;
 	angles[2] = 0;

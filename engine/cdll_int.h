@@ -12,12 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-//  cdll_int.h
-//
-// 4-23-98  
-// JOHN:  client dll interface declarations
-//
 #pragma once
 #if !defined(CDLL_INT_H)
 #define CDLL_INT_H
@@ -37,11 +31,8 @@ typedef struct cmdalias_s
 	char		*value;
 } cmdalias_t;
 
-// this file is included by both the engine and the client-dll,
-// so make sure engine declarations aren't done twice
-
-typedef int HSPRITE;	// handle to a graphic
-typedef int HLSPRITE;	// mod (Steam SDK) alias, ABI-identical to HSPRITE
+typedef int HSPRITE;
+typedef int HLSPRITE;
 typedef int (*pfnUserMsgHook)( const char *pszName, int iSize, void *pbuf );
 
 #include "wrect.h"
@@ -61,13 +52,11 @@ typedef struct SCREENINFO_s
 
 typedef struct client_data_s
 {
-	// fields that cannot be modified  (ie. have no effect if changed)
 	vec3_t		origin;
 
-	// fields that can be changed by the cldll
 	vec3_t		viewangles;
 	int		iWeaponBits;
-	float		fov;		// field of view
+	float		fov;
 } client_data_t;
 
 typedef struct client_sprite_s
@@ -82,7 +71,7 @@ typedef struct client_sprite_s
 typedef struct client_textmessage_s
 {
 	int		effect;
-	byte		r1, g1, b1, a1;	// 2 colors for effects
+	byte		r1, g1, b1, a1;
 	byte		r2, g2, b2, a2;
 	float		x;
 	float		y;
@@ -104,9 +93,8 @@ typedef struct hud_player_info_s
 {
 	char		*name;
 	short		ping;
-	byte		thisplayer;	// TRUE if this is the calling player
+	byte		thisplayer;
 
-	// stuff that's unused at the moment,  but should be done
 	byte		spectator;
 	byte		packetloss;
 	char		*model;
@@ -118,7 +106,6 @@ typedef struct hud_player_info_s
 
 typedef struct cl_enginefuncs_s
 {
-	// sprite handlers
 	HSPRITE	(*pfnSPR_Load)( const char *szPicName );
 	int	(*pfnSPR_Frames)( HSPRITE hPic );
 	int	(*pfnSPR_Height)( HSPRITE hPic, int frame );
@@ -131,17 +118,14 @@ typedef struct cl_enginefuncs_s
 	void	(*pfnSPR_DisableScissor)( void );
 	client_sprite_t *(*pfnSPR_GetList)( const char *psz, int *piCount );
 
-	// screen handlers
 	void	(*pfnFillRGBA)( int x, int y, int width, int height, int r, int g, int b, int a );
 	int	(*pfnGetScreenInfo)( SCREENINFO *pscrinfo );
 	void	(*pfnSetCrosshair)( HSPRITE hspr, wrect_t rc, int r, int g, int b );
 
-	// cvar handlers
 	struct cvar_s *(*pfnRegisterVariable)( const char *szName, const char *szValue, int flags );
 	float	(*pfnGetCvarFloat)( const char *szName );
 	char*	(*pfnGetCvarString)( const char *szName );
 
-	// command handlers
 	int	(*pfnAddCommand)( const char *cmd_name, void (*function)(void) );
 	int	(*pfnHookUserMsg)( const char *szMsgName, pfnUserMsgHook pfn );
 	int	(*pfnServerCmd)( const char *szCmdString );
@@ -149,14 +133,11 @@ typedef struct cl_enginefuncs_s
 
 	void	(*pfnGetPlayerInfo)( int ent_num, hud_player_info_t *pinfo );
 
-	// sound handlers
 	void	(*pfnPlaySoundByName)( const char *szSound, float volume );
 	void	(*pfnPlaySoundByIndex)( int iSound, float volume );
 
-	// vector helpers
 	void	(*pfnAngleVectors)( const float *vecAngles, float *forward, float *right, float *up );
 
-	// text message system
 	client_textmessage_t *(*pfnTextMessageGet)( const char *pName );
 	int	(*pfnDrawCharacter)( int x, int y, int number, int r, int g, int b );
 	int	(*pfnDrawConsoleString)( int x, int y, const char *string );
@@ -166,7 +147,6 @@ typedef struct cl_enginefuncs_s
 	void	(*pfnConsolePrint)( const char *string );
 	void	(*pfnCenterPrint)( const char *string );
 
-	// Added for user input processing
 	int	(*GetWindowCenterX)( void );
 	int	(*GetWindowCenterY)( void );
 	void	(*GetViewAngles)( float * );
@@ -207,7 +187,7 @@ typedef struct cl_enginefuncs_s
 
 	const struct model_s* (*GetSpritePointer)( HSPRITE hSprite );
 	void	(*pfnPlaySoundByNameAtLocation)( const char *szSound, float volume, const float *origin );
-	
+
 	unsigned short (*pfnPrecacheEvent)( int type, const char* psz );
 	void	(*pfnPlaybackEvent)( int flags, const struct edict_s *pInvoker, unsigned short eventindex, float delay, const float *origin, const float *angles, float fparam1, float fparam2, int iparam1, int iparam2, int bparam1, int bparam2 );
 	void	(*pfnWeaponAnim)( int iAnim, int body );
@@ -235,39 +215,26 @@ typedef struct cl_enginefuncs_s
 	struct net_api_s		*pNetAPI;
 	struct IVoiceTweak_s	*pVoiceTweak;
 
-	// returns 1 if the client is a spectator only (connected to a proxy), 0 otherwise or 2 if in dev_overview mode	
 	int	(*IsSpectateOnly)( void );
 	struct model_s *(*LoadMapSprite)( const char *filename );
 
-	// file search functions
 	void	 (*COM_AddAppDirectoryToSearchPath)( const char *pszBaseDir, const char *appName );
 	int	 (*COM_ExpandFilename)( const char *fileName, char *nameOutBuffer, int nameOutBufferSize );
 
-	// User info
-	// playerNum is in the range (1, MaxClients)
-	// returns NULL if player doesn't exit
-	// returns "" if no value is set
 	const char *( *PlayerInfo_ValueForKey )( int playerNum, const char *key );
 	void	(*PlayerInfo_SetValueForKey )( const char *key, const char *value );
 
-	// Gets a unique ID for the specified player. This is the same even if you see the player on a different server.
-	// iPlayer is an entity index, so client 0 would use iPlayer=1.
-	// Returns false if there is no player on the server in the specified slot.
 	qboolean	(*GetPlayerUniqueID)(int iPlayer, const char playerID[16]);
 
-	// TrackerID access
 	int	(*GetTrackerIDForPlayer)(int playerSlot);
 	int	(*GetPlayerForTrackerID)(int trackerID);
 
-	// Same as pfnServerCmd, but the message goes in the unreliable stream so it can't clog the net stream
-	// (but it might not get there).
 	int	( *pfnServerCmdUnreliable )( const char *szCmdString );
 
 	void	(*pfnGetMousePos)( struct tagPOINT *ppt );
 	void	(*pfnSetMousePos)( int x, int y );
 	void	(*pfnSetMouseEnable)( qboolean fEnable );
 
-	// undocumented interface starts here
 	struct cvar_s*	(*pfnGetFirstCvarPtr)( void );
 	void*		(*pfnGetFirstCmdFunctionHandle)( void );
 	void*		(*pfnGetNextCmdFunctionHandle)( void *cmdhandle );
@@ -275,7 +242,7 @@ typedef struct cl_enginefuncs_s
 	float		(*pfnGetClientOldTime)( void );
 	float		(*pfnGetGravity)( void );
 	struct model_s*	(*pfnGetModelByIndex)( int index );
-	void		(*pfnSetFilterMode)( int mode ); // same as gl_texsort in original Quake
+	void		(*pfnSetFilterMode)( int mode );
 	void		(*pfnSetFilterColor)( float red, float green, float blue );
 	void		(*pfnSetFilterBrightness)( float brightness );
 	void		*(*pfnSequenceGet)( const char *fileName, const char *entryName );
@@ -287,14 +254,13 @@ typedef struct cl_enginefuncs_s
 	int		(*pfnVGUI2DrawCharacter)( int x, int y, int ch, unsigned int font );
 	int		(*pfnVGUI2DrawCharacterAdditive)( int x, int y, int ch, int r, int g, int b, unsigned int font );
 	unsigned int	(*pfnGetApproxWavePlayLen)( const char *filename );
-	void*		(*GetCareerGameUI)( void );	// g-cont. !!!! potential crash-point!
+	void*		(*GetCareerGameUI)( void );
 	void		(*Cvar_Set)( const char *name, const char *value );
 	int		(*pfnIsPlayingCareerMatch)( void );
 	void		(*pfnPlaySoundVoiceByName)( const char *szSound, float volume, int pitch );
 	void		(*pfnPrimeMusicStream)( const char *filename, int looping );
 	double		(*pfnSys_FloatTime)( void );
 
-	// decay funcs
 	void		(*pfnProcessTutorMessageDecayBuffer)( int *buffer, int buflen );
 	void		(*pfnConstructTutorMessageDecayBuffer)( int *buffer, int buflen );
 	void		(*pfnResetTutorMessageDecayData)( void );
@@ -305,7 +271,6 @@ typedef struct cl_enginefuncs_s
 	cmdalias_t	*(*pfnGetAliases)( void );
 	void		(*pfnVguiWrap2_GetMouseDelta)( int *x, int *y );
 
-	// added in 2019 update, not documented yet
 	int             (*pfnFilteredClientCmd)( const char *cmd );
 } cl_enginefunc_t;
 
@@ -315,4 +280,4 @@ typedef struct cl_enginefuncs_s
 }
 #endif
 
-#endif//CDLL_INT_H
+#endif

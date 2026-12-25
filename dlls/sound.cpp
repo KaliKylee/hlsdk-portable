@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// sound.cpp 
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -32,36 +29,27 @@
 static char *memfgets( byte *pMemFile, int fileSize, int &filePos, char *pBuffer, int bufferSize );
 
 
-// ==================== GENERIC AMBIENT SOUND ======================================
-
-// runtime pitch shift and volume fadein/out structure
-
-// NOTE: IF YOU CHANGE THIS STRUCT YOU MUST CHANGE THE SAVE/RESTORE VERSION NUMBER
-// SEE BELOW (in the typedescription for the class)
 typedef struct dynpitchvol
 {
-	// NOTE: do not change the order of these parameters 
-	// NOTE: unless you also change order of rgdpvpreset array elements!
 	int preset;
 
-	int pitchrun;		// pitch shift % when sound is running 0 - 255
-	int pitchstart;		// pitch shift % when sound stops or starts 0 - 255
-	int spinup;			// spinup time 0 - 100
-	int spindown;		// spindown time 0 - 100
+	int pitchrun;
+	int pitchstart;
+	int spinup;
+	int spindown;
 
-	int volrun;			// volume change % when sound is running 0 - 10
-	int volstart;		// volume change % when sound stops or starts 0 - 10
-	int fadein;			// volume fade in time 0 - 100
-	int fadeout;		// volume fade out time 0 - 100
+	int volrun;
+	int volstart;
+	int fadein;
+	int fadeout;
 
-						// Low Frequency Oscillator
-	int	lfotype;		// 0) off 1) square 2) triangle 3) random
-	int lforate;		// 0 - 1000, how fast lfo osciallates
-	
-	int lfomodpitch;	// 0-100 mod of current pitch. 0 is off.
-	int lfomodvol;		// 0-100 mod of current volume. 0 is off.
+	int	lfotype;
+	int lforate;
 
-	int cspinup;		// each trigger hit increments counter and spinup pitch
+	int lfomodpitch;
+	int lfomodvol;
+
+	int cspinup;
 
 
 	int	cspincount;
@@ -84,11 +72,8 @@ typedef struct dynpitchvol
 
 #define CDPVPRESETMAX 27
 
-// presets for runtime pitch and vol modulation of ambient sounds
-
 dynpitchvol_t rgdpvpreset[CDPVPRESETMAX] = 
 {
-// pitch	pstart	spinup	spindwn	volrun	volstrt	fadein	fadeout	lfotype	lforate	modptch modvol	cspnup		
 {1,	255,	 75,	95,		95,		10,		1,		50,		95, 	0,		0,		0,		0,		0,		0,0,0,0,0,0,0,0,0,0}, 
 {2,	255,	 85,	70,		88,		10,		1,		20,		88,		0,		0,		0,		0,		0,		0,0,0,0,0,0,0,0,0,0}, 
 {3,	255,	100,	50,		75,		10,		1,		10,		75,		0,		0,		0,		0,		0,		0,0,0,0,0,0,0,0,0,0},
@@ -133,11 +118,11 @@ public:
 	static	TYPEDESCRIPTION m_SaveData[];
 	virtual int	ObjectCaps( void ) { return (CBaseEntity :: ObjectCaps() & ~FCAP_ACROSS_TRANSITION); }
 
-	float m_flAttenuation;		// attenuation value
+	float m_flAttenuation;
 	dynpitchvol_t m_dpv;	
 
-	BOOL	m_fActive;	// only TRUE when the entity is playing a looping sound
-	BOOL	m_fLooping;	// TRUE when the sound played will loop
+	BOOL	m_fActive;
+	BOOL	m_fLooping;
 };
 
 LINK_ENTITY_TO_CLASS( ambient_generic, CAmbientGeneric );
@@ -147,28 +132,13 @@ TYPEDESCRIPTION	CAmbientGeneric::m_SaveData[] =
 	DEFINE_FIELD( CAmbientGeneric, m_fActive, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CAmbientGeneric, m_fLooping, FIELD_BOOLEAN ),
 
-	// HACKHACK - This is not really in the spirit of the save/restore design, but save this
-	// out as a binary data block.  If the dynpitchvol_t is changed, old saved games will NOT
-	// load these correctly, so bump the save/restore version if you change the size of the struct
-	// The right way to do this is to split the input parms (read in keyvalue) into members and re-init this
-	// struct in Precache(), but it's unlikely that the struct will change, so it's not worth the time right now.
 	DEFINE_ARRAY( CAmbientGeneric, m_dpv, FIELD_CHARACTER, sizeof(dynpitchvol_t) ),
 };
 
 IMPLEMENT_SAVERESTORE( CAmbientGeneric, CBaseEntity );
 
-//
-// ambient_generic - general-purpose user-defined static sound
-//
 void CAmbientGeneric :: Spawn( void )
 {
-/*
-		-1 : "Default"
-		0  : "Everywhere"
-		200 : "Small Radius"
-		125 : "Medium Radius"
-		80  : "Large Radius"
-*/
 
 	if ( FBitSet ( pev->spawnflags, AMBIENT_SOUND_EVERYWHERE) )
 	{
@@ -187,10 +157,10 @@ void CAmbientGeneric :: Spawn( void )
 		m_flAttenuation = ATTN_NORM;
 	}
 	else 
-	{// if the designer didn't set a sound attenuation, default to one.
+	{
 		m_flAttenuation = ATTN_STATIC;
 	}
-	
+
 	char* szSoundFile = (char*) STRING(pev->message);
 
 	if ( FStringNull( pev->message ) || strlen( szSoundFile ) < 1 )
@@ -203,17 +173,11 @@ void CAmbientGeneric :: Spawn( void )
     pev->solid		= SOLID_NOT;
     pev->movetype	= MOVETYPE_NONE;
 
-	// Set up think function for dynamic modification 
-	// of ambient sound's pitch or volume. Don't
-	// start thinking yet.
-
 	SetThink(&CAmbientGeneric::RampThink);
 	pev->nextthink = 0;
 
-	// allow on/off switching via 'use' function.
-
 	SetUse ( &CAmbientGeneric::ToggleUse );
-	
+
 	m_fActive = FALSE;
 
 	if ( FBitSet ( pev->spawnflags, AMBIENT_SOUND_NOT_LOOPING ) )
@@ -233,12 +197,10 @@ void CAmbientGeneric :: Precache( void )
 		if (*szSoundFile != '!')
 			PRECACHE_SOUND(szSoundFile);
 	}
-	// init all dynamic modulation parms
 	InitModulationParms();
 
 	if ( !FBitSet (pev->spawnflags, AMBIENT_SOUND_START_SILENT ) )
 	{
-		// start the sound ASAP
 		if (m_fLooping)
 			m_fActive = TRUE;
 	}
@@ -251,26 +213,18 @@ void CAmbientGeneric :: Precache( void )
 	}
 }
 
-// RampThink - Think at 5hz if we are dynamically modifying 
-// pitch or volume of the playing sound.  This function will
-// ramp pitch and/or volume up or down, modify pitch/volume
-// with lfo if active.
-
 void CAmbientGeneric :: RampThink( void )
 {
 	char* szSoundFile = (char*) STRING(pev->message);
 	int pitch = m_dpv.pitch; 
 	int vol = m_dpv.vol;
 	int flags = 0;
-	int fChanged = 0;		// FALSE if pitch and vol remain unchanged this round
+	int fChanged = 0;
 	int	prev;
 
 	if (!m_dpv.spinup && !m_dpv.spindown && !m_dpv.fadein && !m_dpv.fadeout && !m_dpv.lfotype)
-		return;						// no ramps or lfo, stop thinking
+		return;
 
-	// ==============
-	// pitch envelope
-	// ==============
 	if (m_dpv.spinup || m_dpv.spindown)
 	{
 		prev = m_dpv.pitchfrac >> 8;
@@ -281,23 +235,21 @@ void CAmbientGeneric :: RampThink( void )
 			m_dpv.pitchfrac -= m_dpv.spindown;
 
 		pitch = m_dpv.pitchfrac >> 8;
-		
+
 		if (pitch > m_dpv.pitchrun)
 		{
 			pitch = m_dpv.pitchrun;
-			m_dpv.spinup = 0;				// done with ramp up
+			m_dpv.spinup = 0;
 		}
 
 		if (pitch < m_dpv.pitchstart)
 		{
 			pitch = m_dpv.pitchstart;
-			m_dpv.spindown = 0;				// done with ramp down
+			m_dpv.spindown = 0;
 
-			// shut sound off
 			UTIL_EmitAmbientSound(ENT(pev), pev->origin, szSoundFile, 
 					0, 0, SND_STOP, 0);
 
-			// return without setting nextthink
 			return;
 		}
 
@@ -310,9 +262,6 @@ void CAmbientGeneric :: RampThink( void )
 		flags |= SND_CHANGE_PITCH;
 	}
 
-	// ==================
-	// amplitude envelope
-	// ==================
 	if (m_dpv.fadein || m_dpv.fadeout)
 	{
 		prev = m_dpv.volfrac >> 8;
@@ -327,19 +276,17 @@ void CAmbientGeneric :: RampThink( void )
 		if (vol > m_dpv.volrun)
 		{
 			vol = m_dpv.volrun;
-			m_dpv.fadein = 0;				// done with ramp up
+			m_dpv.fadein = 0;
 		}
 
 		if (vol < m_dpv.volstart)
 		{
 			vol = m_dpv.volstart;
-			m_dpv.fadeout = 0;				// done with ramp down
-			
-			// shut sound off
+			m_dpv.fadeout = 0;
+
 			UTIL_EmitAmbientSound(ENT(pev), pev->origin, szSoundFile, 
 					0, 0, SND_STOP, 0);
 
-			// return without setting nextthink
 			return;
 		}
 
@@ -352,9 +299,6 @@ void CAmbientGeneric :: RampThink( void )
 		flags |= SND_CHANGE_VOL;
 	}
 
-	// ===================
-	// pitch/amplitude LFO
-	// ===================
 	if (m_dpv.lfotype)
 	{
 		int pos;
@@ -362,7 +306,6 @@ void CAmbientGeneric :: RampThink( void )
 		if (m_dpv.lfofrac > 0x6fffffff)
 			m_dpv.lfofrac = 0;
 
-		// update lfo, lfofrac/255 makes a triangle wave 0-255
 		m_dpv.lfofrac += m_dpv.lforate;
 		pos = m_dpv.lfofrac >> 8;
 
@@ -386,7 +329,7 @@ void CAmbientGeneric :: RampThink( void )
 				m_dpv.lfomult = 255;
 			else
 				m_dpv.lfomult = 0;
-			
+
 			break;
 		case LFO_RANDOM:
 			if (pos == 255)
@@ -402,69 +345,56 @@ void CAmbientGeneric :: RampThink( void )
 		{
 			prev = pitch;
 
-			// pitch 0-255
 			pitch += ((m_dpv.lfomult - 128) * m_dpv.lfomodpitch) / 100;
 
 			if (pitch > 255) pitch = 255;
 			if (pitch < 1) pitch = 1;
 
-			
+
 			fChanged |= (prev != pitch);
 			flags |= SND_CHANGE_PITCH;
 		}
 
 		if (m_dpv.lfomodvol)
 		{
-			// vol 0-100
 			prev = vol;
 
 			vol += ((m_dpv.lfomult - 128) * m_dpv.lfomodvol) / 100;
 
 			if (vol > 100) vol = 100;
 			if (vol < 0) vol = 0;
-			
+
 			fChanged |= (prev != vol);
 			flags |= SND_CHANGE_VOL;
 		}
 
 	}
 
-	// Send update to playing sound only if we actually changed
-	// pitch or volume in this routine.
-
 	if (flags && fChanged) 
 	{
 		if (pitch == PITCH_NORM)
-			pitch = PITCH_NORM + 1; // don't send 'no pitch' !
+			pitch = PITCH_NORM + 1;
 
 		UTIL_EmitAmbientSound(ENT(pev), pev->origin, szSoundFile, 
 				(vol * 0.01), m_flAttenuation, flags, pitch);
 	}
 
-	// update ramps at 5hz
 	pev->nextthink = gpGlobals->time + 0.2;
 	return;
 }
-
-// Init all ramp params in preparation to 
-// play a new sound
 
 void CAmbientGeneric :: InitModulationParms(void)
 {
 	int pitchinc;
 
-	m_dpv.volrun = pev->health * 10;	// 0 - 100
+	m_dpv.volrun = pev->health * 10;
 	if (m_dpv.volrun > 100) m_dpv.volrun = 100;
 	if (m_dpv.volrun < 0) m_dpv.volrun = 0;
 
-	// get presets
 	if (m_dpv.preset != 0 && m_dpv.preset <= CDPVPRESETMAX)
 	{
-		// load preset values
 		m_dpv = rgdpvpreset[m_dpv.preset - 1];
 
-		// fixup preset values, just like
-		// fixups in KeyValue routine.
 		if (m_dpv.spindown > 0)
 			m_dpv.spindown = (101 - m_dpv.spindown) * 64;
 		if (m_dpv.spinup > 0)
@@ -488,7 +418,7 @@ void CAmbientGeneric :: InitModulationParms(void)
 
 	m_dpv.fadein = m_dpv.fadeinsav;
 	m_dpv.fadeout = 0; 
-	
+
 	if (m_dpv.fadein)
 		m_dpv.vol = m_dpv.volstart;
 	else
@@ -512,7 +442,7 @@ void CAmbientGeneric :: InitModulationParms(void)
 	m_dpv.lforate = abs(m_dpv.lforate);
 
 	m_dpv.cspincount = 1;
-	
+
 	if (m_dpv.cspinup) 
 	{
 		pitchinc = (255 - m_dpv.pitchstart) / m_dpv.cspinup;
@@ -523,16 +453,9 @@ void CAmbientGeneric :: InitModulationParms(void)
 
 	if ((m_dpv.spinupsav || m_dpv.spindownsav || (m_dpv.lfotype && m_dpv.lfomodpitch))
 		&& (m_dpv.pitch == PITCH_NORM))
-		m_dpv.pitch = PITCH_NORM + 1; // must never send 'no pitch' as first pitch
-									  // if we intend to pitch shift later!
+		m_dpv.pitch = PITCH_NORM + 1;
 }
 
-//
-// ToggleUse - turns an ambient sound on or off.  If the 
-// ambient is a looping sound, mark sound as active (m_fActive)
-// if it's playing, innactive if not.  If the sound is not
-// a looping sound, never mark it as active.
-//
 void CAmbientGeneric :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	char* szSoundFile = (char*) STRING(pev->message);
@@ -543,13 +466,12 @@ void CAmbientGeneric :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCalle
 		if ( (m_fActive && useType == USE_ON) || (!m_fActive && useType == USE_OFF) )
 			return;
 	}
-	// Directly change pitch if arg passed. Only works if sound is already playing.
 
-	if (useType == USE_SET && m_fActive)		// Momentary buttons will pass down a float in here
+	if (useType == USE_SET && m_fActive)
 	{
 
 		fraction = value;
-		
+
 		if ( fraction > 1.0 )
 			fraction = 1.0;
 		if (fraction < 0.0)
@@ -563,25 +485,18 @@ void CAmbientGeneric :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCalle
 		return;
 	}
 
-	// Toggle
-
-	// m_fActive is TRUE only if a looping sound is playing.
-	
 	if ( m_fActive )
-	{// turn sound off
+	{
 
 		if (m_dpv.cspinup)
 		{
-			// Don't actually shut off. Each toggle causes
-			// incremental spinup to max pitch
 
 			if (m_dpv.cspincount <= m_dpv.cspinup)
 			{	
 				int pitchinc;
 
-				// start a new spinup
 				m_dpv.cspincount++;
-				
+
 				pitchinc = (255 - m_dpv.pitchstart) / m_dpv.cspinup;
 
 				m_dpv.spinup = m_dpv.spinupsav;
@@ -592,18 +507,16 @@ void CAmbientGeneric :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCalle
 
 				pev->nextthink = gpGlobals->time + 0.1;
 			}
-			
+
 		}
 		else
 		{
 			m_fActive = FALSE;
-			
-			// HACKHACK - this makes the code in Precache() work properly after a save/restore
+
 			pev->spawnflags |= AMBIENT_SOUND_START_SILENT;
 
 			if (m_dpv.spindownsav || m_dpv.fadeoutsav)
 			{
-				// spin it down (or fade it) before shutoff if spindown is set
 				m_dpv.spindown = m_dpv.spindownsav;
 				m_dpv.spinup = 0;
 
@@ -617,71 +530,55 @@ void CAmbientGeneric :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCalle
 		}
 	}
 	else 
-	{// turn sound on
-
-		// only toggle if this is a looping sound.  If not looping, each
-		// trigger will cause the sound to play.  If the sound is still
-		// playing from a previous trigger press, it will be shut off
-		// and then restarted.
+	{
 
 		if (m_fLooping)
 			m_fActive = TRUE;
 		else
-			// shut sound off now - may be interrupting a long non-looping sound
 			UTIL_EmitAmbientSound(ENT(pev), pev->origin, szSoundFile, 
 				0, 0, SND_STOP, 0);
-			
-		// init all ramp params for startup
 
 		InitModulationParms();
 
 		UTIL_EmitAmbientSound(ENT(pev), pev->origin, szSoundFile, 
 				(m_dpv.vol * 0.01), m_flAttenuation, 0, m_dpv.pitch);
-		
+
 		pev->nextthink = gpGlobals->time + 0.1;
 
 	} 
 }
-// KeyValue - load keyvalue pairs into member data of the
-// ambient generic. NOTE: called BEFORE spawn!
 
 void CAmbientGeneric :: KeyValue( KeyValueData *pkvd )
 {
-	// NOTE: changing any of the modifiers in this code
-	// NOTE: also requires changing InitModulationParms code.
 
-	// preset
 	if (FStrEq(pkvd->szKeyName, "preset"))
 	{
 		m_dpv.preset = atoi(pkvd->szValue);
 		pkvd->fHandled = TRUE;
 	}
 
-	// pitchrun
 	else if (FStrEq(pkvd->szKeyName, "pitch"))
 	{
 		m_dpv.pitchrun = atoi(pkvd->szValue);
 		pkvd->fHandled = TRUE;
-		
+
 		if (m_dpv.pitchrun > 255) m_dpv.pitchrun = 255;
 		if (m_dpv.pitchrun < 0) m_dpv.pitchrun = 0;
 	}		
 
-	// pitchstart
 	else if (FStrEq(pkvd->szKeyName, "pitchstart"))
 	{
 		m_dpv.pitchstart = atoi(pkvd->szValue);
 		pkvd->fHandled = TRUE;		
-		
+
 		if (m_dpv.pitchstart > 255) m_dpv.pitchstart = 255;
 		if (m_dpv.pitchstart < 0) m_dpv.pitchstart = 0;
 	}
 
-	// spinup
 	else if (FStrEq(pkvd->szKeyName, "spinup"))
 	{
 		m_dpv.spinup = atoi(pkvd->szValue);
-		
+
 		if (m_dpv.spinup > 100) m_dpv.spinup = 100;
 		if (m_dpv.spinup < 0) m_dpv.spinup = 0;
 
@@ -691,11 +588,10 @@ void CAmbientGeneric :: KeyValue( KeyValueData *pkvd )
 		pkvd->fHandled = TRUE;
 	}		
 
-	// spindown
 	else if (FStrEq(pkvd->szKeyName, "spindown"))
 	{
 		m_dpv.spindown = atoi(pkvd->szValue);
-		
+
 		if (m_dpv.spindown > 100) m_dpv.spindown = 100;
 		if (m_dpv.spindown < 0) m_dpv.spindown = 0;
 
@@ -705,24 +601,22 @@ void CAmbientGeneric :: KeyValue( KeyValueData *pkvd )
 		pkvd->fHandled = TRUE;
 	}
 
-	// volstart
 	else if (FStrEq(pkvd->szKeyName, "volstart"))
 	{
 		m_dpv.volstart = atoi(pkvd->szValue);
 
 		if (m_dpv.volstart > 10) m_dpv.volstart = 10;
 		if (m_dpv.volstart < 0) m_dpv.volstart = 0;
-		
-		m_dpv.volstart *= 10;	// 0 - 100
+
+		m_dpv.volstart *= 10;
 
 		pkvd->fHandled = TRUE;
 	}
 
-	// fadein
 	else if (FStrEq(pkvd->szKeyName, "fadein"))
 	{
 		m_dpv.fadein = atoi(pkvd->szValue);
-		
+
 		if (m_dpv.fadein > 100) m_dpv.fadein = 100;
 		if (m_dpv.fadein < 0) m_dpv.fadein = 0;
 
@@ -732,11 +626,10 @@ void CAmbientGeneric :: KeyValue( KeyValueData *pkvd )
 		pkvd->fHandled = TRUE;
 	}
 
-	// fadeout
 	else if (FStrEq(pkvd->szKeyName, "fadeout"))
 	{
 		m_dpv.fadeout = atoi(pkvd->szValue);
-		
+
 		if (m_dpv.fadeout > 100) m_dpv.fadeout = 100;
 		if (m_dpv.fadeout < 0) m_dpv.fadeout = 0;
 
@@ -746,7 +639,6 @@ void CAmbientGeneric :: KeyValue( KeyValueData *pkvd )
 		pkvd->fHandled = TRUE;
 	}
 
-	// lfotype
 	else if (FStrEq(pkvd->szKeyName, "lfotype"))
 	{
 		m_dpv.lfotype = atoi(pkvd->szValue);
@@ -754,11 +646,10 @@ void CAmbientGeneric :: KeyValue( KeyValueData *pkvd )
 		pkvd->fHandled = TRUE;
 	}
 
-	// lforate
 	else if (FStrEq(pkvd->szKeyName, "lforate"))
 	{
 		m_dpv.lforate = atoi(pkvd->szValue);
-		
+
 		if (m_dpv.lforate > 1000) m_dpv.lforate = 1000;
 		if (m_dpv.lforate < 0) m_dpv.lforate = 0;
 
@@ -766,18 +657,16 @@ void CAmbientGeneric :: KeyValue( KeyValueData *pkvd )
 
 		pkvd->fHandled = TRUE;
 	}
-	// lfomodpitch
 	else if (FStrEq(pkvd->szKeyName, "lfomodpitch"))
 	{
 		m_dpv.lfomodpitch = atoi(pkvd->szValue);
 		if (m_dpv.lfomodpitch > 100) m_dpv.lfomodpitch = 100;
 		if (m_dpv.lfomodpitch < 0) m_dpv.lfomodpitch = 0;
-		
+
 
 		pkvd->fHandled = TRUE;
 	}
 
-	// lfomodvol
 	else if (FStrEq(pkvd->szKeyName, "lfomodvol"))
 	{
 		m_dpv.lfomodvol = atoi(pkvd->szValue);
@@ -787,7 +676,6 @@ void CAmbientGeneric :: KeyValue( KeyValueData *pkvd )
 		pkvd->fHandled = TRUE;
 	}
 
-	// cspinup
 	else if (FStrEq(pkvd->szKeyName, "cspinup"))
 	{
 		m_dpv.cspinup = atoi(pkvd->szValue);
@@ -800,8 +688,6 @@ void CAmbientGeneric :: KeyValue( KeyValueData *pkvd )
 		CBaseEntity::KeyValue( pkvd );
 }
 
-
-// =================== ROOM SOUND FX ==========================================
 
 class CEnvSound : public CPointEntity
 {
@@ -831,7 +717,7 @@ IMPLEMENT_SAVERESTORE( CEnvSound, CBaseEntity );
 
 void CEnvSound :: KeyValue( KeyValueData *pkvd )
 {
-	
+
 	if (FStrEq(pkvd->szKeyName, "radius"))
 	{
 		m_flRadius = atof(pkvd->szValue);
@@ -844,9 +730,6 @@ void CEnvSound :: KeyValue( KeyValueData *pkvd )
 	}
 }
 
-// returns TRUE if the given sound entity (pev) is in range 
-// and can see the given player entity (pevTarget)
-
 BOOL FEnvSoundInRange(entvars_t *pev, entvars_t *pevTarget, float *pflRange) 
 {
 	CEnvSound *pSound = GetClassPtr( (CEnvSound *)pev );
@@ -857,117 +740,66 @@ BOOL FEnvSoundInRange(entvars_t *pev, entvars_t *pevTarget, float *pflRange)
 	TraceResult tr;
 
 	UTIL_TraceLine(vecSpot1, vecSpot2, ignore_monsters, ENT(pev), &tr);
-	
-	// check if line of sight crosses water boundary, or is blocked
 
 	if ((tr.fInOpen && tr.fInWater) || tr.flFraction != 1)
 		return FALSE;
-
-	// calc range from sound entity to player
 
 	vecRange = tr.vecEndPos - vecSpot1;
 	flRange = vecRange.Length();
 
 	if (pSound->m_flRadius < flRange)		
 		return FALSE;
-	
+
 	if (pflRange)
 		*pflRange = flRange;
 
 	return TRUE;
 }
 
-//
-// A client that is visible and in range of a sound entity will
-// have its room_type set by that sound entity.  If two or more
-// sound entities are contending for a client, then the nearest
-// sound entity to the client will set the client's room_type.
-// A client's room_type will remain set to its prior value until
-// a new in-range, visible sound entity resets a new room_type.
-//
-
-// CONSIDER: if player in water state, autoset roomtype to 14,15 or 16. 
-
 void CEnvSound :: Think( void )
 {
-	// get pointer to client if visible; FIND_CLIENT_IN_PVS will
-	// cycle through visible clients on consecutive calls.
 
 	edict_t *pentPlayer = FIND_CLIENT_IN_PVS(edict());
 	CBasePlayer *pPlayer = NULL;
 
 	if (FNullEnt(pentPlayer))
-		goto env_sound_Think_slow; // no player in pvs of sound entity, slow it down
- 
+		goto env_sound_Think_slow;
+
 	pPlayer = GetClassPtr( (CBasePlayer *)VARS(pentPlayer));
 	float flRange;
 
-	// check to see if this is the sound entity that is 
-	// currently affecting this player
-
 	if(!FNullEnt(pPlayer->m_pentSndLast) && (pPlayer->m_pentSndLast == ENT(pev))) {
 
-		// this is the entity currently affecting player, check
-		// for validity
-
 		if (pPlayer->m_flSndRoomtype != 0 && pPlayer->m_flSndRange != 0) {
-		
-			// we're looking at a valid sound entity affecting
-			// player, make sure it's still valid, update range
 
 			if (FEnvSoundInRange(pev, VARS(pentPlayer), &flRange)) {
 				pPlayer->m_flSndRange = flRange;
 				goto env_sound_Think_fast;
 			} else {
-				
-				// current sound entity affecting player is no longer valid,
-				// flag this state by clearing room_type and range.
-				// NOTE: we do not actually change the player's room_type
-				// NOTE: until we have a new valid room_type to change it to.
 
 				pPlayer->m_flSndRange = 0;
 				pPlayer->m_flSndRoomtype = 0;
 				goto env_sound_Think_slow;
 			}
 		} else {
-			// entity is affecting player but is out of range,
-			// wait passively for another entity to usurp it...
 			goto env_sound_Think_slow;
 		}
 	}
-
-	// if we got this far, we're looking at an entity that is contending
-	// for current player sound. the closest entity to player wins.
 
 	if (FEnvSoundInRange(pev, VARS(pentPlayer), &flRange)) 
 	{
 		if (flRange < pPlayer->m_flSndRange || pPlayer->m_flSndRange == 0) 
 		{
-			// new entity is closer to player, so it wins.
 			pPlayer->m_pentSndLast = ENT(pev);
 			pPlayer->m_flSndRoomtype = m_flRoomtype;
 			pPlayer->m_flSndRange = flRange;
-			
-			// send room_type command to player's server.
-			// this should be a rare event - once per change of room_type
-			// only!
 
-			//CLIENT_COMMAND(pentPlayer, "room_type %f", m_flRoomtype);
-			
-			MESSAGE_BEGIN( MSG_ONE, SVC_ROOMTYPE, NULL, pentPlayer );		// use the magic #1 for "one client"
-				WRITE_SHORT( (short)m_flRoomtype );					// sequence number
+			MESSAGE_BEGIN( MSG_ONE, SVC_ROOMTYPE, NULL, pentPlayer );
+				WRITE_SHORT( (short)m_flRoomtype );
 			MESSAGE_END();
 
-			// crank up nextthink rate for new active sound entity
-			// by falling through to think_fast...
 		}
-		// player is not closer to the contending sound entity,
-		// just fall through to think_fast. this effectively
-		// cranks up the think_rate of entities near the player.
 	} 
-
-	// player is in pvs of sound entity, but either not visible or
-	// not in range. do nothing, fall through to think_fast...
 
 env_sound_Think_fast:
 	pev->nextthink = gpGlobals->time + 0.25;
@@ -978,22 +810,12 @@ env_sound_Think_slow:
 	return;
 }
 
-//
-// env_sound - spawn a sound entity that will set player roomtype
-// when player moves in range and sight.
-//
-//
 void CEnvSound :: Spawn( )
 {
-	// spread think times
 	pev->nextthink = gpGlobals->time + RANDOM_FLOAT(0.0, 0.5); 
 }
 
-// ==================== SENTENCE GROUPS, UTILITY FUNCTIONS  ======================================
-
-#define CSENTENCE_LRU_MAX	32		// max number of elements per sentence group
-
-// group of related sentences
+#define CSENTENCE_LRU_MAX	32
 
 typedef struct sentenceg
 {
@@ -1003,8 +825,7 @@ typedef struct sentenceg
 
 } SENTENCEG;
 
-#define CSENTENCEG_MAX 200					// max number of sentence groups
-// globals
+#define CSENTENCEG_MAX 200
 
 SENTENCEG rgsentenceg[CSENTENCEG_MAX];
 int fSentencesInit = FALSE;
@@ -1012,13 +833,11 @@ int fSentencesInit = FALSE;
 char gszallsentencenames[CVOXFILESENTENCEMAX][CBSENTENCENAME_MAX];
 int gcallsentences = 0;
 
-// randomize list of sentence name indices
-
 void USENTENCEG_InitLRU(unsigned char *plru, int count)
 {
 	int i, j, k;
 	unsigned char temp;
-	
+
 	if (!fSentencesInit)
 		return;
 
@@ -1028,7 +847,6 @@ void USENTENCEG_InitLRU(unsigned char *plru, int count)
 	for (i = 0; i < count; i++)
 		plru[i] = (unsigned char) i;
 
-	// randomize array
 	for (i = 0; i < (count * 4); i++)
 	{
 		j = RANDOM_LONG(0,count-1);
@@ -1039,18 +857,12 @@ void USENTENCEG_InitLRU(unsigned char *plru, int count)
 	}
 }
 
-// ignore lru. pick next sentence from sentence group. Go in order until we hit the last sentence, 
-// then repeat list if freset is true.  If freset is false, then repeat last sentence.
-// ipick is passed in as the requested sentence ordinal.
-// ipick 'next' is returned.  
-// return of -1 indicates an error.
-
 int USENTENCEG_PickSequential(int isentenceg, char *szfound, int ipick, int freset)
 {
 	char *szgroupname;
 	unsigned char count;
 	char sznum[8];
-	
+
 	if (!fSentencesInit)
 		return -1;
 
@@ -1059,7 +871,7 @@ int USENTENCEG_PickSequential(int isentenceg, char *szfound, int ipick, int fres
 
 	szgroupname = rgsentenceg[isentenceg].szgroupname;
 	count = rgsentenceg[isentenceg].count;
-	
+
 	if (count == 0)
 		return -1;
 
@@ -1070,11 +882,10 @@ int USENTENCEG_PickSequential(int isentenceg, char *szfound, int ipick, int fres
 	strcat(szfound, szgroupname);
 	sprintf(sznum, "%d", ipick);
 	strcat(szfound, sznum);
-	
+
 	if (ipick >= count)
 	{
 		if (freset)
-			// reset at end of list
 			return 0;
 		else
 			return count;
@@ -1085,14 +896,6 @@ int USENTENCEG_PickSequential(int isentenceg, char *szfound, int ipick, int fres
 
 
 
-// pick a random sentence from rootname0 to rootnameX.
-// picks from the rgsentenceg[isentenceg] least
-// recently used, modifies lru array. returns the sentencename.
-// note, lru must be seeded with 0-n randomized sentence numbers, with the
-// rest of the lru filled with -1. The first integer in the lru is
-// actually the size of the list.  Returns ipick, the ordinal
-// of the picked sentence within the group.
-
 int USENTENCEG_Pick(int isentenceg, char *szfound)
 {
 	char *szgroupname;
@@ -1102,7 +905,7 @@ int USENTENCEG_Pick(int isentenceg, char *szfound)
 	char sznum[8];
 	unsigned char ipick;
 	int ffound = FALSE;
-	
+
 	if (!fSentencesInit)
 		return -1;
 
@@ -1138,19 +941,12 @@ int USENTENCEG_Pick(int isentenceg, char *szfound)
 	return -1;
 }
 
-// ===================== SENTENCE GROUPS, MAIN ROUTINES ========================
-
-// Given sentence group rootname (name without number suffix),
-// get sentence group index (isentenceg). Returns -1 if no such name.
-
 int SENTENCEG_GetIndex(const char *szgroupname)
 {
 	int i;
 
 	if (!fSentencesInit || !szgroupname)
 		return -1;
-
-	// search rgsentenceg for match on szgroupname
 
 	i = 0;
 	while (rgsentenceg[i].count)
@@ -1162,11 +958,6 @@ int SENTENCEG_GetIndex(const char *szgroupname)
 
 	return -1;
 }
-
-// given sentence group index, play random sentence for given entity.
-// returns ipick - which sentence was picked to 
-// play from the group. Ipick is only needed if you plan on stopping
-// the sound before playback is done (see SENTENCEG_Stop).
 
 int SENTENCEG_PlayRndI(edict_t *entity, int isentenceg, 
 					  float volume, float attenuation, int flags, int pitch)
@@ -1184,8 +975,6 @@ int SENTENCEG_PlayRndI(edict_t *entity, int isentenceg,
 		EMIT_SOUND_DYN(entity, CHAN_VOICE, name, volume, attenuation, flags, pitch);
 	return ipick;
 }
-
-// same as above, but takes sentence group name instead of index
 
 int SENTENCEG_PlayRndSz(edict_t *entity, const char *szgroupname, 
 					  float volume, float attenuation, int flags, int pitch)
@@ -1213,8 +1002,6 @@ int SENTENCEG_PlayRndSz(edict_t *entity, const char *szgroupname,
 	return ipick;
 }
 
-// play sentences in sequential order from sentence group.  Reset after last sentence.
-
 int SENTENCEG_PlaySequentialSz(edict_t *entity, const char *szgroupname, 
 					  float volume, float attenuation, int flags, int pitch, int ipick, int freset)
 {
@@ -1238,20 +1025,17 @@ int SENTENCEG_PlaySequentialSz(edict_t *entity, const char *szgroupname,
 }
 
 
-// for this entity, for the given sentence within the sentence group, stop
-// the sentence.
-
 void SENTENCEG_Stop(edict_t *entity, int isentenceg, int ipick)
 {
 	char buffer[64];
 	char sznum[8];
-	
+
 	if (!fSentencesInit)
 		return;
 
 	if (isentenceg < 0 || ipick < 0)
 		return;
-	
+
 	strcpy(buffer, "!");
 	strcat(buffer, rgsentenceg[isentenceg].szgroupname);
 	sprintf(sznum, "%d", ipick);
@@ -1259,10 +1043,6 @@ void SENTENCEG_Stop(edict_t *entity, int isentenceg, int ipick)
 
 	STOP_SOUND(entity, CHAN_VOICE, buffer);
 }
-
-// open sentences.txt, scan for groups, build rgsentenceg
-// Should be called from world spawn, only works on the
-// first call and is ignored subsequently.
 
 void SENTENCEG_Init()
 {
@@ -1282,27 +1062,24 @@ void SENTENCEG_Init()
 	memset(szgroup, 0, 64);
 	isentencegs = -1;
 
-	
+
 	int filePos = 0, fileSize;
 	byte *pMemFile = g_engfuncs.pfnLoadFileForMe( "sound/sentences.txt", &fileSize );
 	if ( !pMemFile )
 		return;
 
-	// for each line in the file...
 	while ( memfgets(pMemFile, fileSize, filePos, buffer, 511) != NULL )
 	{
-		// skip whitespace
 		i = 0;
 		while(buffer[i] && buffer[i] == ' ')
 			i++;
-		
+
 		if (!buffer[i])
 			continue;
 
 		if (buffer[i] == '/' || !isalpha(buffer[i]))
 			continue;
 
-		// get sentence name
 		j = i;
 		while (buffer[j] && buffer[j] != ' ')
 			j++;
@@ -1316,7 +1093,6 @@ void SENTENCEG_Init()
 			break;
 		}
 
-		// null-terminate name and save in sentences array
 		buffer[j] = 0;
 		const char *pString = buffer + i;
 
@@ -1331,7 +1107,6 @@ void SENTENCEG_Init()
 		if (!isdigit(buffer[j]))
 			continue;
 
-		// cut out suffix numbers
 		while (j > i && isdigit(buffer[j]))
 			j--;
 
@@ -1339,14 +1114,9 @@ void SENTENCEG_Init()
 			continue;
 
 		buffer[j+1] = 0;
-		
-		// if new name doesn't match previous group name, 
-		// make a new group.
 
 		if (strcmp(szgroup, &(buffer[i])))
 		{
-			// name doesn't match with prev name,
-			// copy name into group, init count to 1
 			isentencegs++;
 			if (isentencegs >= CSENTENCEG_MAX)
 			{
@@ -1363,17 +1133,14 @@ void SENTENCEG_Init()
 		}
 		else
 		{
-			//name matches with previous, increment group count
 			if (isentencegs >= 0)
 				rgsentenceg[isentencegs].count++;
 		}
 	}
 
 	g_engfuncs.pfnFreeFile( pMemFile );
-	
-	fSentencesInit = TRUE;
 
-	// init lru lists
+	fSentencesInit = TRUE;
 
 	i = 0;
 
@@ -1385,15 +1152,11 @@ void SENTENCEG_Init()
 
 }
 
-// convert sentence (sample) name to !sentencenum, return !sentencenum
-
 int SENTENCEG_Lookup(const char *sample, char *sentencenum)
 {
 	char sznum[8];
 
 	int i;
-	// this is a sentence name; lookup sentence number
-	// and give to engine as string.
 	for (i = 0; i < gcallsentences; i++)
 		if (!stricmp(gszallsentencenames[i], sample+1))
 		{
@@ -1405,7 +1168,6 @@ int SENTENCEG_Lookup(const char *sample, char *sentencenum)
 			}
 			return i;
 		}
-	// sentence name not found!
 	return -1;
 }
 
@@ -1420,14 +1182,11 @@ void EMIT_SOUND_DYN(edict_t *entity, int channel, const char *sample, float volu
 		else
 			ALERT( at_aiconsole, "Unable to find %s in sentences.txt\n", sample );
 
-		// Shepard : PARANOIA subtitles system
 		UTIL_ShowMessagePVS( sample, entity->v.origin );
 	}
 	else
 		EMIT_SOUND_DYN2(entity, channel, sample, volume, attenuation, flags, pitch);
 }
-
-// play a specific sentence over the HEV suit speaker - just pass player entity, and !sentencename
 
 void EMIT_SOUND_SUIT(edict_t *entity, const char *sample)
 {
@@ -1436,16 +1195,12 @@ void EMIT_SOUND_SUIT(edict_t *entity, const char *sample)
 		EMIT_SOUND_DYN(entity, CHAN_STATIC, sample, fvol, ATTN_NORM, 0, 100);
 }
 
-// play a sentence, randomly selected from the passed in group id, over the HEV suit speaker
-
 void EMIT_GROUPID_SUIT(edict_t *entity, int isentenceg)
 {
 	float fvol = CVAR_GET_FLOAT("suitvolume");
 	if (fvol > 0.05)
 		SENTENCEG_PlayRndI(entity, isentenceg, fvol, ATTN_NORM, 0, 100);
 }
-
-// play a sentence, randomly selected from the passed in groupname
 
 void EMIT_GROUPNAME_SUIT(edict_t *entity, const char *groupname)
 {
@@ -1454,27 +1209,16 @@ void EMIT_GROUPNAME_SUIT(edict_t *entity, const char *groupname)
 		SENTENCEG_PlayRndSz(entity, groupname, fvol, ATTN_NORM, 0, 100);
 }
 
-// ===================== MATERIAL TYPE DETECTION, MAIN ROUTINES ========================
-// 
-// Used to detect the texture the player is standing on, map the
-// texture name to a material type.  Play footstep sound based
-// on material type.
-
 int fTextureTypeInit = FALSE;
 
-#define CTEXTURESMAX		512			// max number of textures loaded
+#define CTEXTURESMAX		512
 
 int gcTextures = 0;
-char grgszTextureName[CTEXTURESMAX][CBTEXTURENAMEMAX];	// texture names
-char grgchTextureType[CTEXTURESMAX];						// parallel array of texture types
-
-// open materials.txt,  get size, alloc space, 
-// save in array.  Only works first time called, 
-// ignored on subsequent calls.
+char grgszTextureName[CTEXTURESMAX][CBTEXTURENAMEMAX];
+char grgchTextureType[CTEXTURESMAX];
 
 static char *memfgets( byte *pMemFile, int fileSize, int &filePos, char *pBuffer, int bufferSize )
 {
-	// Bullet-proofing
 	if ( !pMemFile || !pBuffer )
 		return NULL;
 
@@ -1484,13 +1228,11 @@ static char *memfgets( byte *pMemFile, int fileSize, int &filePos, char *pBuffer
 	int i = filePos;
 	int last = fileSize;
 
-	// fgets always NULL terminates, so only read bufferSize-1 characters
 	if ( last - filePos > (bufferSize-1) )
 		last = filePos + (bufferSize-1);
 
 	int stop = 0;
 
-	// Stop at the next newline (inclusive) or end of buffer
 	while ( i < last && !stop )
 	{
 		if ( pMemFile[i] == '\n' )
@@ -1499,24 +1241,18 @@ static char *memfgets( byte *pMemFile, int fileSize, int &filePos, char *pBuffer
 	}
 
 
-	// If we actually advanced the pointer, copy it over
 	if ( i != filePos )
 	{
-		// We read in size bytes
 		int size = i - filePos;
-		// copy it out
 		memcpy( pBuffer, pMemFile + filePos, sizeof(byte)*size );
-		
-		// If the buffer isn't full, terminate (this is always true)
+
 		if ( size < bufferSize )
 			pBuffer[size] = 0;
 
-		// Update file pointer
 		filePos = i;
 		return pBuffer;
 	}
 
-	// No data read, bail
 	return NULL;
 }
 
@@ -1541,32 +1277,26 @@ void TEXTURETYPE_Init()
 	if ( !pMemFile )
 		return;
 
-	// for each line in the file...
 	while (memfgets(pMemFile, fileSize, filePos, buffer, 511) != NULL && (gcTextures < CTEXTURESMAX))
 	{
-		// skip whitespace
 		i = 0;
 		while(buffer[i] && isspace(buffer[i]))
 			i++;
-		
+
 		if (!buffer[i])
 			continue;
 
-		// skip comment lines
 		if (buffer[i] == '/' || !isalpha(buffer[i]))
 			continue;
 
-		// get texture type
 		grgchTextureType[gcTextures] = toupper(buffer[i++]);
 
-		// skip whitespace
 		while(buffer[i] && isspace(buffer[i]))
 			i++;
-		
+
 		if (!buffer[i])
 			continue;
 
-		// get sentence name
 		j = i;
 		while (buffer[j] && !isspace(buffer[j]))
 			j++;
@@ -1574,26 +1304,18 @@ void TEXTURETYPE_Init()
 		if (!buffer[j])
 			continue;
 
-		// null-terminate name and save in sentences array
 		j = V_min (j, CBTEXTURENAMEMAX-1+i);
 		buffer[j] = 0;
 		strcpy(&(grgszTextureName[gcTextures++][0]), &(buffer[i]));
 	}
 
 	g_engfuncs.pfnFreeFile( pMemFile );
-	
+
 	fTextureTypeInit = TRUE;
 }
 
-// given texture name, find texture type
-// if not found, return type 'concrete'
-
-// NOTE: this routine should ONLY be called if the 
-// current texture under the player changes!
-
 char TEXTURETYPE_Find(char *name)
 {
-	// CONSIDER: pre-sort texture names and perform faster binary search here
 
 	for (int i = 0; i < gcTextures; i++)
 	{
@@ -1604,14 +1326,9 @@ char TEXTURETYPE_Find(char *name)
 	return CHAR_TEX_CONCRETE;
 }
 
-// play a strike sound based on the texture that was hit by the attack traceline.  VecSrc/VecEnd are the
-// original traceline endpoints used by the attacker, iBulletType is the type of bullet that hit the texture.
-// returns volume of strike instrument (saber) to play
-
 float TEXTURETYPE_PlaySound(TraceResult *ptr,  Vector vecSrc, Vector vecEnd, int iBulletType)
 {
-// hit the world, try to play sound based on texture material type
-	
+
 	char chTextureType;
 	float fvol;
 	float fvolbar;
@@ -1631,40 +1348,28 @@ float TEXTURETYPE_PlaySound(TraceResult *ptr,  Vector vecSrc, Vector vecEnd, int
 	chTextureType = 0;
 
 	if (pEntity && pEntity->Classify() != CLASS_NONE && pEntity->Classify() != CLASS_MACHINE)
-		// hit body
 		chTextureType = CHAR_TEX_FLESH;
 	else
 	{
-		// hit world
-
-		// find texture under strike, get material type
-
-		// copy trace vector into array for trace_texture
 
 		vecSrc.CopyToArray(rgfl1);
 		vecEnd.CopyToArray(rgfl2);
 
-		// get texture from entity or world (world is ent(0))
 		if (pEntity)
 			pTextureName = TRACE_TEXTURE( ENT(pEntity->pev), rgfl1, rgfl2 );
 		else
 			pTextureName = TRACE_TEXTURE( ENT(0), rgfl1, rgfl2 );
-			
+
 		if ( pTextureName )
 		{
-			// strip leading '-0' or '+0~' or '{' or '!'
 			if (*pTextureName == '-' || *pTextureName == '+')
 				pTextureName += 2;
 
 			if (*pTextureName == '{' || *pTextureName == '!' || *pTextureName == '~' || *pTextureName == ' ')
 				pTextureName++;
-			// '}}'
 			strcpy(szbuffer, pTextureName);
 			szbuffer[CBTEXTURENAMEMAX - 1] = 0;
-				
-			// ALERT ( at_console, "texture hit: %s\n", szbuffer);
 
-			// get texture type
 			chTextureType = TEXTURETYPE_Find(szbuffer);	
 		}
 	}
@@ -1728,7 +1433,7 @@ float TEXTURETYPE_PlaySound(TraceResult *ptr,  Vector vecSrc, Vector vecEnd, int
 		break;
 	case CHAR_TEX_FLESH:
 		if ( iBulletType == BULLET_PLAYER_SABER )
-			return 0.0; // Saber already makes this sound
+			return 0.0;
 		fvol = 1.0;	fvolbar = 0.2;
 		rgsz[0] = "weapons/bullet_hit1.wav";
 		rgsz[1] = "weapons/bullet_hit2.wav";
@@ -1737,44 +1442,31 @@ float TEXTURETYPE_PlaySound(TraceResult *ptr,  Vector vecSrc, Vector vecEnd, int
 		break;
 	}
 
-	// did we hit a breakable?
-
 	if (pEntity && FClassnameIs(pEntity->pev, "func_breakable"))
 	{
-		// drop volumes, the object will already play a damaged sound
 		fvol /= 1.5;
 		fvolbar /= 2.0;	
 	}
 	else if (chTextureType == CHAR_TEX_COMPUTER)
 	{
-		// play random spark if computer
 
 		if ( ptr->flFraction != 1.0 && RANDOM_LONG(0,1))
 		{
 			UTIL_Sparks( ptr->vecEndPos );
 
-			float flVolume = RANDOM_FLOAT ( 0.7 , 1.0 );//random volume range
+			float flVolume = RANDOM_FLOAT ( 0.7 , 1.0 );
 			switch ( RANDOM_LONG(0,1) )
 			{
 				case 0: UTIL_EmitAmbientSound(ENT(0), ptr->vecEndPos, "buttons/spark5.wav", flVolume, ATTN_NORM, 0, 100); break;
 				case 1: UTIL_EmitAmbientSound(ENT(0), ptr->vecEndPos, "buttons/spark6.wav", flVolume, ATTN_NORM, 0, 100); break;
-				// case 0: EMIT_SOUND(ENT(pev), CHAN_VOICE, "buttons/spark5.wav", flVolume, ATTN_NORM);	break;
-				// case 1: EMIT_SOUND(ENT(pev), CHAN_VOICE, "buttons/spark6.wav", flVolume, ATTN_NORM);	break;
 			}
 		}
 	}
 
-	// play material hit sound
 	UTIL_EmitAmbientSound(ENT(0), ptr->vecEndPos, rgsz[RANDOM_LONG(0,cnt-1)], fvol, fattn, 0, 96 + RANDOM_LONG(0,0xf));
-	//EMIT_SOUND_DYN( ENT(m_pPlayer->pev), CHAN_WEAPON, rgsz[RANDOM_LONG(0,cnt-1)], fvol, ATTN_NORM, 0, 96 + RANDOM_LONG(0,0xf));
-			
+
 	return fvolbar;
 }
-
-// ===================================================================================
-//
-// Speaker class. Used for announcements per level, for door lock/unlock spoken voice. 
-//
 
 class CSpeaker : public CBaseEntity
 {
@@ -1784,14 +1476,14 @@ public:
 	void Precache( void );
 	void EXPORT ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	void EXPORT SpeakerThink( void );
-	
+
 	virtual int		Save( CSave &save );
 	virtual int		Restore( CRestore &restore );
 	static	TYPEDESCRIPTION m_SaveData[];
 
 	virtual int	ObjectCaps( void ) { return (CBaseEntity :: ObjectCaps() & ~FCAP_ACROSS_TRANSITION); }
-	
-	int	m_preset;			// preset number
+
+	int	m_preset;
 };
 
 LINK_ENTITY_TO_CLASS( speaker, CSpeaker );
@@ -1802,9 +1494,6 @@ TYPEDESCRIPTION	CSpeaker::m_SaveData[] =
 
 IMPLEMENT_SAVERESTORE( CSpeaker, CBaseEntity );
 
-//
-// ambient_generic - general-purpose user-defined static sound
-//
 void CSpeaker :: Spawn( void )
 {
 	char* szSoundFile = (char*) STRING(pev->message);
@@ -1819,11 +1508,9 @@ void CSpeaker :: Spawn( void )
     pev->solid		= SOLID_NOT;
     pev->movetype	= MOVETYPE_NONE;
 
-	
+
 	SetThink(&CSpeaker::SpeakerThink);
 	pev->nextthink = 0.0;
-
-	// allow on/off switching via 'use' function.
 
 	SetUse ( &CSpeaker::ToggleUse );
 
@@ -1836,7 +1523,6 @@ void CSpeaker :: Spawn( void )
 void CSpeaker :: Precache( void )
 {
 	if ( !FBitSet (pev->spawnflags, SPEAKER_START_SILENT ) )
-		// set first announcement time for random n second
 		pev->nextthink = gpGlobals->time + RANDOM_FLOAT(5.0, 15.0);
 }
 void CSpeaker :: SpeakerThink( void )
@@ -1848,16 +1534,14 @@ void CSpeaker :: SpeakerThink( void )
 	int pitch = 100;
 
 
-	// Wait for the talkmonster to finish first.
 	if (gpGlobals->time <= CTalkMonster::g_talkWaitTime)
 	{
 		pev->nextthink = CTalkMonster::g_talkWaitTime + RANDOM_FLOAT( 5, 10 );
 		return;
 	}
-	
+
 	if (m_preset)
 	{
-		// go lookup preset text, assign szSoundFile
 		switch (m_preset)
 		{
 		case 1: szSoundFile =  "C1A0_"; break;
@@ -1875,88 +1559,66 @@ void CSpeaker :: SpeakerThink( void )
 		}
 	} else
 		szSoundFile = (char*) STRING(pev->message);
-	
+
 	if (szSoundFile[0] == '!')
 	{
-		// play single sentence, one shot
 		UTIL_EmitAmbientSound ( ENT(pev), pev->origin, szSoundFile, 
 			flvolume, flattenuation, flags, pitch);
 
-		// shut off and reset
 		pev->nextthink = 0.0;
 	}
 	else
 	{
-		// make random announcement from sentence group
 
 		if (SENTENCEG_PlayRndSz(ENT(pev), szSoundFile, flvolume, flattenuation, flags, pitch) < 0)
 			ALERT(at_console, "Level Design Error!\nSPEAKER has bad sentence group name: %s\n",szSoundFile); 
 
-		// set next announcement time for random 5 to 10 minute delay
 		pev->nextthink = gpGlobals->time + 
 						RANDOM_FLOAT(ANNOUNCE_MINUTES_MIN * 60.0, ANNOUNCE_MINUTES_MAX * 60.0);
 
-		CTalkMonster::g_talkWaitTime = gpGlobals->time + 5;		// time delay until it's ok to speak: used so that two NPCs don't talk at once
+		CTalkMonster::g_talkWaitTime = gpGlobals->time + 5;
 	}
 
 	return;
 }
 
 
-//
-// ToggleUse - if an announcement is pending, cancel it.  If no announcement is pending, start one.
-//
 void CSpeaker :: ToggleUse ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	int fActive = (pev->nextthink > 0.0);
 
-	// fActive is TRUE only if an announcement is pending
-	
 	if ( useType != USE_TOGGLE )
 	{
-		// ignore if we're just turning something on that's already on, or
-		// turning something off that's already off.
 		if ( (fActive && useType == USE_ON) || (!fActive && useType == USE_OFF) )
 			return;
 	}
 
 	if ( useType == USE_ON )
 	{
-		// turn on announcements
 		pev->nextthink = gpGlobals->time + 0.1;
 		return;
 	}
 
 	if ( useType == USE_OFF )
 	{
-		// turn off announcements
 		pev->nextthink = 0.0;
 		return;
-	
+
 	}
 
-	// Toggle announcements
-
-	
 	if ( fActive )
 	{
-		// turn off announcements
 		pev->nextthink = 0.0;
 	}
 	else 
 	{
-		// turn on announcements
 		pev->nextthink = gpGlobals->time + 0.1;
 	} 
 }
 
-// KeyValue - load keyvalue pairs into member data
-// NOTE: called BEFORE spawn!
-
 void CSpeaker :: KeyValue( KeyValueData *pkvd )
 {
-	
-	// preset
+
 	if (FStrEq(pkvd->szKeyName, "preset"))
 	{
 		m_preset = atoi(pkvd->szValue);

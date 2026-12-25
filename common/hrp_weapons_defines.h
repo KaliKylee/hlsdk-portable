@@ -13,14 +13,6 @@
 *
 ****/
 
-//=========================================================
-// HR:P weapons IDs definition
-//=========================================================
-
-// The reason of why some weapons IDs are here is because they are both used by
-// the client and server project. The other weapons IDs are stored in
-// "weapons.h" server-side because they aren't needed in the client.
-
 #ifndef HRP_WEAPONS_DEFINES_H
 #define HRP_WEAPONS_DEFINES_H
 
@@ -33,4 +25,4 @@
 #endif
 #define WEAPON_GATLING	7
 
-#endif // HRP_WEAPONS_DEFINES_H
+#endif

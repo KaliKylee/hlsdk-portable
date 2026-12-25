@@ -12,13 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-/*
-
-===== mortar.cpp ========================================================
-
-  the "LaBuznik" mortar device              
-
-*/
 
 #include "extdll.h"
 #include "util.h"
@@ -35,7 +28,6 @@ public:
 	void Precache( void );
 	void KeyValue( KeyValueData *pkvd );
 
-	// Bmodels don't go across transitions
 	virtual int	ObjectCaps( void ) { return CBaseToggle :: ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
 
 	virtual int	Save( CSave &save );
@@ -98,11 +90,10 @@ void CFuncMortarField :: KeyValue( KeyValueData *pkvd )
 }
 
 
-// Drop bombs from above
 void CFuncMortarField :: Spawn( void )
 {
 	pev->solid = SOLID_NOT;
-	SET_MODEL(ENT(pev), STRING(pev->model));    // set size and link into world
+	SET_MODEL(ENT(pev), STRING(pev->model));
 	pev->movetype = MOVETYPE_NONE;
 	SetBits( pev->effects, EF_NODRAW );
 	SetUse( & CFuncMortarField::FieldUse );
@@ -118,7 +109,6 @@ void CFuncMortarField :: Precache( void )
 }
 
 
-// If connected to a table, then use the table controllers, else hit where the trigger is.
 void CFuncMortarField :: FieldUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	Vector vecStart;
@@ -129,16 +119,16 @@ void CFuncMortarField :: FieldUse( CBaseEntity *pActivator, CBaseEntity *pCaller
 
 	switch( m_fControl )
 	{
-	case 0:	// random
+	case 0:
 		break;
-	case 1: // Trigger Activator
+	case 1:
 		if (pActivator != NULL)
 		{
 			vecStart.x = pActivator->pev->origin.x;
 			vecStart.y = pActivator->pev->origin.y;
 		}
 		break;
-	case 2: // table
+	case 2:
 		{
 			CBaseEntity *pController;
 
@@ -226,7 +216,6 @@ void CMortar::Precache( )
 void CMortar::MortarExplode( void )
 {
 #if 1
-	// mortar beam
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_BEAMPOINTS );
 		WRITE_COORD(pev->origin.x);
@@ -236,21 +225,20 @@ void CMortar::MortarExplode( void )
 		WRITE_COORD(pev->origin.y);
 		WRITE_COORD(pev->origin.z + 1024);
 		WRITE_SHORT(m_spriteTexture );
-		WRITE_BYTE( 0 ); // framerate
-		WRITE_BYTE( 0 ); // framerate
-		WRITE_BYTE( 1 ); // life
-		WRITE_BYTE( 40 );  // width
-		WRITE_BYTE( 0 );   // noise
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 160 );   // r, g, b
-		WRITE_BYTE( 100 );   // r, g, b
-		WRITE_BYTE( 128 );	// brightness
-		WRITE_BYTE( 0 );		// speed
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 1 );
+		WRITE_BYTE( 40 );
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 255 );
+		WRITE_BYTE( 160 );
+		WRITE_BYTE( 100 );
+		WRITE_BYTE( 128 );
+		WRITE_BYTE( 0 );
 	MESSAGE_END();
 #endif
 
 #if 0
-	// blast circle
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_BEAMTORUS);
 		WRITE_COORD(pev->origin.x);
@@ -258,18 +246,18 @@ void CMortar::MortarExplode( void )
 		WRITE_COORD(pev->origin.z + 32);
 		WRITE_COORD(pev->origin.x);
 		WRITE_COORD(pev->origin.y);
-		WRITE_COORD(pev->origin.z + 32 + pev->dmg * 2 / .2); // reach damage radius over .3 seconds
+		WRITE_COORD(pev->origin.z + 32 + pev->dmg * 2 / .2);
 		WRITE_SHORT(m_spriteTexture );
-		WRITE_BYTE( 0 ); // startframe
-		WRITE_BYTE( 0 ); // framerate
-		WRITE_BYTE( 2 ); // life
-		WRITE_BYTE( 12 );  // width
-		WRITE_BYTE( 0 );   // noise
-		WRITE_BYTE( 255 );   // r, g, b
-		WRITE_BYTE( 160 );   // r, g, b
-		WRITE_BYTE( 100 );   // r, g, b
-		WRITE_BYTE( 255 );	// brightness
-		WRITE_BYTE( 0 );		// speed
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 2 );
+		WRITE_BYTE( 12 );
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 255 );
+		WRITE_BYTE( 160 );
+		WRITE_BYTE( 100 );
+		WRITE_BYTE( 255 );
+		WRITE_BYTE( 0 );
 	MESSAGE_END();
 #endif
 
@@ -283,22 +271,7 @@ void CMortar::MortarExplode( void )
 	int pitch = RANDOM_LONG(95,124);
 	EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, "weapons/mortarhit.wav", 1.0, 0.55, 0, pitch);
 
-	// ForceSound( SNDRADIUS_MP5, bits_SOUND_COMBAT );
-
-	// ExplodeModel( pev->origin, 400, g_sModelIndexShrapnel, 30 );
-
 	RadiusDamage ( pev, VARS(pev->owner), pev->dmg, CLASS_NONE, DMG_BLAST );
-
-	/*
-	if ( RANDOM_FLOAT ( 0 , 1 ) < 0.5 )
-	{
-		UTIL_DecalTrace( pTrace, DECAL_SCORCH1 );
-	}
-	else
-	{
-		UTIL_DecalTrace( pTrace, DECAL_SCORCH2 );
-	}
-	*/
 
 	SetThink( &CMortar::SUB_Remove );
 	pev->nextthink = gpGlobals->time + 0.1;

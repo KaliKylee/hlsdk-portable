@@ -1,7 +1,7 @@
 #ifndef __APIPROXY__
 #define __APIPROXY__
 
-#include "archtypes.h"     // DAL
+#include "archtypes.h"
 #include "netadr.h"
 #include "Sequence.h"
 
@@ -19,11 +19,6 @@ typedef struct cmdalias_s
 } cmdalias_t;
 
 
-// ********************************************************
-// Functions exported by the client .dll
-// ********************************************************
-
-// Function type declarations for client exports
 typedef int (*INITIALIZE_FUNC)	( struct cl_enginefuncs_s*, int );
 typedef void (*HUD_INIT_FUNC)		( void );
 typedef int (*HUD_VIDINIT_FUNC)	( void );
@@ -66,12 +61,8 @@ typedef void (*HUD_DIRECTORMESSAGE_FUNC)( int iSize, void *pbuf );
 typedef int ( *HUD_STUDIO_INTERFACE_FUNC )( int version, struct r_studio_interface_s **ppinterface, struct engine_studio_api_s *pstudio );
 typedef void (*HUD_CHATINPUTPOSITION_FUNC)( int *x, int *y );
 typedef int (*HUD_GETPLAYERTEAM)(int iplayer);
-typedef void *(*CLIENTFACTORY)(); // this should be CreateInterfaceFn but that means including interface.h
-									// which is a C++ file and some of the client files a C only... 
-									// so we return a void * which we then do a typecast on later.
+typedef void *(*CLIENTFACTORY)();
 
-
-// Pointers to the exported client functions themselves
 typedef struct
 {
 	INITIALIZE_FUNC						pInitFunc;
@@ -111,15 +102,14 @@ typedef struct
 	HUD_KEY_EVENT_FUNC					pKeyEvent;
 	HUD_TEMPENTUPDATE_FUNC				pTempEntUpdate;
 	HUD_GETUSERENTITY_FUNC				pGetUserEntity;
-	HUD_VOICESTATUS_FUNC				pVoiceStatus;		// Possibly null on old client dlls.
-	HUD_DIRECTORMESSAGE_FUNC			pDirectorMessage;	// Possibly null on old client dlls.
-	HUD_STUDIO_INTERFACE_FUNC			pStudioInterface;	// Not used by all clients
-	HUD_CHATINPUTPOSITION_FUNC			pChatInputPosition;	// Not used by all clients
-	HUD_GETPLAYERTEAM					pGetPlayerTeam; // Not used by all clients
+	HUD_VOICESTATUS_FUNC				pVoiceStatus;
+	HUD_DIRECTORMESSAGE_FUNC			pDirectorMessage;
+	HUD_STUDIO_INTERFACE_FUNC			pStudioInterface;
+	HUD_CHATINPUTPOSITION_FUNC			pChatInputPosition;
+	HUD_GETPLAYERTEAM					pGetPlayerTeam;
 	CLIENTFACTORY						pClientFactory;
 } cldll_func_t;
 
-// Function type declarations for client destination functions
 typedef void (*DST_INITIALIZE_FUNC)	( struct cl_enginefuncs_s**, int *);
 typedef void (*DST_HUD_INIT_FUNC)		( void );
 typedef void (*DST_HUD_VIDINIT_FUNC)	( void );
@@ -163,7 +153,6 @@ typedef void (*DST_HUD_STUDIO_INTERFACE_FUNC ) ( int *, struct r_studio_interfac
 typedef void (*DST_HUD_CHATINPUTPOSITION_FUNC)( int **, int ** );
 typedef void (*DST_HUD_GETPLAYERTEAM)(int);
 
-// Pointers to the client destination functions
 typedef struct
 {
 	DST_INITIALIZE_FUNC						pInitFunc;
@@ -203,21 +192,16 @@ typedef struct
 	DST_HUD_KEY_EVENT_FUNC					pKeyEvent;
 	DST_HUD_TEMPENTUPDATE_FUNC				pTempEntUpdate;
 	DST_HUD_GETUSERENTITY_FUNC				pGetUserEntity;
-	DST_HUD_VOICESTATUS_FUNC				pVoiceStatus;	// Possibly null on old client dlls.
-	DST_HUD_DIRECTORMESSAGE_FUNC			pDirectorMessage;	// Possibly null on old client dlls.
-	DST_HUD_STUDIO_INTERFACE_FUNC			pStudioInterface;  // Not used by all clients
-	DST_HUD_CHATINPUTPOSITION_FUNC			pChatInputPosition;  // Not used by all clients
-	DST_HUD_GETPLAYERTEAM					pGetPlayerTeam; // Not used by all clients
+	DST_HUD_VOICESTATUS_FUNC				pVoiceStatus;
+	DST_HUD_DIRECTORMESSAGE_FUNC			pDirectorMessage;
+	DST_HUD_STUDIO_INTERFACE_FUNC			pStudioInterface;
+	DST_HUD_CHATINPUTPOSITION_FUNC			pChatInputPosition;
+	DST_HUD_GETPLAYERTEAM					pGetPlayerTeam;
 } cldll_func_dst_t;
 
 
 
 
-// ********************************************************
-// Functions exported by the engine
-// ********************************************************
-
-// Function type declarations for engine exports
 typedef HLSPRITE					(*pfnEngSrc_pfnSPR_Load_t )			( const char *szPicName );
 typedef int							(*pfnEngSrc_pfnSPR_Frames_t )			( HLSPRITE hPic );
 typedef int							(*pfnEngSrc_pfnSPR_Height_t )			( HLSPRITE hPic, int frame );
@@ -335,7 +319,6 @@ typedef void						(*pfnEngSrc_pfnSetFilterBrightness_t )( float brightness );
 typedef sequenceEntry_s*			(*pfnEngSrc_pfnSequenceGet_t )( const char *fileName, const char* entryName );
 typedef void						(*pfnEngSrc_pfnSPR_DrawGeneric_t )( int frame, int x, int y, const struct rect_s *prc, int src, int dest, int w, int h );
 typedef sentenceEntry_s*			(*pfnEngSrc_pfnSequencePickSentence_t )( const char *sentenceName, int pickMethod, int* entryPicked );
-// draw a complete string
 typedef int							(*pfnEngSrc_pfnDrawString_t )		( int x, int y, const char *str, int r, int g, int b );
 typedef int							(*pfnEngSrc_pfnDrawStringReverse_t )		( int x, int y, const char *str, int r, int g, int b );
 typedef const char *				(*pfnEngSrc_LocalPlayerInfo_ValueForKey_t )( const char *key );
@@ -354,7 +337,6 @@ typedef int						(*pfnEngSrc_pfnGetAppID_t)			( void );
 typedef cmdalias_t*				(*pfnEngSrc_pfnGetAliases_t)		( void );
 typedef void					(*pfnEngSrc_pfnVguiWrap2_GetMouseDelta_t) ( int *x, int *y );
 
-// Pointers to the exported engine functions themselves
 typedef struct cl_enginefuncs_s
 {
 	pfnEngSrc_pfnSPR_Load_t					pfnSPR_Load;
@@ -493,7 +475,6 @@ typedef struct cl_enginefuncs_s
 	pfnEngSrc_pfnVguiWrap2_GetMouseDelta_t pfnVguiWrap2_GetMouseDelta;
 } cl_enginefunc_t;
 
-// Function type declarations for engine destination functions
 typedef void	(*pfnEngDst_pfnSPR_Load_t )				( const char ** );
 typedef void	(*pfnEngDst_pfnSPR_Frames_t )			( HLSPRITE * );
 typedef void	(*pfnEngDst_pfnSPR_Height_t )			( HLSPRITE *, int * );
@@ -612,7 +593,6 @@ typedef void	(*pfnEngDst_pfnGetAliases_t )				( void );
 typedef void	(*pfnEngDst_pfnVguiWrap2_GetMouseDelta_t) ( int *x, int *y );
 
 
-// Pointers to the engine destination functions
 typedef struct
 {
 	pfnEngDst_pfnSPR_Load_t					pfnSPR_Load;
@@ -740,18 +720,12 @@ typedef struct
 } cl_enginefunc_dst_t;
 
 
-// ********************************************************
-// Functions exposed by the engine to the module
-// ********************************************************
-
-// Functions for ModuleS
 typedef void (*PFN_KICKPLAYER)(int nPlayerSlot, int nReason);
 
 typedef struct modshelpers_s
 {
 	PFN_KICKPLAYER m_pfnKickPlayer;
 
-	// reserved for future expansion
 	int m_nVoid1;
 	int m_nVoid2;
 	int m_nVoid3;
@@ -763,10 +737,8 @@ typedef struct modshelpers_s
 	int m_nVoid9;
 } modshelpers_t;
 
-// Functions for moduleC
 typedef struct modchelpers_s
 {
-	// reserved for future expansion
 	int m_nVoid0;
 	int m_nVoid1;
 	int m_nVoid2;
@@ -780,50 +752,43 @@ typedef struct modchelpers_s
 } modchelpers_t;
 
 
-// ********************************************************
-// Information about the engine
-// ********************************************************
 typedef struct engdata_s
 {
-	cl_enginefunc_t	*pcl_enginefuncs;		// functions exported by the engine
-	cl_enginefunc_dst_t *pg_engdstAddrs;	// destination handlers for engine exports
-	cldll_func_t *pcl_funcs;				// client exports
-	cldll_func_dst_t *pg_cldstAddrs;		// client export destination handlers
-	struct modfuncs_s *pg_modfuncs;			// engine's pointer to module functions
-	struct cmd_function_s **pcmd_functions;	// list of all registered commands
-	void *pkeybindings;						// all key bindings (not really a void *, but easier this way)
-	void (*pfnConPrintf)(char *, ...);		// dump to console
-	struct cvar_s **pcvar_vars;				// pointer to head of cvar list
-	struct glwstate_t *pglwstate;			// OpenGl information
-	void *(*pfnSZ_GetSpace)(struct sizebuf_s *, int); // pointer to SZ_GetSpace
-	struct modfuncs_s *pmodfuncs;			// &g_modfuncs
-	void *pfnGetProcAddress;				// &GetProcAddress
-	void *pfnGetModuleHandle;				// &GetModuleHandle
-	struct server_static_s *psvs;			// &svs
-	struct client_static_s *pcls;			// &cls
-	void (*pfnSV_DropClient)(struct client_s *, qboolean, char *, ...);	// pointer to SV_DropClient
-	void (*pfnNetchan_Transmit)(struct netchan_s *, int, byte *);		// pointer to Netchan_Transmit
-	void (*pfnNET_SendPacket)(enum netsrc_s sock, int length, void *data, netadr_t to); // &NET_SendPacket
-	struct cvar_s *(*pfnCvarFindVar)(const char *pchName);				// pointer to Cvar_FindVar
-	int *phinstOpenGlEarly;					// &g_hinstOpenGlEarly
+	cl_enginefunc_t	*pcl_enginefuncs;
+	cl_enginefunc_dst_t *pg_engdstAddrs;
+	cldll_func_t *pcl_funcs;
+	cldll_func_dst_t *pg_cldstAddrs;
+	struct modfuncs_s *pg_modfuncs;
+	struct cmd_function_s **pcmd_functions;
+	void *pkeybindings;
+	void (*pfnConPrintf)(char *, ...);
+	struct cvar_s **pcvar_vars;
+	struct glwstate_t *pglwstate;
+	void *(*pfnSZ_GetSpace)(struct sizebuf_s *, int);
+	struct modfuncs_s *pmodfuncs;
+	void *pfnGetProcAddress;
+	void *pfnGetModuleHandle;
+	struct server_static_s *psvs;
+	struct client_static_s *pcls;
+	void (*pfnSV_DropClient)(struct client_s *, qboolean, char *, ...);
+	void (*pfnNetchan_Transmit)(struct netchan_s *, int, byte *);
+	void (*pfnNET_SendPacket)(enum netsrc_s sock, int length, void *data, netadr_t to);
+	struct cvar_s *(*pfnCvarFindVar)(const char *pchName);
+	int *phinstOpenGlEarly;
 
-	// Reserved for future expansion
-	void *pVoid0;							// reserved for future expan
-	void *pVoid1;							// reserved for future expan
-	void *pVoid2;							// reserved for future expan
-	void *pVoid3;							// reserved for future expan
-	void *pVoid4;							// reserved for future expan
-	void *pVoid5;							// reserved for future expan
-	void *pVoid6;							// reserved for future expan
-	void *pVoid7;							// reserved for future expan
-	void *pVoid8;							// reserved for future expan
-	void *pVoid9;							// reserved for future expan
+	void *pVoid0;
+	void *pVoid1;
+	void *pVoid2;
+	void *pVoid3;
+	void *pVoid4;
+	void *pVoid5;
+	void *pVoid6;
+	void *pVoid7;
+	void *pVoid8;
+	void *pVoid9;
 } engdata_t;
 
 
-// ********************************************************
-// Functions exposed by the security module
-// ********************************************************
 typedef void (*PFN_LOADMOD)(char *pchModule);
 typedef void (*PFN_CLOSEMOD)(void);
 typedef int (*PFN_NCALL)(int ijump, int cnArg, ...);
@@ -852,55 +817,43 @@ typedef void (*PFN_PLAYERSTATUS)(unsigned char *pbData, int cbData);
 
 typedef void (*PFN_SETENGINEVERSION)(int nVersion);
 
-// typedef class CMachine *(*PFN_PCMACHINE)(void);
 typedef int (*PFN_PCMACHINE)(void);
 typedef void (*PFN_SETIP)(int ijump);
 typedef void (*PFN_EXECUTE)(void);
 
 typedef struct modfuncs_s
 {
-	// Functions for the pcode interpreter
 	PFN_LOADMOD m_pfnLoadMod;
 	PFN_CLOSEMOD m_pfnCloseMod;
 	PFN_NCALL m_pfnNCall;
 
-	// API destination functions
 	PFN_GETCLDSTADDRS m_pfnGetClDstAddrs;
 	PFN_GETENGDSTADDRS m_pfnGetEngDstAddrs;
 
-	// Miscellaneous functions
-	PFN_MODULELOADED m_pfnModuleLoaded;     // Called right after the module is loaded
+	PFN_MODULELOADED m_pfnModuleLoaded;
 
-	// Functions for processing network traffic
-	PFN_PROCESSOUTGOINGNET m_pfnProcessOutgoingNet;   // Every outgoing packet gets run through this
-	PFN_PROCESSINCOMINGNET m_pfnProcessIncomingNet;   // Every incoming packet gets run through this
+	PFN_PROCESSOUTGOINGNET m_pfnProcessOutgoingNet;
+	PFN_PROCESSINCOMINGNET m_pfnProcessIncomingNet;
 
-	// Resource functions
-	PFN_TEXTURELOAD m_pfnTextureLoad;     // Called as each texture is loaded
-	PFN_MODELLOAD m_pfnModelLoad;         // Called as each model is loaded
+	PFN_TEXTURELOAD m_pfnTextureLoad;
+	PFN_MODELLOAD m_pfnModelLoad;
 
-	// Functions called every frame
-	PFN_FRAMEBEGIN m_pfnFrameBegin;       // Called at the beginning of each frame cycle
-	PFN_FRAMERENDER1 m_pfnFrameRender1;   // Called at the beginning of the render loop
-	PFN_FRAMERENDER2 m_pfnFrameRender2;   // Called at the end of the render loop
+	PFN_FRAMEBEGIN m_pfnFrameBegin;
+	PFN_FRAMERENDER1 m_pfnFrameRender1;
+	PFN_FRAMERENDER2 m_pfnFrameRender2;
 
-	// Module helper transfer
 	PFN_SETMODSHELPERS m_pfnSetModSHelpers;
 	PFN_SETMODCHELPERS m_pfnSetModCHelpers;
 	PFN_SETENGDATA m_pfnSetEngData;
 
-	// Which version of the module is this?
 	int m_nVersion;
 
-	// Miscellaneous game stuff
-	PFN_CONNECTCLIENT m_pfnConnectClient;	// Called whenever a new client connects
-	PFN_RECORDIP m_pfnRecordIP;				// Secure master has reported a new IP for us
-	PFN_PLAYERSTATUS m_pfnPlayerStatus;		// Called whenever we receive a PlayerStatus packet
+	PFN_CONNECTCLIENT m_pfnConnectClient;
+	PFN_RECORDIP m_pfnRecordIP;
+	PFN_PLAYERSTATUS m_pfnPlayerStatus;
 
-	// Recent additions
-	PFN_SETENGINEVERSION m_pfnSetEngineVersion;	// 1 = patched engine
+	PFN_SETENGINEVERSION m_pfnSetEngineVersion;
 
-	// reserved for future expansion
 	int m_nVoid2;
 	int m_nVoid3;
 	int m_nVoid4;
@@ -915,25 +868,25 @@ typedef struct modfuncs_s
 #define k_nEngineVersion15Base		0
 #define k_nEngineVersion15Patch		1
 #define k_nEngineVersion16Base		2
-#define k_nEngineVersion16Validated	3		// 1.6 engine with built-in validation
+#define k_nEngineVersion16Validated	3
 
 
 typedef struct validator_s
 {
-	int m_nRandomizer;			// Random number to be XOR'd into all subsequent fields
-	int m_nSignature1;			// First signature that identifies this structure
-	int m_nSignature2;			// Second signature
-	int m_pbCode;				// Beginning of the code block
-	int m_cbCode;				// Size of the code block
-	int m_nChecksum;			// Checksum of the code block
-	int m_nSpecial;				// For engine, 1 if hw.dll, 0 if sw.dll.  For client, pclfuncs checksum
-	int m_nCompensator;			// Keeps the checksum correct
+	int m_nRandomizer;
+	int m_nSignature1;
+	int m_nSignature2;
+	int m_pbCode;
+	int m_cbCode;
+	int m_nChecksum;
+	int m_nSpecial;
+	int m_nCompensator;
 } validator_t;
 
 
-#define k_nChecksumCompensator 0x36a8f09c	// Don't change this value: it's hardcorded in cdll_int.cpp, 
+#define k_nChecksumCompensator 0x36a8f09c
 
 #define k_nModuleVersionCur 0x43210004
 
 
-#endif // __APIPROXY__
+#endif

@@ -37,7 +37,7 @@ extern "C" {
 #define MOBILITY_API_VERSION 2
 #define MOBILITY_CLIENT_EXPORT "HUD_MobilityInterface"
 
-#define VIBRATE_NORMAL (1U << 0) // just vibrate for given "life"
+#define VIBRATE_NORMAL (1U << 0)
 
 #define TOUCH_FL_HIDE			(1U << 0)
 #define TOUCH_FL_NOEDIT			(1U << 1)
@@ -52,50 +52,33 @@ extern "C" {
 
 typedef struct mobile_engfuncs_s
 {
-	// indicates version of API. Should be equal to MOBILITY_API_VERSION
-	// version changes when existing functions are changes
 	int version;
 
-	// vibration control
-	// life -- time to vibrate in ms
 	void (*pfnVibrate)( float life, char flags );
 
-	// enable text input
 	void (*pfnEnableTextInput)( int enable );
 
-	// add temporaty button, edit will be disabled
 	void (*pfnTouchAddClientButton)( const char *name, const char *texture, const char *command, float x1, float y1, float x2, float y2, unsigned char *color, int round, float aspect, int flags );
 
-	// add button to defaults list. Will be loaded on config generation
 	void (*pfnTouchAddDefaultButton)( const char *name, const char *texturefile, const char *command, float x1, float y1, float x2, float y2, unsigned char *color, int round, float aspect, int flags );
 
-	// hide/show buttons by pattern
 	void (*pfnTouchHideButtons)( const char *name, unsigned char hide );
 
-	// remove button with given name
 	void (*pfnTouchRemoveButton)( const char *name );
 
-	// when enabled, only client buttons shown
 	void (*pfnTouchSetClientOnly)( unsigned char state );
 
-	// Clean defaults list
 	void (*pfnTouchResetDefaultButtons)( void );
 
-	// Draw scaled font for client
 	int (*pfnDrawScaledCharacter)( int x, int y, int number, int r, int g, int b, float scale );
 
 	void (*pfnSys_Warn)( const char *format, ... );
 
-	// Get native object for current platform.
-	// Pass NULL to arguments to receive an array of available objects or NULL if nothing
 	void *(*pfnGetNativeObject)( const char *obj );
 
 	void (*pfnSetCustomClientID)( const char *id );
-	// To be continued...
 } mobile_engfuncs_t;
 
-// function exported from client
-// returns 0 on no error otherwise error
 typedef int (*pfnMobilityInterface)( mobile_engfuncs_t *gMobileEngfuncs );
 
 #if __cplusplus

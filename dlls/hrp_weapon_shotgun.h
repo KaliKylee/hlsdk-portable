@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Shotgun
-//=========================================================
 
 #ifndef CSHOTGUN_H
 #define CSHOTGUN_H
@@ -63,4 +60,4 @@ private:
 	unsigned short m_usEvent;
 };
 
-#endif // CSHOTGUN_H
+#endif

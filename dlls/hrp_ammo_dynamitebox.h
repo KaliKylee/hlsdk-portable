@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Dynamite ammo box
-//=========================================================
 
 #ifndef CAMMODYNAMITEBOX_H
 #define CAMMODYNAMITEBOX_H
@@ -29,4 +26,4 @@ public:
 	BOOL AddAmmo( CBaseEntity *pOther );
 };
 
-#endif // CAMMODYNAMITEBOX_H
+#endif

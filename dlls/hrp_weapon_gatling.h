@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Gatling
-//=========================================================
 
 #ifndef CGATLING_H
 #define CGATLING_H
@@ -53,4 +50,4 @@ private:
 	unsigned short m_usEvent;
 };
 
-#endif // CGATLING_H
+#endif

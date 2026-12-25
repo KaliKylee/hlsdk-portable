@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-// teamplay_gamerules.h
-//
 
 #define MAX_TEAMNAME_LENGTH	16
 #define MAX_TEAMS			32
@@ -36,8 +33,8 @@ public:
 	virtual int IPointsForKill( CBasePlayer *pAttacker, CBasePlayer *pKilled );
 	virtual void InitHUD( CBasePlayer *pl );
 	virtual void DeathNotice( CBasePlayer *pVictim, entvars_t *pKiller, entvars_t *pevInflictor );
-	virtual const char *GetGameDescription( void ) { return "HL Teamplay"; }  // this is the game name that gets seen in the server browser
-	virtual void UpdateGameMode( CBasePlayer *pPlayer );  // the client needs to be informed of the current game mode
+	virtual const char *GetGameDescription( void ) { return "HL Teamplay"; }
+	virtual void UpdateGameMode( CBasePlayer *pPlayer );
 	virtual void PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, entvars_t *pInflictor );
 	virtual void Think ( void );
 	virtual int GetTeamIndex( const char *pTeamName );
@@ -52,6 +49,6 @@ private:
 
 	BOOL m_DisableDeathMessages;
 	BOOL m_DisableDeathPenalty;
-	BOOL m_teamLimit;				// This means the server set only some teams as valid
+	BOOL m_teamLimit;
 	char m_szTeamList[TEAMPLAY_TEAMLISTLENGTH];
 };

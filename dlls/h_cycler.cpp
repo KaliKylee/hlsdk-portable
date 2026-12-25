@@ -12,13 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-/*
-
-===== h_cycler.cpp ========================================================
-
-  The Halflife Cycler Monsters
-
-*/
 
 #include "extdll.h"
 #include "util.h"
@@ -30,7 +23,7 @@
 
 
 #define TEMP_FOR_SCREEN_SHOTS
-#ifdef TEMP_FOR_SCREEN_SHOTS //===================================================
+#ifdef TEMP_FOR_SCREEN_SHOTS
 
 class CCycler : public CBaseMonster
 {
@@ -40,10 +33,8 @@ public:
 	int TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType );
 	void Spawn( void );
 	void Think( void );
-	//void Pain( float flDamage );
 	void Use ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
-	// Don't treat as a live target
 	virtual BOOL IsAlive( void ) { return FALSE; }
 
 	virtual int		Save( CSave &save );
@@ -61,9 +52,6 @@ TYPEDESCRIPTION	CCycler::m_SaveData[] =
 IMPLEMENT_SAVERESTORE( CCycler, CBaseMonster );
 
 
-//
-// we should get rid of all the other cyclers and replace them with this.
-//
 class CGenericCycler : public CCycler
 {
 public:
@@ -73,10 +61,6 @@ LINK_ENTITY_TO_CLASS( cycler, CGenericCycler );
 
 
 
-// Probe droid imported for tech demo compatibility
-//
-// PROBE DROID
-//
 class CCyclerProbe : public CCycler
 {
 public:	
@@ -90,8 +74,6 @@ void CCyclerProbe :: Spawn( void )
 }
 
 
-
-// Cycler member functions
 
 void CCycler :: GenericCyclerSpawn(char *szModel, Vector vecMin, Vector vecMax)
 {
@@ -119,11 +101,11 @@ void CCycler :: Spawn( )
 	pev->movetype		= MOVETYPE_NONE;
 	pev->takedamage		= DAMAGE_YES;
 	pev->effects		= 0;
-	pev->health			= 80000;// no cycler should die
+	pev->health			= 80000;
 	pev->yaw_speed		= 5;
 	pev->ideal_yaw		= pev->angles.y;
 	ChangeYaw( 360 );
-	
+
 	m_flFrameRate		= 75;
 	m_flGroundSpeed		= 0;
 
@@ -145,9 +127,6 @@ void CCycler :: Spawn( )
 
 
 
-//
-// cycler think
-//
 void CCycler :: Think( void )
 {
 	pev->nextthink = gpGlobals->time + 0.1;
@@ -158,21 +137,16 @@ void CCycler :: Think( void )
 	}
 	if (m_fSequenceFinished && !m_fSequenceLoops)
 	{
-		// ResetSequenceInfo();
-		// hack to avoid reloading model every frame
 		pev->animtime = gpGlobals->time;
 		pev->framerate = 1.0;
 		m_fSequenceFinished = FALSE;
 		m_flLastEventCheck = gpGlobals->time;
 		pev->frame = 0;
 		if (!m_animate)
-			pev->framerate = 0.0;	// FIX: don't reset framerate
+			pev->framerate = 0.0;
 	}
 }
 
-//
-// CyclerUse - starts a rotation trend
-//
 void CCycler :: Use ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	m_animate = !m_animate;
@@ -182,10 +156,6 @@ void CCycler :: Use ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE us
 		pev->framerate = 0.0;
 }
 
-//
-// CyclerPain , changes sequences when shot
-//
-//void CCycler :: Pain( float flDamage )
 int CCycler :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType )
 {
 	if (m_animate)
@@ -349,7 +319,7 @@ BOOL CWeaponCycler::Deploy( )
 }
 
 
-void CWeaponCycler::Holster( int skiplocal /* = 0 */ )
+void CWeaponCycler::Holster( int skiplocal )
 {
 	m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 0.5;
 }
@@ -387,7 +357,6 @@ void CWeaponCycler::SecondaryAttack( void )
 
 
 
-// Flaming Wreakage
 class CWreckage : public CBaseMonster
 {
 	int		Save( CSave &save );
@@ -424,7 +393,6 @@ void CWreckage::Spawn( void )
 		PRECACHE_MODEL( (char *)STRING(pev->model) );
 		SET_MODEL( ENT(pev), STRING(pev->model) );
 	}
-	// pev->scale = 5.0;
 
 	m_flStartTime		= gpGlobals->time;
 }
@@ -452,9 +420,9 @@ void CWreckage::Think( void )
 			return;
 		}
 	}
-	
+
 	Vector VecSrc;
-	
+
 	VecSrc.x = RANDOM_FLOAT( pev->absmin.x, pev->absmax.x );
 	VecSrc.y = RANDOM_FLOAT( pev->absmin.y, pev->absmax.y );
 	VecSrc.z = RANDOM_FLOAT( pev->absmin.z, pev->absmax.z );
@@ -465,7 +433,7 @@ void CWreckage::Think( void )
 		WRITE_COORD( VecSrc.y );
 		WRITE_COORD( VecSrc.z );
 		WRITE_SHORT( g_sModelIndexSmoke );
-		WRITE_BYTE( RANDOM_LONG(0,49) + 50 ); // scale * 10
-		WRITE_BYTE( RANDOM_LONG(0, 3) + 8  ); // framerate
+		WRITE_BYTE( RANDOM_LONG(0,49) + 50 );
+		WRITE_BYTE( RANDOM_LONG(0, 3) + 8  );
 	MESSAGE_END();
 }

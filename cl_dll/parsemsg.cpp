@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-//  parsemsg.cpp
-//
 
 typedef unsigned char byte;
 #define true 1
@@ -57,10 +54,10 @@ int READ_BYTE( void )
 		giBadRead = true;
 		return -1;
 	}
-		
+
 	c = (unsigned char)gpBuf[giRead];
 	giRead++;
-	
+
 	return c;
 }
 
@@ -118,8 +115,6 @@ float READ_FLOAT( void )
 	dat.b[3] = gpBuf[giRead + 3];
 	giRead += 4;
 
-	//dat.l = LittleLong( dat.l );
-
 	return dat.f;
 }
 
@@ -134,7 +129,7 @@ char* READ_STRING( void )
 	do
 	{
 		if( giRead+1 > giSize )
-			break; // no more characters
+			break;
 
 		c = READ_BYTE();
 		if( c == -1 || c == 0 )

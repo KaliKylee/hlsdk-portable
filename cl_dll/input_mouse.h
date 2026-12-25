@@ -52,7 +52,6 @@ protected:
 	float rel_pitch;
 };
 
-// No need for goldsource input support on the platforms that are not supported by GoldSource.
 #if GOLDSOURCE_SUPPORT && ( XASH_WIN32 || ( XASH_LINUX && !XASH_ANDROID ) || XASH_APPLE ) && XASH_X86
 #define SUPPORT_GOLDSOURCE_INPUT	1
 

@@ -16,15 +16,10 @@
 #if !defined(KEYDEFS_H)
 #define KEYDEFS_H
 
-//
-// these are the key numbers that should be passed to Key_Event
-//
 #define K_TAB		9
 #define K_ENTER		13
 #define K_ESCAPE		27
 #define K_SPACE		32
-
-// normal keys should be passed as lowercased ascii
 
 #define K_BACKSPACE		127
 #define K_UPARROW		128
@@ -71,19 +66,12 @@
 #define K_KP_PLUS		174
 #define K_CAPSLOCK		175
 #define K_KP_NUMLOCK	176
-	
-//
-// joystick buttons
-//
+
 #define K_JOY1		203
 #define K_JOY2		204
 #define K_JOY3		205
 #define K_JOY4		206
 
-//
-// aux keys are for multi-buttoned joysticks to generate so they can use
-// the normal binding process
-//
 #define K_AUX1		207
 #define K_AUX2		208
 #define K_AUX3		209
@@ -121,13 +109,10 @@
 
 #define K_PAUSE		255
 
-//
-// mouse buttons generate virtual keys
-//
 #define K_MOUSE1		241
 #define K_MOUSE2		242
 #define K_MOUSE3		243
 #define K_MOUSE4		244
 #define K_MOUSE5		245
 
-#endif//KEYDEFS_H
+#endif

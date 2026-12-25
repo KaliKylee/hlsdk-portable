@@ -1,9 +1,5 @@
-// nav_area.cpp
-// AI Navigation areas
-// Author: Michael S. Booth (mike@turtlerockstudios.com), January 2003
-
-#pragma warning( disable : 4530 )					// STL uses exceptions, but we are not compiling with them - ignore warning
-#pragma warning( disable : 4786 )					// long STL names get truncated in browse info.
+#pragma warning( disable : 4530 )
+#pragma warning( disable : 4786 )
 
 #include <list>
 #include <vector>
@@ -30,7 +26,6 @@
 #include "gamerules.h"
 #include "bot_util.h"
 
-/// @todo Abstract hostages and cs-bots out of here
 #include "cs_bot.h"
 #include "cs_bot_manager.h"
 #include "hostage.h"
@@ -39,7 +34,7 @@
 #include "nav_node.h"
 #include "nav_area.h"
 
-#include "pm_shared.h" // for OBS_ROAMING
+#include "pm_shared.h"
 
 extern void HintMessageToAllPlayers( const char *message );
 
@@ -54,22 +49,17 @@ CNavArea *CNavArea::m_openList = NULL;
 bool CNavArea::m_isReset = false;
 static float lastDrawTimestamp = 0.0f;
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * This list contains all "good-sized" areas used to compute "approach points"
- */
 static NavAreaList goodSizedAreaList;
 
 static void buildGoodSizedList( void )
 {
-	const float minSize = 200.0f;		// 150
+	const float minSize = 200.0f;
 
 	NavAreaList::iterator iter;
 	for( iter = TheNavAreaList.begin(); iter != TheNavAreaList.end(); ++iter )
 	{
 		CNavArea *area = *iter;
 
-		// skip the small areas
 		const Extent *extent = area->GetExtent();
 		if (extent->SizeX() < minSize || extent->SizeY() < minSize)
 			continue;
@@ -78,15 +68,12 @@ static void buildGoodSizedList( void )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-
 HidingSpotList TheHidingSpotList;
 unsigned int HidingSpot::m_nextID = 1;
 unsigned int HidingSpot::m_masterMarker = 0;
 
 void DestroyHidingSpots( void )
 {
-	// remove all hiding spot references from the nav areas
 	for( NavAreaList::iterator areaIter = TheNavAreaList.begin(); areaIter != TheNavAreaList.end(); ++areaIter )
 	{
 		CNavArea *area = *areaIter;
@@ -96,16 +83,12 @@ void DestroyHidingSpots( void )
 
 	HidingSpot::m_nextID = 0;
 
-	// free all the HidingSpots
 	for( HidingSpotList::iterator iter = TheHidingSpotList.begin(); iter != TheHidingSpotList.end(); ++iter )
 		delete *iter;
 
 	TheHidingSpotList.clear();
 }
 
-/**
- * For use when loading from a file
- */
 HidingSpot::HidingSpot( void )
 {
 	m_pos = Vector( 0, 0, 0 );
@@ -115,9 +98,6 @@ HidingSpot::HidingSpot( void )
 	TheHidingSpotList.push_back( this );
 }
 
-/**
- * For use when generating - assigns unique ID
- */
 HidingSpot::HidingSpot( const Vector *pos, unsigned char flags )
 {
 	m_pos = *pos;
@@ -140,14 +120,10 @@ void HidingSpot::Load( SteamFile *file, unsigned int version )
 	file->Read( &m_pos, 3 * sizeof(float) );
 	file->Read( &m_flags, sizeof(unsigned char) );
 
-	// update next ID to avoid ID collisions by later spots
 	if (m_id >= m_nextID)
 		m_nextID = m_id+1;
 }
 
-/**
- * Given a HidingSpot ID, return the associated HidingSpot
- */
 HidingSpot *GetHidingSpotByID( unsigned int id )
 {
 	for( HidingSpotList::iterator iter = TheHidingSpotList.begin(); iter != TheHidingSpotList.end(); ++iter )
@@ -162,10 +138,6 @@ HidingSpot *GetHidingSpotByID( unsigned int id )
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * To keep constructors consistent
- */
 void CNavArea::Initialize( void )
 {
 	m_marker = 0;
@@ -184,26 +156,17 @@ void CNavArea::Initialize( void )
 
 	m_approachCount = 0;
 
-	// set an ID for splitting and other interactive editing - loads will overwrite this
 	m_id = m_nextID++;
 
 	m_prevHash = NULL;
 	m_nextHash = NULL;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Constructor used during normal runtime.
- */
 CNavArea::CNavArea( void )
 {
 	Initialize();
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Assumes Z is flat
- */
 CNavArea::CNavArea( const Vector *corner, const Vector *otherCorner )
 {
 	Initialize();
@@ -241,10 +204,6 @@ CNavArea::CNavArea( const Vector *corner, const Vector *otherCorner )
 	m_swZ = otherCorner->z;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * 
- */
 CNavArea::CNavArea( const Vector *nwCorner, const Vector *neCorner, const Vector *seCorner, const Vector *swCorner )
 {
 	Initialize();
@@ -261,10 +220,6 @@ CNavArea::CNavArea( const Vector *nwCorner, const Vector *neCorner, const Vector
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Constructor used during generation phase.
- */
 CNavArea::CNavArea( CNavNode *nwNode, CNavNode *neNode, CNavNode *seNode, CNavNode *swNode )
 {
 	Initialize();
@@ -284,21 +239,14 @@ CNavArea::CNavArea( CNavNode *nwNode, CNavNode *neNode, CNavNode *seNode, CNavNo
 	m_node[ SOUTH_EAST ] = seNode;
 	m_node[ SOUTH_WEST ] = swNode;
 
-	// mark internal nodes as part of this area
 	AssignNodes( this );
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Destructor
- */
 CNavArea::~CNavArea()
 {
-	// if we are resetting the system, don't bother cleaning up - all areas are being destroyed
 	if (m_isReset)
 		return;
 
-	// tell the other areas we are going away
 	NavAreaList::iterator iter;
 	for( iter = TheNavAreaList.begin(); iter != TheNavAreaList.end(); ++iter )
 	{
@@ -310,7 +258,6 @@ CNavArea::~CNavArea()
 		area->OnDestroyNotify( this );
 	}
 
-	// unhook from ladders
 	for( int i=0; i<NUM_LADDER_DIRECTIONS; ++i )
 	{
 		for( NavLadderList::iterator liter = m_ladder[i].begin(); liter != m_ladder[i].end(); ++liter )
@@ -321,15 +268,9 @@ CNavArea::~CNavArea()
 		}
 	}
 
-	// remove the area from the grid
 	TheNavAreaGrid.RemoveNavArea( this );
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * This is invoked when an area is going away.
- * Remove any references we have to it.
- */
 void CNavArea::OnDestroyNotify( CNavArea *dead )
 {
 	NavConnect con;
@@ -340,13 +281,8 @@ void CNavArea::OnDestroyNotify( CNavArea *dead )
 	m_overlapList.remove( dead );
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Connect this area to given area in given direction
- */
 void CNavArea::ConnectTo( CNavArea *area, NavDirType dir )
 {
-	// check if already connected
 	for( NavConnectList::iterator iter = m_connect[ dir ].begin(); iter != m_connect[ dir ].end(); ++iter )
 		if ((*iter).area == area)
 			return;
@@ -355,14 +291,8 @@ void CNavArea::ConnectTo( CNavArea *area, NavDirType dir )
 	con.area = area;
 	m_connect[ dir ].push_back( con );
 
-	//static char *dirName[] = { "NORTH", "EAST", "SOUTH", "WEST" };
-	//CONSOLE_ECHO( "  Connected area #%d to #%d, %s\n", m_id, area->m_id, dirName[ dir ] );
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Disconnect this area from given area
- */
 void CNavArea::Disconnect( CNavArea *area )
 {
 	NavConnect connect;
@@ -372,14 +302,8 @@ void CNavArea::Disconnect( CNavArea *area )
 		m_connect[ dir ].remove( connect );
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Recompute internal data once nodes have been adjusted during merge
- * Destroy adjArea.
- */
 void CNavArea::FinishMerge( CNavArea *adjArea )
 {
-	// update extent
 	m_extent.lo = *m_node[ NORTH_WEST ]->GetPosition();
 	m_extent.hi = *m_node[ SOUTH_EAST ]->GetPosition();
 
@@ -390,24 +314,16 @@ void CNavArea::FinishMerge( CNavArea *adjArea )
 	m_neZ = m_node[ NORTH_EAST ]->GetPosition()->z;
 	m_swZ = m_node[ SOUTH_WEST ]->GetPosition()->z;
 
-	// reassign the adjacent area's internal nodes to the final area
 	adjArea->AssignNodes( this );
 
-	// merge adjacency links - we gain all the connections that adjArea had
 	MergeAdjacentConnections( adjArea );
 
-	// remove subsumed adjacent area
 	TheNavAreaList.remove( adjArea );
 	delete adjArea;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * For merging with "adjArea" - pick up all of "adjArea"s connections
- */
 void CNavArea::MergeAdjacentConnections( CNavArea *adjArea )
 {
-	// merge adjacency links - we gain all the connections that adjArea had
 	NavConnectList::iterator iter;
 	int dir;
 	for( dir = 0; dir<NUM_DIRECTIONS; dir++ )
@@ -421,7 +337,6 @@ void CNavArea::MergeAdjacentConnections( CNavArea *adjArea )
 		}
 	}
 
-	// remove any references from this area to the adjacent area, since it is now part of us
 	for( dir = 0; dir<NUM_DIRECTIONS; dir++ )
 	{
 		NavConnect connect;
@@ -430,12 +345,6 @@ void CNavArea::MergeAdjacentConnections( CNavArea *adjArea )
 		m_connect[dir].remove( connect );
 	}
 
-	// Change other references to adjArea to refer instead to us
-	// We can't just replace existing connections, as several adjacent areas may have been merged into one,
-	// resulting in a large area adjacent to all of them ending up with multiple redunandant connections
-	// into the merged area, one for each of the adjacent subsumed smaller ones.
-	// If an area has a connection to the merged area, we must remove all references to adjArea, and add
-	// a single connection to us.
 	for( NavAreaList::iterator areaIter = TheNavAreaList.begin(); areaIter != TheNavAreaList.end(); ++areaIter )
 	{
 		CNavArea *area = *areaIter;
@@ -445,7 +354,6 @@ void CNavArea::MergeAdjacentConnections( CNavArea *adjArea )
 
 		for( dir = 0; dir<NUM_DIRECTIONS; dir++ )
 		{
-			// check if there are any references to adjArea in this direction
 			bool connected = false;
 			for( iter = area->m_connect[ dir ].begin(); iter != area->m_connect[ dir ].end(); ++iter )
 			{
@@ -460,16 +368,13 @@ void CNavArea::MergeAdjacentConnections( CNavArea *adjArea )
 
 			if (connected)
 			{
-				// remove all references to adjArea
 				NavConnect connect;
 				connect.area = adjArea;
 				area->m_connect[dir].remove( connect );
 
-				// remove all references to the new area
 				connect.area = this;
 				area->m_connect[dir].remove( connect );
 
-				// add a single connection to the new area
 				connect.area = this;
 				area->m_connect[dir].push_back( connect );
 			}
@@ -478,11 +383,6 @@ void CNavArea::MergeAdjacentConnections( CNavArea *adjArea )
 
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Assign internal nodes to the given area
- * NOTE: "internal" nodes do not include the east or south border nodes
- */
 void CNavArea::AssignNodes( CNavArea *area )
 {
 	CNavNode *horizLast = m_node[ NORTH_EAST ];
@@ -498,12 +398,6 @@ void CNavArea::AssignNodes( CNavArea *area )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Split this area into two areas at the given edge.
- * Preserve all adjacency connections.
- * NOTE: This does not update node connections, only areas.
- */
 bool CNavArea::SplitEdit( bool splitAlongX, float splitEdge, CNavArea **outAlpha, CNavArea **outBeta )
 {
 	CNavArea *alpha = NULL;
@@ -511,15 +405,7 @@ bool CNavArea::SplitEdit( bool splitAlongX, float splitEdge, CNavArea **outAlpha
 
 	if (splitAlongX)
 	{
-		// +-----+->X
-		// |  A  |
-		// +-----+
-		// |  B  |
-		// +-----+
-		// |
-		// Y
 
-		// don't do split if at edge of area
 		if (splitEdge <= m_extent.lo.y + 1.0f)
 			return false;
 
@@ -548,15 +434,7 @@ bool CNavArea::SplitEdit( bool splitAlongX, float splitEdge, CNavArea **outAlpha
 	}
 	else
 	{
-		// +--+--+->X
-		// |  |  |
-		// | A|B |
-		// |  |  |
-		// +--+--+
-		// |
-		// Y
 
-		// don't do split if at edge of area
 		if (splitEdge <= m_extent.lo.x + 1.0f)
 			return false;
 
@@ -584,37 +462,26 @@ bool CNavArea::SplitEdit( bool splitAlongX, float splitEdge, CNavArea **outAlpha
 		FinishSplitEdit( beta, WEST );
 	}
 
-	// new areas inherit attributes from original area
 	alpha->SetAttributes( GetAttributes() );
 	beta->SetAttributes( GetAttributes() );
 
-	// new areas inherit place from original area
 	alpha->SetPlace( GetPlace() );
 	beta->SetPlace( GetPlace() );
 
-	// return new areas
 	if (outAlpha)
 		*outAlpha = alpha;
 
 	if (outBeta)
 		*outBeta = beta;
 
-	// remove original area
 	TheNavAreaList.remove( this );
 	delete this;
 
 	return true;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return true if given area is connected in given direction
- * if dir == NUM_DIRECTIONS, check all directions (direction is unknown)
- * @todo Formalize "asymmetric" flag on connections
- */
 bool CNavArea::IsConnected( const CNavArea *area, NavDirType dir ) const
 {
-	// we are connected to ourself
 	if (area == this)
 		return true;
 
@@ -622,7 +489,6 @@ bool CNavArea::IsConnected( const CNavArea *area, NavDirType dir ) const
 
 	if (dir == NUM_DIRECTIONS)
 	{
-		// search all directions
 		for( int d=0; d<NUM_DIRECTIONS; ++d )
 		{
 			for( iter = m_connect[ d ].begin(); iter != m_connect[ d ].end(); ++iter )
@@ -632,7 +498,6 @@ bool CNavArea::IsConnected( const CNavArea *area, NavDirType dir ) const
 			}
 		}
 
-		// check ladder connections
 		NavLadderList::const_iterator liter;
 		for( liter = m_ladder[ LADDER_UP ].begin(); liter != m_ladder[ LADDER_UP ].end(); ++liter )
 		{
@@ -655,7 +520,6 @@ bool CNavArea::IsConnected( const CNavArea *area, NavDirType dir ) const
 	}
 	else
 	{
-		// check specific direction
 		for( iter = m_connect[ dir ].begin(); iter != m_connect[ dir ].end(); ++iter )
 		{
 			if (area == (*iter).area)
@@ -666,11 +530,6 @@ bool CNavArea::IsConnected( const CNavArea *area, NavDirType dir ) const
 	return false;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Compute change in height from this area to given area
- * @todo This is approximate for now
- */
 float CNavArea::ComputeHeightChange( const CNavArea *area )
 {
 	float ourZ = GetZ( GetCenter() );
@@ -679,11 +538,6 @@ float CNavArea::ComputeHeightChange( const CNavArea *area )
 	return areaZ - ourZ;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Given the portion of the original area, update its internal data
- * The "ignoreEdge" direction defines the side of the original area that the new area does not include
- */
 void CNavArea::FinishSplitEdit( CNavArea *newArea, NavDirType ignoreEdge )
 {
 	newArea->m_center.x = (newArea->m_extent.lo.x + newArea->m_extent.hi.x)/2.0f;
@@ -693,7 +547,6 @@ void CNavArea::FinishSplitEdit( CNavArea *newArea, NavDirType ignoreEdge )
 	newArea->m_neZ = GetZ( newArea->m_extent.hi.x, newArea->m_extent.lo.y );
 	newArea->m_swZ = GetZ( newArea->m_extent.lo.x, newArea->m_extent.hi.y );
 
-	// connect to adjacent areas
 	for( int d=0; d<NUM_DIRECTIONS; ++d )
 	{
 		if (d == ignoreEdge)
@@ -713,7 +566,6 @@ void CNavArea::FinishSplitEdit( CNavArea *newArea, NavDirType ignoreEdge )
 					{
 						newArea->ConnectTo( adj, (NavDirType)d );			
 
-						// add reciprocal connection if needed
 						if (adj->IsConnected( this, OppositeDirection( (NavDirType)d )))
 							adj->ConnectTo( newArea, OppositeDirection( (NavDirType)d ) );
 					}
@@ -725,7 +577,6 @@ void CNavArea::FinishSplitEdit( CNavArea *newArea, NavDirType ignoreEdge )
 					{
 						newArea->ConnectTo( adj, (NavDirType)d );			
 
-						// add reciprocal connection if needed
 						if (adj->IsConnected( this, OppositeDirection( (NavDirType)d )))
 							adj->ConnectTo( newArea, OppositeDirection( (NavDirType)d ) );
 					}
@@ -738,10 +589,6 @@ void CNavArea::FinishSplitEdit( CNavArea *newArea, NavDirType ignoreEdge )
 	TheNavAreaGrid.AddNavArea( newArea );
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Create a new area between this area and given area 
- */
 bool CNavArea::SpliceEdit( CNavArea *other )
 {
 	CNavArea *newArea = NULL;
@@ -749,7 +596,6 @@ bool CNavArea::SpliceEdit( CNavArea *other )
 
 	if (m_extent.lo.x > other->m_extent.hi.x)
 	{
-		// 'this' is east of 'other'
 		float top = max( m_extent.lo.y, other->m_extent.lo.y );
 		float bottom = min( m_extent.hi.y, other->m_extent.hi.y );
 
@@ -779,7 +625,6 @@ bool CNavArea::SpliceEdit( CNavArea *other )
 	}
 	else if (m_extent.hi.x < other->m_extent.lo.x)
 	{
-		// 'this' is west of 'other'
 		float top = max( m_extent.lo.y, other->m_extent.lo.y );
 		float bottom = min( m_extent.hi.y, other->m_extent.hi.y );
 
@@ -807,11 +652,10 @@ bool CNavArea::SpliceEdit( CNavArea *other )
 		other->ConnectTo( newArea, WEST );
 		newArea->ConnectTo( other, EAST );
 	}
-	else	// 'this' overlaps in X
+	else
 	{
 		if (m_extent.lo.y > other->m_extent.hi.y)
 		{
-			// 'this' is south of 'other'
 			float left = max( m_extent.lo.x, other->m_extent.lo.x );
 			float right = min( m_extent.hi.x, other->m_extent.hi.x );
 
@@ -841,7 +685,6 @@ bool CNavArea::SpliceEdit( CNavArea *other )
 		}
 		else if (m_extent.hi.y < other->m_extent.lo.y)
 		{
-			// 'this' is north of 'other'
 			float left = max( m_extent.lo.x, other->m_extent.lo.x );
 			float right = min( m_extent.hi.x, other->m_extent.hi.x );
 
@@ -871,12 +714,10 @@ bool CNavArea::SpliceEdit( CNavArea *other )
 		}
 		else
 		{
-			// areas overlap
 			return false;
 		}
 	}
 
-	// if both areas have the same place, the new area inherits it
 	if (GetPlace() == other->GetPlace())
 	{
 		newArea->SetPlace( GetPlace() );
@@ -891,7 +732,6 @@ bool CNavArea::SpliceEdit( CNavArea *other )
 	}
 	else
 	{
-		// both have valid, but different places - pick on at random
 		if (RANDOM_LONG( 0, 100 ) < 50)
 			newArea->SetPlace( GetPlace() );
 		else
@@ -904,16 +744,9 @@ bool CNavArea::SpliceEdit( CNavArea *other )
 	return true;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Merge this area and given adjacent area 
- */
 bool CNavArea::MergeEdit( CNavArea *adj )
 {
-	// can only merge if attributes of both areas match
 
-
-	// check that these areas can be merged
 	const float tolerance = 1.0f;
 	bool merge = false;
 	if (ABS( m_extent.lo.x - adj->m_extent.lo.x ) < tolerance && 
@@ -928,8 +761,7 @@ bool CNavArea::MergeEdit( CNavArea *adj )
 		return false;
 
 	Extent origExtent = m_extent;
-	
-	// update extent
+
 	if (m_extent.lo.x > adj->m_extent.lo.x || m_extent.lo.y > adj->m_extent.lo.y)
 		m_extent.lo = adj->m_extent.lo;
 
@@ -950,33 +782,24 @@ bool CNavArea::MergeEdit( CNavArea *adj )
 	else
 		m_swZ = GetZ( m_extent.lo.x, m_extent.hi.y );
 
-	// merge adjacency links - we gain all the connections that adjArea had
 	MergeAdjacentConnections( adj );
 
-	// remove subsumed adjacent area
 	TheNavAreaList.remove( adj );
 	delete adj;
 
 	return true;
 }
 
-//--------------------------------------------------------------------------------------------------------------
 void ApproachAreaAnalysisPrep( void )
 {
-	// collect "good-sized" areas for computing approach areas
 	buildGoodSizedList();
 }
 
-//--------------------------------------------------------------------------------------------------------------
 void CleanupApproachAreaAnalysisPrep( void )
 {
 	goodSizedAreaList.clear();
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Destroy ladder representations
- */
 void DestroyLadders( void )
 {
 	while( !TheNavLadderList.empty() )
@@ -987,15 +810,10 @@ void DestroyLadders( void )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Free navigation map data.
- */
 void DestroyNavigationMap( void )
 {
 	CNavArea::m_isReset = true;
 
-	// remove each element of the list and delete them
 	while( !TheNavAreaList.empty() )
 	{
 		CNavArea *area = TheNavAreaList.front();
@@ -1005,13 +823,10 @@ void DestroyNavigationMap( void )
 
 	CNavArea::m_isReset = false;
 
-	// destroy ladder representations
 	DestroyLadders();
 
-	// destroy all hiding spots
 	DestroyHidingSpots();
 
-	// destroy navigation nodes created during map learning
 	CNavNode *node, *next;
 	for( node = CNavNode::m_list; node; node = next )
 	{
@@ -1020,14 +835,9 @@ void DestroyNavigationMap( void )
 	}
 	CNavNode::m_list = NULL;
 
-	// reset the grid
 	TheNavAreaGrid.Reset();
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Strip the "analyzed" data out of all navigation areas
- */
 void StripNavigationAreas( void )
 {
 	NavAreaList::iterator iter;
@@ -1039,21 +849,13 @@ void StripNavigationAreas( void )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Remove "analyzed" data from nav area
- */
 void CNavArea::Strip( void )
 {
 	m_approachCount = 0;
-	m_spotEncounterList.clear();		// memory leak	
+	m_spotEncounterList.clear();
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Start at given position and find first area in given direction
- */
 inline CNavArea *FindFirstAreaInDirection( const Vector *start, NavDirType dir, float range, float beneathLimit, CBaseEntity *traceIgnore = NULL, Vector *closePos = NULL )
 {
 	CNavArea *area = NULL;
@@ -1066,7 +868,6 @@ inline CNavArea *FindFirstAreaInDirection( const Vector *start, NavDirType dir, 
 	{
 		AddDirectionVector( &pos, dir, GenerationStepSize );
 
-		// make sure we dont look thru the wall
 		TraceResult result;
 
 		if (traceIgnore)
@@ -1095,27 +896,12 @@ inline CNavArea *FindFirstAreaInDirection( const Vector *start, NavDirType dir, 
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Determine if we can "jump down" from given point
- */
 inline bool testJumpDown( const Vector *fromPos, const Vector *toPos )
 {
 	float dz = fromPos->z - toPos->z;
 
-	// drop can't be too far, or too short (or nonexistant)
 	if (dz <= JumpCrouchHeight || dz >= DeathDrop)
 		return false;
-
-	//
-	// Check LOS out and down
-	//
-	// ------+
-	//       |
-	// F     |
-	//       |
-	//       T 
-	//
 
 	Vector from( fromPos->x, fromPos->y, fromPos->z + HumanHeight );
 	Vector to( toPos->x, toPos->y, from.z );
@@ -1134,7 +920,6 @@ inline bool testJumpDown( const Vector *fromPos, const Vector *toPos )
 	return true;
 }
 
-//--------------------------------------------------------------------------------------------------------------
 inline CNavArea *findJumpDownArea( const Vector *fromPos, NavDirType dir )
 {
 	Vector start( fromPos->x, fromPos->y, fromPos->z + HalfHumanHeight );
@@ -1150,10 +935,6 @@ inline CNavArea *findJumpDownArea( const Vector *fromPos, NavDirType dir )
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Define connections between adjacent generated areas
- */
 void ConnectGeneratedAreas( void )
 {
 	CONSOLE_ECHO( "  Connecting navigation areas...\n" );
@@ -1162,10 +943,6 @@ void ConnectGeneratedAreas( void )
 	{
 		CNavArea *area = *iter;
 
-		// scan along edge nodes, stepping one node over into the next area
-		// for now, only use bi-directional connections
-
-		// north edge
 		CNavNode *node;
 		for( node = area->m_node[ NORTH_WEST ]; node != area->m_node[ NORTH_EAST ]; node = node->GetConnectedNode( EAST ) )
 		{
@@ -1183,11 +960,10 @@ void ConnectGeneratedAreas( void )
 			}
 		}
 
-		// west edge
 		for( node = area->m_node[ NORTH_WEST ]; node != area->m_node[ SOUTH_WEST ]; node = node->GetConnectedNode( SOUTH ) )
 		{
 			CNavNode *adj = node->GetConnectedNode( WEST );
-			
+
 			if (adj && adj->GetArea() && adj->GetConnectedNode( EAST ) == node)
 			{
 				area->ConnectTo( adj->GetArea(), WEST );
@@ -1200,19 +976,15 @@ void ConnectGeneratedAreas( void )
 			}
 		}
 
-		// south edge - this edge's nodes are actually part of adjacent areas
-		// move one node north, and scan west to east
-		/// @todo This allows one-node-wide areas - do we want this?
 		node = area->m_node[ SOUTH_WEST ];
 		node = node->GetConnectedNode( NORTH );
 		if (node)
 		{
 			CNavNode *end = area->m_node[ SOUTH_EAST ]->GetConnectedNode( NORTH );
-			/// @todo Figure out why cs_backalley gets a NULL node in here...
 			for( ; node && node != end; node = node->GetConnectedNode( EAST ) )
 			{
 				CNavNode *adj = node->GetConnectedNode( SOUTH );
-				
+
 				if (adj && adj->GetArea() && adj->GetConnectedNode( NORTH ) == node)
 				{
 					area->ConnectTo( adj->GetArea(), SOUTH );
@@ -1226,7 +998,6 @@ void ConnectGeneratedAreas( void )
 			}
 		}
 
-		// east edge - this edge's nodes are actually part of adjacent areas
 		node = area->m_node[ NORTH_EAST ];
 		node = node->GetConnectedNode( WEST );
 		if (node)
@@ -1235,7 +1006,7 @@ void ConnectGeneratedAreas( void )
 			for( ; node && node != end; node = node->GetConnectedNode( SOUTH ) )
 			{
 				CNavNode *adj = node->GetConnectedNode( EAST );
-				
+
 				if (adj && adj->GetArea() && adj->GetConnectedNode( WEST ) == node)
 				{
 					area->ConnectTo( adj->GetArea(), EAST );
@@ -1251,11 +1022,6 @@ void ConnectGeneratedAreas( void )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Merge areas together to make larger ones (must remain rectangular - convex).
- * Areas can only be merged if their attributes match.
- */
 void MergeGeneratedAreas( void )
 {
 	CONSOLE_ECHO( "  Merging navigation areas...\n" );
@@ -1270,7 +1036,6 @@ void MergeGeneratedAreas( void )
 		{
 			CNavArea *area = *iter;
 
-			// north edge
 			NavConnectList::iterator citer;
 			for( citer = area->m_connect[ NORTH ].begin(); citer != area->m_connect[ NORTH ].end(); ++citer )
 			{
@@ -1281,16 +1046,13 @@ void MergeGeneratedAreas( void )
 						area->GetAttributes() == adjArea->GetAttributes() &&
 						area->IsCoplanar( adjArea ))
 				{
-					// merge vertical
 					area->m_node[ NORTH_WEST ] = adjArea->m_node[ NORTH_WEST ];
 					area->m_node[ NORTH_EAST ] = adjArea->m_node[ NORTH_EAST ];
 
 					merged = true;
-					//CONSOLE_ECHO( "  Merged (north) areas #%d and #%d\n", area->m_id, adjArea->m_id );
 
 					area->FinishMerge( adjArea );
 
-					// restart scan - iterator is invalidated
 					break;
 				}
 			}
@@ -1298,7 +1060,6 @@ void MergeGeneratedAreas( void )
 			if (merged)
 				break;
 
-			// south edge
 			for( citer = area->m_connect[ SOUTH ].begin(); citer != area->m_connect[ SOUTH ].end(); ++citer )
 			{
 				CNavArea *adjArea = (*citer).area;
@@ -1308,16 +1069,13 @@ void MergeGeneratedAreas( void )
 						area->GetAttributes() == adjArea->GetAttributes() &&
 						area->IsCoplanar( adjArea ))
 				{
-					// merge vertical
 					area->m_node[ SOUTH_WEST ] = adjArea->m_node[ SOUTH_WEST ];
 					area->m_node[ SOUTH_EAST ] = adjArea->m_node[ SOUTH_EAST ];
 
 					merged = true;
-					//CONSOLE_ECHO( "  Merged (south) areas #%d and #%d\n", area->m_id, adjArea->m_id );
 
 					area->FinishMerge( adjArea );
 
-					// restart scan - iterator is invalidated
 					break;
 				}
 
@@ -1327,7 +1085,6 @@ void MergeGeneratedAreas( void )
 				break;
 
 
-			// west edge
 			for( citer = area->m_connect[ WEST ].begin(); citer != area->m_connect[ WEST ].end(); ++citer )
 			{
 				CNavArea *adjArea = (*citer).area;
@@ -1337,16 +1094,13 @@ void MergeGeneratedAreas( void )
 						area->GetAttributes() == adjArea->GetAttributes() &&
 						area->IsCoplanar( adjArea ))
 				{
-					// merge horizontal
 					area->m_node[ NORTH_WEST ] = adjArea->m_node[ NORTH_WEST ];
 					area->m_node[ SOUTH_WEST ] = adjArea->m_node[ SOUTH_WEST ];
 
 					merged = true;
-					//CONSOLE_ECHO( "  Merged (west) areas #%d and #%d\n", area->m_id, adjArea->m_id );
 
 					area->FinishMerge( adjArea );
 
-					// restart scan - iterator is invalidated
 					break;
 				}
 
@@ -1355,26 +1109,22 @@ void MergeGeneratedAreas( void )
 			if (merged)
 				break;
 
-			// east edge
 			for( citer = area->m_connect[ EAST ].begin(); citer != area->m_connect[ EAST ].end(); ++citer )
 			{
 				CNavArea *adjArea = (*citer).area;
-				
+
 				if (adjArea->m_node[ NORTH_WEST ] == area->m_node[ NORTH_EAST ] &&
 						adjArea->m_node[ SOUTH_WEST ] == area->m_node[ SOUTH_EAST ] &&
 						area->GetAttributes() == adjArea->GetAttributes() &&
 						area->IsCoplanar( adjArea ))
 				{
-					// merge horizontal
 					area->m_node[ NORTH_EAST ] = adjArea->m_node[ NORTH_EAST ];
 					area->m_node[ SOUTH_EAST ] = adjArea->m_node[ SOUTH_EAST ];
 
 					merged = true;
-					//CONSOLE_ECHO( "  Merged (east) areas #%d and #%d\n", area->m_id, adjArea->m_id );
 
 					area->FinishMerge( adjArea );
 
-					// restart scan - iterator is invalidated
 					break;
 				}
 			}
@@ -1386,11 +1136,6 @@ void MergeGeneratedAreas( void )
 	while( merged );
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return true if area is more or less square.
- * This is used when merging to prevent long, thin, areas being created.
- */
 inline bool IsAreaRoughlySquare( const CNavArea *area )
 {
 	float aspect = area->GetSizeX() / area->GetSizeY();
@@ -1403,10 +1148,6 @@ inline bool IsAreaRoughlySquare( const CNavArea *area )
 	return true;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Recursively chop area in half along X until child areas are roughly square
- */
 void SplitX( CNavArea *area )
 {
 	if (IsAreaRoughlySquare( area ))
@@ -1422,23 +1163,17 @@ void SplitX( CNavArea *area )
 	if (abs(split - area->GetExtent()->lo.x) < epsilon ||
 			abs(split - area->GetExtent()->hi.x) < epsilon)
 	{
-		// too small to subdivide
 		return;
 	}
 
 	CNavArea *alpha, *beta;
 	if (area->SplitEdit( false, split, &alpha, &beta ))
 	{
-		// split each new area until square
 		SplitX( alpha );
 		SplitX( beta );
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Recursively chop area in half along Y until child areas are roughly square
- */
 void SplitY( CNavArea *area )
 {
 	if (IsAreaRoughlySquare( area ))
@@ -1454,23 +1189,17 @@ void SplitY( CNavArea *area )
 	if (abs(split - area->GetExtent()->lo.y) < epsilon ||
 			abs(split - area->GetExtent()->hi.y) < epsilon)
 	{
-		// too small to subdivide
 		return;
 	}
 
 	CNavArea *alpha, *beta;
 	if (area->SplitEdit( true, split, &alpha, &beta ))
 	{
-		// split each new area until square
 		SplitY( alpha );
 		SplitY( beta );
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Split any long, thin, areas into roughly square chunks.
- */
 void SquareUpAreas( void )
 {
 	NavAreaList::iterator iter = TheNavAreaList.begin();
@@ -1482,7 +1211,6 @@ void SquareUpAreas( void )
 
 		if (!IsAreaRoughlySquare( area ))
 		{
-			// chop this area into square pieces
 			if (area->GetSizeX() > area->GetSizeY())
 				SplitX( area );
 			else
@@ -1491,15 +1219,6 @@ void SquareUpAreas( void )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/** 
- * Check if an rectangular area of the given size can be
- * made starting from the given node as the NW corner.
- * Only consider fully connected nodes for this check.
- * All of the nodes within the test area must have the same attributes.
- * All of the nodes must be approximately co-planar w.r.t the NW node's normal, with the
- * exception of 1x1 areas which can be any angle.
- */
 bool TestArea( CNavNode *node, int width, int height )
 {
 	Vector normal = *node->GetNormal();
@@ -1516,7 +1235,6 @@ bool TestArea( CNavNode *node, int width, int height )
 
 		for( int x=0; x<width; x++ )
 		{
-			// all nodes must have the same attributes
 			if (horizNode->GetAttributes() != node->GetAttributes())
 				return false;
 
@@ -1530,7 +1248,6 @@ bool TestArea( CNavNode *node, int width, int height )
 			if (horizNode == NULL)
 				return false;
 
-			// nodes must lie on/near the plane
 			if (width > 1 || height > 1)
 			{
 				float dist = abs(DotProduct( *horizNode->GetPosition(), normal ) + d);
@@ -1543,7 +1260,6 @@ bool TestArea( CNavNode *node, int width, int height )
 		if (vertNode == NULL)
 			return false;
 
-		// nodes must lie on/near the plane
 		if (width > 1 || height > 1)
 		{
 			float dist = abs(DotProduct( *vertNode->GetPosition(), normal ) + d);
@@ -1552,7 +1268,6 @@ bool TestArea( CNavNode *node, int width, int height )
 		}					
 	}
 
-	// check planarity of southern edge
 	if (width > 1 || height > 1)
 	{
 		horizNode = vertNode;
@@ -1563,7 +1278,6 @@ bool TestArea( CNavNode *node, int width, int height )
 			if (horizNode == NULL)
 				return false;
 
-			// nodes must lie on/near the plane
 			float dist = abs(DotProduct( *horizNode->GetPosition(), normal ) + d);
 			if (dist > offPlaneTolerance)
 				return false;
@@ -1573,15 +1287,8 @@ bool TestArea( CNavNode *node, int width, int height )
 	return true;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/** 
- * Create a nav area, and mark all nodes it overlaps as "covered"
- * NOTE: Nodes on the east and south edges are not included.
- * Returns number of nodes covered by this area, or -1 for error;
- */
 int BuildArea( CNavNode *node, int width, int height )
 {
-	//CONSOLE_ECHO( "BuildArea( #%d, %d, %d )\n", node->GetID(), width, height );
 
 	CNavNode *nwNode = node;
 	CNavNode *neNode = NULL;
@@ -1601,7 +1308,7 @@ int BuildArea( CNavNode *node, int width, int height )
 		{
 			horizNode->Cover();
 			++coveredNodes;
-			
+
 			horizNode = horizNode->GetConnectedNode( EAST );
 		}
 
@@ -1629,22 +1336,14 @@ int BuildArea( CNavNode *node, int width, int height )
 	CNavArea *area = new CNavArea( nwNode, neNode, seNode, swNode );
 	TheNavAreaList.push_back( area );
 
-	// since all internal nodes have the same attributes, set this area's attributes
 	area->SetAttributes( node->GetAttributes() );
-
-//	fprintf( fp, "f %d %d %d %d\n", nwNode->m_id, neNode->m_id, seNode->m_id, swNode->m_id );
 
 	return coveredNodes;
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * For each ladder in the map, create a navigation representation of it.
- */
 void BuildLadders( void )
 {
-	// remove any left-over ladders
 	DestroyLadders();
 
 	TraceResult result;
@@ -1653,7 +1352,6 @@ void BuildLadders( void )
 	{
 		CNavLadder *ladder = new CNavLadder;
 
-		// compute top & bottom of ladder
 		ladder->m_top.x = (entity->pev->absmin.x + entity->pev->absmax.x) / 2.0f;
 		ladder->m_top.y = (entity->pev->absmin.y + entity->pev->absmax.y) / 2.0f;
 		ladder->m_top.z = entity->pev->absmax.z;
@@ -1662,13 +1360,10 @@ void BuildLadders( void )
 		ladder->m_bottom.y = ladder->m_top.y;
 		ladder->m_bottom.z = entity->pev->absmin.z;
 
-		// determine facing - assumes "normal" runged ladder
 		float xSize = entity->pev->absmax.x - entity->pev->absmin.x;
 		float ySize = entity->pev->absmax.y - entity->pev->absmin.y;
 		if (xSize > ySize)
 		{
-			// ladder is facing north or south - determine which way
-			// "pull in" traceline from bottom and top in case ladder abuts floor and/or ceiling
 			Vector from = ladder->m_bottom + Vector( 0.0f, GenerationStepSize, GenerationStepSize );
 			Vector to = ladder->m_top + Vector( 0.0f, GenerationStepSize, -GenerationStepSize );
 
@@ -1681,7 +1376,6 @@ void BuildLadders( void )
 		}
 		else
 		{
-			// ladder is facing east or west - determine which way
 			Vector from = ladder->m_bottom + Vector( GenerationStepSize, 0.0f, GenerationStepSize );
 			Vector to = ladder->m_top + Vector( GenerationStepSize, 0.0f, -GenerationStepSize );
 
@@ -1693,14 +1387,11 @@ void BuildLadders( void )
 				ladder->m_dir = EAST;
 		}
 
-		// adjust top and bottom of ladder to make sure they are reachable
-		// (cs_office has a crate right in front of the base of a ladder)
 		Vector along = ladder->m_top - ladder->m_bottom;
 		float length = along.NormalizeInPlace();
 		Vector on, out;
 		const float minLadderClearance = 32.0f;
 
-		// adjust bottom to bypass blockages
 		const float inc = 10.0f;
 		float t;		
 		for( t = 0.0f; t <= length; t += inc )
@@ -1714,13 +1405,11 @@ void BuildLadders( void )
 
 			if (result.flFraction == 1.0f && !result.fStartSolid)
 			{
-				// found viable ladder bottom
 				ladder->m_bottom = on;
 				break;
 			}
 		}
 
-		// adjust top to bypass blockages
 		for( t = 0.0f; t <= length; t += inc )
 		{
 			on = ladder->m_top - t * along;
@@ -1732,7 +1421,6 @@ void BuildLadders( void )
 
 			if (result.flFraction == 1.0f && !result.fStartSolid)
 			{
-				// found viable ladder top
 				ladder->m_top = on;
 				break;
 			}
@@ -1743,13 +1431,8 @@ void BuildLadders( void )
 		DirectionToVector2D( ladder->m_dir, &ladder->m_dirVector );
 
 		ladder->m_entity = entity;
-		const float nearLadderRange = 75.0f;		// 50
+		const float nearLadderRange = 75.0f;
 
-		//
-		// Find naviagtion area at bottom of ladder
-		//
-
-		// get approximate postion of player on ladder
 		Vector center = ladder->m_bottom + Vector( 0, 0, GenerationStepSize );
 		AddDirectionVector( &center, ladder->m_dir, HalfHumanWidth );
 
@@ -1760,43 +1443,31 @@ void BuildLadders( void )
 		}
 		else
 		{
-			// store reference to ladder in the area
 			ladder->m_bottomArea->AddLadderUp( ladder );
 		}
 
-		//
-		// Find adjacent navigation areas at the top of the ladder
-		//
-
-		// get approximate postion of player on ladder
 		center = ladder->m_top + Vector( 0, 0, GenerationStepSize );
 		AddDirectionVector( &center, ladder->m_dir, HalfHumanWidth );
 
-		// find "ahead" area
 		ladder->m_topForwardArea = FindFirstAreaInDirection( &center, OppositeDirection( ladder->m_dir ), nearLadderRange, 120.0f, entity );
 		if (ladder->m_topForwardArea == ladder->m_bottomArea)
 			ladder->m_topForwardArea = NULL;
 
-		// find "left" area
 		ladder->m_topLeftArea = FindFirstAreaInDirection( &center, DirectionLeft( ladder->m_dir ), nearLadderRange, 120.0f, entity );
 		if (ladder->m_topLeftArea == ladder->m_bottomArea)
 			ladder->m_topLeftArea = NULL;
 
-		// find "right" area
 		ladder->m_topRightArea = FindFirstAreaInDirection( &center, DirectionRight( ladder->m_dir ), nearLadderRange, 120.0f, entity );
 		if (ladder->m_topRightArea == ladder->m_bottomArea)
 			ladder->m_topRightArea = NULL;
 
-		// find "behind" area - must look farther, since ladder is against the wall away from this area
 		ladder->m_topBehindArea = FindFirstAreaInDirection( &center, ladder->m_dir, 2.0f*nearLadderRange, 120.0f, entity );
 		if (ladder->m_topBehindArea == ladder->m_bottomArea)
 			ladder->m_topBehindArea = NULL;
 
-		// can't include behind area, since it is not used when going up a ladder
 		if (!ladder->m_topForwardArea && !ladder->m_topLeftArea && !ladder->m_topRightArea)
 			ALERT( at_console, "ERROR: Unconnected ladder top at ( %g, %g, %g )\n", ladder->m_top.x, ladder->m_top.y, ladder->m_top.z );
 
-		// store reference to ladder in the area(s)
 		if (ladder->m_topForwardArea)
 			ladder->m_topForwardArea->AddLadderDown( ladder );
 
@@ -1809,7 +1480,6 @@ void BuildLadders( void )
 		if (ladder->m_topBehindArea)
 			ladder->m_topBehindArea->AddLadderDown( ladder );
 
-		// adjust top of ladder to highest connected area
 		float topZ = -99999.9f;
 		bool topAdjusted = false;
 		CNavArea *topAreaList[4];
@@ -1836,10 +1506,6 @@ void BuildLadders( void )
 		if (topAdjusted)
 			ladder->m_top.z = topZ;
 
-		//
-		// Determine whether this ladder is "dangling" or not
-		// "Dangling" ladders are too high to go up
-		//
 		ladder->m_isDangling = false;
 		if (ladder->m_bottomArea)
 		{
@@ -1849,18 +1515,12 @@ void BuildLadders( void )
 				ladder->m_isDangling = true;
 		}
 
-		// add ladder to global list
 		TheNavLadderList.push_back( ladder );		
 
 		entity = UTIL_FindEntityByClassname( entity, "func_ladder" );
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Mark all areas that require a jump to get through them.
- * This currently relies on jump areas having extreme slope.
- */
 void MarkJumpAreas( void )
 {
 	for( NavAreaList::iterator iter = TheNavAreaList.begin(); iter != TheNavAreaList.end(); ++iter )
@@ -1868,7 +1528,6 @@ void MarkJumpAreas( void )
 		CNavArea *area = *iter;
 		Vector u, v;
 
-		// compute our unit surface normal
 		u.x = area->m_extent.hi.x - area->m_extent.lo.x;
 		u.y = 0.0f;
 		u.z = area->m_neZ - area->m_extent.lo.z;
@@ -1886,19 +1545,8 @@ void MarkJumpAreas( void )
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * This function uses the CNavNodes that have been sampled from the map to
- * generate CNavAreas - rectangular areas of "walkable" space. These areas
- * are connected to each other, allowing the AI to know how to move from
- * area to area.
- *
- * This is a "greedy" algorithm that attempts to cover the walkable area 
- * with the fewest, largest, rectangles.
- */
 void GenerateNavigationAreaMesh( void )
 {
-	// haven't yet seen a map use larger than 30...
 	int tryWidth = 50;
 	int tryHeight = 50;
 	int uncoveredNodes = CNavNode::GetListLength();
@@ -1938,7 +1586,6 @@ void GenerateNavigationAreaMesh( void )
 	extent.hi.x = -9999999999.9f;
 	extent.hi.y = -9999999999.9f;
 
-	// compute total extent
 	NavAreaList::iterator iter;
 	for( iter = TheNavAreaList.begin(); iter != TheNavAreaList.end(); ++iter )
 	{
@@ -1955,7 +1602,6 @@ void GenerateNavigationAreaMesh( void )
 			extent.hi.y = areaExtent->hi.y;
 	}
 
-	// add the areas to the grid
 	TheNavAreaGrid.Initialize( extent.lo.x, extent.hi.x, extent.lo.y, extent.hi.y );
 
 	for( iter = TheNavAreaList.begin(); iter != TheNavAreaList.end(); ++iter )
@@ -1968,10 +1614,6 @@ void GenerateNavigationAreaMesh( void )
 	MarkJumpAreas();
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return true if 'pos' is within 2D extents of area.
- */
 bool CNavArea::IsOverlapping( const Vector *pos ) const
 {
 	if (pos->x >= m_extent.lo.x && pos->x <= m_extent.hi.x &&
@@ -1981,10 +1623,6 @@ bool CNavArea::IsOverlapping( const Vector *pos ) const
 	return false;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return true if 'area' overlaps our 2D extents
- */
 bool CNavArea::IsOverlapping( const CNavArea *area ) const
 {
 	if (area->m_extent.lo.x < m_extent.hi.x && area->m_extent.hi.x > m_extent.lo.x && 
@@ -1994,10 +1632,6 @@ bool CNavArea::IsOverlapping( const CNavArea *area ) const
 	return false;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return true if 'area' overlaps our X extent
- */
 bool CNavArea::IsOverlappingX( const CNavArea *area ) const
 {
 	if (area->m_extent.lo.x < m_extent.hi.x && area->m_extent.hi.x > m_extent.lo.x)
@@ -2006,10 +1640,6 @@ bool CNavArea::IsOverlappingX( const CNavArea *area ) const
 	return false;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return true if 'area' overlaps our Y extent
- */
 bool CNavArea::IsOverlappingY( const CNavArea *area ) const
 {
 	if (area->m_extent.lo.y < m_extent.hi.y && area->m_extent.hi.y > m_extent.lo.y)
@@ -2018,20 +1648,13 @@ bool CNavArea::IsOverlappingY( const CNavArea *area ) const
 	return false;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return true if given point is on or above this area, but no others
- */
 bool CNavArea::Contains( const Vector *pos ) const
 {
-	// check 2D overlap
 	if (!IsOverlapping( pos ))
 		return false;
 
-	// the point overlaps us, check that it is above us, but not above any areas that overlap us
 	float ourZ = GetZ( pos );
 
-	// if we are above this point, fail
 	if (ourZ > pos->z)
 		return false;
 
@@ -2039,24 +1662,20 @@ bool CNavArea::Contains( const Vector *pos ) const
 	{
 		const CNavArea *area = *iter;
 
-		// skip self
 		if (area == this)
 			continue;
 
-		// check 2D overlap
 		if (!area->IsOverlapping( pos ))
 			continue;
 
 		float theirZ = area->GetZ( pos );
 		if (theirZ > pos->z)
 		{
-			// they are above the point
 			continue;
 		}
 
 		if (theirZ > ourZ)
 		{
-			// we are below an area that is closer underneath the point
 			return false;
 		}
 	}
@@ -2064,15 +1683,10 @@ bool CNavArea::Contains( const Vector *pos ) const
 	return true;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return true if this area and given area are approximately co-planar
- */
 bool CNavArea::IsCoplanar( const CNavArea *area ) const
 {
 	Vector u, v;
 
-	// compute our unit surface normal
 	u.x = m_extent.hi.x - m_extent.lo.x;
 	u.y = 0.0f;
 	u.z = m_neZ - m_extent.lo.z;
@@ -2085,7 +1699,6 @@ bool CNavArea::IsCoplanar( const CNavArea *area ) const
 	normal.NormalizeInPlace();
 
 
-	// compute their unit surface normal
 	u.x = area->m_extent.hi.x - area->m_extent.lo.x;
 	u.y = 0.0f;
 	u.z = area->m_neZ - area->m_extent.lo.z;
@@ -2097,38 +1710,29 @@ bool CNavArea::IsCoplanar( const CNavArea *area ) const
 	Vector otherNormal = CrossProduct( u, v );
 	otherNormal.NormalizeInPlace();
 
-	// can only merge areas that are nearly planar, to ensure areas do not differ from underlying geometry much
-	const float tolerance = 0.99f; // 0.7071f;		// 0.9
+	const float tolerance = 0.99f;
 	if (DotProduct( normal, otherNormal ) > tolerance)
 		return true;
 
 	return false;	
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return Z of area at (x,y) of 'pos'
- * Trilinear interpolation of Z values at quad edges.
- * NOTE: pos->z is not used.
- */
 float CNavArea::GetZ( const Vector *pos ) const
 {
 	float dx = m_extent.hi.x - m_extent.lo.x;
 	float dy = m_extent.hi.y - m_extent.lo.y;
 
-	// guard against division by zero due to degenerate areas
 	if (dx == 0.0f || dy == 0.0f)
 		return m_neZ;
 
 	float u = (pos->x - m_extent.lo.x) / dx;
 	float v = (pos->y - m_extent.lo.y) / dy;
 
-	// clamp Z values to (x,y) volume
 	if (u < 0.0f)
 		u = 0.0f;
 	else if (u > 1.0f)
 		u = 1.0f;
-		
+
 	if (v < 0.0f)
 		v = 0.0f;
 	else if (v > 1.0f)
@@ -2136,7 +1740,7 @@ float CNavArea::GetZ( const Vector *pos ) const
 
 	float northZ = m_extent.lo.z + u * (m_neZ - m_extent.lo.z);
 	float southZ = m_swZ + u * (m_extent.hi.z - m_swZ);
-	
+
 	return northZ + v * (southZ - northZ);
 }
 
@@ -2147,11 +1751,6 @@ float CNavArea::GetZ( float x, float y ) const
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return closest point to 'pos' on 'area'.
- * Returned point is in 'close'.
- */
 void CNavArea::GetClosestPointOnArea( const Vector *pos, Vector *close ) const
 {
 	const Extent *extent = GetExtent();
@@ -2160,18 +1759,15 @@ void CNavArea::GetClosestPointOnArea( const Vector *pos, Vector *close ) const
 	{
 		if (pos->y < extent->lo.y)
 		{
-			// position is north-west of area
 			*close = extent->lo;
 		}
 		else if (pos->y > extent->hi.y)
 		{
-			// position is south-west of area
 			close->x = extent->lo.x;
 			close->y = extent->hi.y;
 		}
 		else
 		{
-			// position is west of area
 			close->x = extent->lo.x;
 			close->y = pos->y;
 		}
@@ -2180,47 +1776,37 @@ void CNavArea::GetClosestPointOnArea( const Vector *pos, Vector *close ) const
 	{
 		if (pos->y < extent->lo.y)
 		{
-			// position is north-east of area
 			close->x = extent->hi.x;
 			close->y = extent->lo.y;
 		}
 		else if (pos->y > extent->hi.y)
 		{
-			// position is south-east of area
 			*close = extent->hi;
 		}
 		else
 		{
-			// position is east of area
 			close->x = extent->hi.x;
 			close->y = pos->y;
 		}
 	}
 	else if (pos->y < extent->lo.y)
 	{
-		// position is north of area
 		close->x = pos->x;
 		close->y = extent->lo.y;
 	}
 	else if (pos->y > extent->hi.y)
 	{
-		// position is south of area
 		close->x = pos->x;
 		close->y = extent->hi.y;
 	}
 	else
 	{
-		// position is inside of area - it is the 'closest point' to itself
 		*close = *pos;
 	}
 
 	close->z = GetZ( close );
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return shortest distance squared between point and this area
- */
 float CNavArea::GetDistanceSquaredToPoint( const Vector *pos ) const
 {
 	const Extent *extent = GetExtent();
@@ -2229,12 +1815,10 @@ float CNavArea::GetDistanceSquaredToPoint( const Vector *pos ) const
 	{
 		if (pos->y < extent->lo.y)
 		{
-			// position is north-west of area
 			return (extent->lo - *pos).LengthSquared();
 		}
 		else if (pos->y > extent->hi.y)
 		{
-			// position is south-west of area
 			Vector d;
 			d.x = extent->lo.x - pos->x;
 			d.y = extent->hi.y - pos->y;
@@ -2243,7 +1827,6 @@ float CNavArea::GetDistanceSquaredToPoint( const Vector *pos ) const
 		}
 		else
 		{
-			// position is west of area
 			float d = extent->lo.x - pos->x;
 			return d * d;
 		}
@@ -2252,7 +1835,6 @@ float CNavArea::GetDistanceSquaredToPoint( const Vector *pos ) const
 	{
 		if (pos->y < extent->lo.y)
 		{
-			// position is north-east of area
 			Vector d;
 			d.x = extent->hi.x - pos->x;
 			d.y = extent->lo.y - pos->y;
@@ -2261,31 +1843,26 @@ float CNavArea::GetDistanceSquaredToPoint( const Vector *pos ) const
 		}
 		else if (pos->y > extent->hi.y)
 		{
-			// position is south-east of area
 			return (extent->hi - *pos).LengthSquared();
 		}
 		else
 		{
-			// position is east of area
 			float d = pos->z - extent->hi.x;
 			return d * d;
 		}
 	}
 	else if (pos->y < extent->lo.y)
 	{
-		// position is north of area
 		float d = extent->lo.y - pos->y;
 		return d * d;
 	}
 	else if (pos->y > extent->hi.y)
 	{
-		// position is south of area
 		float d = pos->y - extent->hi.y;
 		return d * d;
 	}
 	else
 	{
-		// position is inside of 2D extent of area - find delta Z
 		float z = GetZ( pos );
 		float d = z - pos->z;
 		return d * d;
@@ -2294,7 +1871,6 @@ float CNavArea::GetDistanceSquaredToPoint( const Vector *pos ) const
 
 
 
-//--------------------------------------------------------------------------------------------------------------
 CNavArea *CNavArea::GetRandomAdjacentArea( NavDirType dir ) const
 {
 	int count = m_connect[ dir ].size();
@@ -2313,12 +1889,6 @@ CNavArea *CNavArea::GetRandomAdjacentArea( NavDirType dir ) const
 	return NULL;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Compute "portal" between to adjacent areas. 
- * Return center of portal opening, and half-width defining sides of portal from center.
- * NOTE: center->z is unset.
- */
 void CNavArea::ComputePortal( const CNavArea *to, NavDirType dir, Vector *center, float *halfWidth ) const
 {
 	if (dir == NORTH || dir == SOUTH)
@@ -2331,7 +1901,6 @@ void CNavArea::ComputePortal( const CNavArea *to, NavDirType dir, Vector *center
 		float left = max( m_extent.lo.x, to->m_extent.lo.x );
 		float right = min( m_extent.hi.x, to->m_extent.hi.x );
 
-		// clamp to our extent in case areas are disjoint
 		if (left < m_extent.lo.x)
 			left = m_extent.lo.x;
 		else if (left > m_extent.hi.x)
@@ -2345,7 +1914,7 @@ void CNavArea::ComputePortal( const CNavArea *to, NavDirType dir, Vector *center
 		center->x = (left + right)/2.0f;
 		*halfWidth = (right - left)/2.0f;
 	}
-	else	// EAST or WEST
+	else
 	{
 		if (dir == WEST)
 			center->x = m_extent.lo.x;
@@ -2355,7 +1924,6 @@ void CNavArea::ComputePortal( const CNavArea *to, NavDirType dir, Vector *center
 		float top = max( m_extent.lo.y, to->m_extent.lo.y );
 		float bottom = min( m_extent.hi.y, to->m_extent.hi.y );
 
-		// clamp to our extent in case areas are disjoint
 		if (top < m_extent.lo.y)
 			top = m_extent.lo.y;
 		else if (top > m_extent.hi.y)
@@ -2371,10 +1939,6 @@ void CNavArea::ComputePortal( const CNavArea *to, NavDirType dir, Vector *center
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Compute closest point within the "portal" between to adjacent areas. 
- */
 void CNavArea::ComputeClosestPointInPortal( const CNavArea *to, NavDirType dir, const Vector *fromPos, Vector *closePos ) const
 {
 	const float margin = GenerationStepSize/2.0f;
@@ -2389,7 +1953,6 @@ void CNavArea::ComputeClosestPointInPortal( const CNavArea *to, NavDirType dir, 
 		float left = max( m_extent.lo.x, to->m_extent.lo.x );
 		float right = min( m_extent.hi.x, to->m_extent.hi.x );
 
-		// clamp to our extent in case areas are disjoint
 		if (left < m_extent.lo.x)
 			left = m_extent.lo.x;
 		else if (left > m_extent.hi.x)
@@ -2400,11 +1963,9 @@ void CNavArea::ComputeClosestPointInPortal( const CNavArea *to, NavDirType dir, 
 		else if (right > m_extent.hi.x)
 			right = m_extent.hi.x;
 
-		// keep margin if against edge
 		const float leftMargin = (to->IsEdge( WEST )) ? (left + margin) : left;
 		const float rightMargin = (to->IsEdge( EAST )) ? (right - margin) : right;
 
-		// limit x to within portal
 		if (fromPos->x < leftMargin)
 			closePos->x = leftMargin;
 		else if (fromPos->x > rightMargin)
@@ -2413,7 +1974,7 @@ void CNavArea::ComputeClosestPointInPortal( const CNavArea *to, NavDirType dir, 
 			closePos->x = fromPos->x;
 
 	}
-	else	// EAST or WEST
+	else
 	{
 		if (dir == WEST)
 			closePos->x = m_extent.lo.x;
@@ -2423,7 +1984,6 @@ void CNavArea::ComputeClosestPointInPortal( const CNavArea *to, NavDirType dir, 
 		float top = max( m_extent.lo.y, to->m_extent.lo.y );
 		float bottom = min( m_extent.hi.y, to->m_extent.hi.y );
 
-		// clamp to our extent in case areas are disjoint
 		if (top < m_extent.lo.y)
 			top = m_extent.lo.y;
 		else if (top > m_extent.hi.y)
@@ -2434,11 +1994,9 @@ void CNavArea::ComputeClosestPointInPortal( const CNavArea *to, NavDirType dir, 
 		else if (bottom > m_extent.hi.y)
 			bottom = m_extent.hi.y;
 
-		// keep margin if against edge
 		const float topMargin = (to->IsEdge( NORTH )) ? (top + margin) : top;
 		const float bottomMargin = (to->IsEdge( SOUTH )) ? (bottom - margin) : bottom;
 
-		// limit y to within portal
 		if (fromPos->y < topMargin)
 			closePos->y = topMargin;
 		else if (fromPos->y > bottomMargin)
@@ -2448,10 +2006,6 @@ void CNavArea::ComputeClosestPointInPortal( const CNavArea *to, NavDirType dir, 
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return true if there are no bi-directional links on the given side
- */
 bool CNavArea::IsEdge( NavDirType dir ) const
 {
 	for( NavConnectList::const_iterator it = m_connect[ dir ].begin(); it != m_connect[ dir ].end(); ++it )
@@ -2466,10 +2020,6 @@ bool CNavArea::IsEdge( NavDirType dir ) const
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return direction from this area to the given point
- */
 NavDirType CNavArea::ComputeDirection( Vector *point ) const
 {
 	if (point->x >= m_extent.lo.x && point->x <= m_extent.hi.x)
@@ -2487,7 +2037,6 @@ NavDirType CNavArea::ComputeDirection( Vector *point ) const
 			return EAST;
 	}
 
-	// find closest direction
 	Vector to = *point - m_center;
 
 	if (abs(to.x) > abs(to.y))
@@ -2506,10 +2055,6 @@ NavDirType CNavArea::ComputeDirection( Vector *point ) const
 	return NUM_DIRECTIONS;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Draw area for debugging
- */
 void CNavArea::Draw( byte red, byte green, byte blue, int duration )
 {
 	Vector nw, ne, sw, se;
@@ -2578,10 +2123,6 @@ void CNavArea::Draw( byte red, byte green, byte blue, int duration )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Draw selected corner for debugging
- */
 void CNavArea::DrawMarkedCorner( NavCornerType corner, byte red, byte green, byte blue, int duration )
 {
 	Vector nw, ne, sw, se;
@@ -2627,16 +2168,10 @@ void CNavArea::DrawMarkedCorner( NavCornerType corner, byte red, byte green, byt
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Add to open list in decreasing value order
- */
 void CNavArea::AddToOpenList( void )
 {
-	// mark as being on open list for quick check
 	m_openMarker = m_masterMarker;
 
-	// if list is empty, add and return
 	if (m_openList == NULL)
 	{
 		m_openList = this;
@@ -2645,7 +2180,6 @@ void CNavArea::AddToOpenList( void )
 		return;
 	}
 
-	// insert self in ascending cost order
 	CNavArea *area, *last = NULL;
 	for( area = m_openList; area; area = area->m_nextOpen )
 	{
@@ -2657,7 +2191,6 @@ void CNavArea::AddToOpenList( void )
 
 	if (area)
 	{
-		// insert before this area
 		this->m_prevOpen = area->m_prevOpen;
 		if (this->m_prevOpen)
 			this->m_prevOpen->m_nextOpen = this;
@@ -2669,7 +2202,6 @@ void CNavArea::AddToOpenList( void )
 	}
 	else
 	{
-		// append to end of list
 		last->m_nextOpen = this;
 
 		this->m_prevOpen = last;
@@ -2677,18 +2209,11 @@ void CNavArea::AddToOpenList( void )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * A smaller value has been found, update this area on the open list
- * @todo "bubbling" does unnecessary work, since the order of all other nodes will be unchanged - only this node is altered
- */
 void CNavArea::UpdateOnOpenList( void )
 {
-	// since value can only decrease, bubble this area up from current spot
 	while( m_prevOpen && 
 				 this->GetTotalCost() < m_prevOpen->GetTotalCost() )
 	{
-		// swap position with predecessor
 		CNavArea *other = m_prevOpen;
 		CNavArea *before = other->m_prevOpen;
 		CNavArea *after  = this->m_nextOpen;
@@ -2709,7 +2234,6 @@ void CNavArea::UpdateOnOpenList( void )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
 void CNavArea::RemoveFromOpenList( void )
 {
 	if (m_prevOpen)
@@ -2720,27 +2244,16 @@ void CNavArea::RemoveFromOpenList( void )
 	if (m_nextOpen)
 		m_nextOpen->m_prevOpen = m_prevOpen;
 
-	// zero is an invalid marker
 	m_openMarker = 0;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Clears the open and closed lists for a new search
- */
 void CNavArea::ClearSearchLists( void )
 {
-	// effectively clears all open list pointers and closed flags
 	CNavArea::MakeNewMarker();
 
 	m_openList = NULL;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return the coordinates of the area's corner.
- * NOTE: Do not retain the returned pointer - it is temporary.
- */
 const Vector *CNavArea::GetCorner( NavCornerType corner ) const
 {
 	static Vector pos;
@@ -2769,10 +2282,6 @@ const Vector *CNavArea::GetCorner( NavCornerType corner ) const
 	return NULL;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Returns true if an existing hiding spot is too close to given position
- */
 bool CNavArea::IsHidingSpotCollision( const Vector *pos ) const
 {
 	const float collisionRange = 30.0f;
@@ -2788,7 +2297,6 @@ bool CNavArea::IsHidingSpotCollision( const Vector *pos ) const
 	return false;
 }
 
-//--------------------------------------------------------------------------------------------------------------
 bool IsHidingSpotInCover( const Vector *spot )
 {
 	int coverCount = 0;
@@ -2799,7 +2307,6 @@ bool IsHidingSpotInCover( const Vector *spot )
 
 	Vector to;
 
-	// if we are crouched underneath something, that counts as good cover
 	to = from + Vector( 0, 0, 20.0f );
 	UTIL_TraceLine( from, to, ignore_monsters, NULL, &result );
 	if (result.flFraction != 1.0f)
@@ -2814,12 +2321,10 @@ bool IsHidingSpotInCover( const Vector *spot )
 
 		UTIL_TraceLine( from, to, ignore_monsters, NULL, &result );
 
-		// if traceline hit something, it hit "cover"
 		if (result.flFraction != 1.0f)
 			++coverCount;
 	}
 
-	// if more than half of the circle has no cover, the spot is not "in cover"
 	const int halfCover = 8;
 	if (coverCount < halfCover)
 		return false;
@@ -2827,10 +2332,6 @@ bool IsHidingSpotInCover( const Vector *spot )
 	return true;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Analyze local area neighborhood to find "hiding spots" for this area
- */
 void CNavArea::ComputeHidingSpots( void )
 {
 	struct
@@ -2839,7 +2340,6 @@ void CNavArea::ComputeHidingSpots( void )
 	}
 	extent;
 
-	// "jump areas" cannot have hiding spots
 	if (GetAttributes() & NAV_JUMP)
 		return;
 
@@ -2849,7 +2349,6 @@ void CNavArea::ComputeHidingSpots( void )
 
 	const float cornerSize = 20.0f;
 
-	// for each direction, find extents of adjacent areas along the wall
 	for( int d=0; d<NUM_DIRECTIONS; ++d )
 	{
 		extent.lo = 999999.9f;
@@ -2861,12 +2360,9 @@ void CNavArea::ComputeHidingSpots( void )
 		{
 			NavConnect connect = *iter;
 
-			// if connection is only one-way, it's a "jump down" connection (ie: a discontinuity that may mean cover) 
-			// ignore it
 			if (connect.area->IsConnected( this, OppositeDirection( static_cast<NavDirType>( d ) ) ) == false)
 				continue;
 
-			// ignore jump areas
 			if (connect.area->GetAttributes() & NAV_JUMP)
 				continue;
 
@@ -2924,7 +2420,6 @@ void CNavArea::ComputeHidingSpots( void )
 		}
 	}
 
-	// if a corner count is 2, then it really is a corner (walls on both sides)
 	float offset = 12.5f;
 
 	if (cornerCount[ NORTH_WEST ] == 2)
@@ -2956,13 +2451,9 @@ void CNavArea::ComputeHidingSpots( void )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Determine how much walkable area we can see from the spot, and how far away we can see.
- */
 void ClassifySniperSpot( HidingSpot *spot )
 {
-	Vector eye = *spot->GetPosition() + Vector( 0, 0, HalfHumanHeight );		// assume we are crouching
+	Vector eye = *spot->GetPosition() + Vector( 0, 0, HalfHumanHeight );
 	Vector walkable;
 	TraceResult result;
 
@@ -2977,21 +2468,17 @@ void ClassifySniperSpot( HidingSpot *spot )
 
 		const Extent *extent = area->GetExtent();
 
-		// scan this area
 		for( walkable.y = extent->lo.y + GenerationStepSize/2.0f; walkable.y < extent->hi.y; walkable.y += GenerationStepSize )
 		{
 			for( walkable.x = extent->lo.x + GenerationStepSize/2.0f; walkable.x < extent->hi.x; walkable.x += GenerationStepSize )
 			{
 				walkable.z = area->GetZ( &walkable ) + HalfHumanHeight;
-				
-				// check line of sight
+
 				UTIL_TraceLine( eye, walkable, ignore_monsters, ignore_glass, NULL, &result );
 
 				if (result.flFraction == 1.0f && !result.fStartSolid)
 				{
-					// can see this spot
 
-					// keep track of how far we can see
 					float rangeSq = (eye - walkable).LengthSquared();
 					if (rangeSq > farthestRangeSq)
 					{
@@ -2999,8 +2486,6 @@ void ClassifySniperSpot( HidingSpot *spot )
 
 						if (rangeSq >= minSniperRangeSq)
 						{
-							// this is a sniper spot
-							// determine how good of a sniper spot it is by keeping track of the snipable area
 							if (found)
 							{
 								if (walkable.x < sniperExtent.lo.x)
@@ -3028,7 +2513,6 @@ void ClassifySniperSpot( HidingSpot *spot )
 
 	if (found)
 	{
-		// if we can see a large snipable area, it is an "ideal" spot
 		float snipableArea = sniperExtent.Area();
 
 		const float minIdealSniperArea = 200.0f * 200.0f;
@@ -3042,10 +2526,6 @@ void ClassifySniperSpot( HidingSpot *spot )
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Analyze local area neighborhood to find "sniper spots" for this area
- */
 void CNavArea::ComputeSniperSpots( void )
 {
 	if (cv_bot_quicksave.value > 0.0f)
@@ -3059,10 +2539,6 @@ void CNavArea::ComputeSniperSpots( void )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Given the areas we are moving between, return the spots we will encounter
- */
 SpotEncounter *CNavArea::GetSpotEncounter( const CNavArea *from, const CNavArea *to )
 {
 	if (from && to)
@@ -3081,10 +2557,6 @@ SpotEncounter *CNavArea::GetSpotEncounter( const CNavArea *from, const CNavArea 
 	return NULL;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Add spot encounter data when moving from area to area
- */
 void CNavArea::AddSpotEncounters( const CNavArea *from, NavDirType fromDir, const CNavArea *to, NavDirType toDir )
 {
 	SpotEncounter e;
@@ -3103,41 +2575,34 @@ void CNavArea::AddSpotEncounters( const CNavArea *from, NavDirType fromDir, cons
 	e.path.from.z = from->GetZ( &e.path.from ) + eyeHeight;
 	e.path.to.z = to->GetZ( &e.path.to ) + eyeHeight;
 
-	// step along ray and track which spots can be seen
 	Vector dir = e.path.to - e.path.from;
 	float length = dir.NormalizeInPlace();
 
-	// create unique marker to flag used spots
 	HidingSpot::ChangeMasterMarker();
 
-	const float stepSize = 25.0f;		// 50
-	const float seeSpotRange = 2000.0f;	// 3000
+	const float stepSize = 25.0f;
+	const float seeSpotRange = 2000.0f;
 	TraceResult result;
 
 	Vector eye, delta;
 	HidingSpot *spot;
 	SpotOrder spotOrder;
 
-	// step along path thru this area
 	bool done = false;
 	for( float along = 0.0f; !done; along += stepSize )
 	{
-		// make sure we check the endpoint of the path segment
 		if (along >= length)
 		{
 			along = length;
 			done = true;
 		}
 
-		// move the eyepoint along the path segment
 		eye = e.path.from + along * dir;
 
-		// check each hiding spot for visibility
 		for( HidingSpotList::iterator iter = TheHidingSpotList.begin(); iter != TheHidingSpotList.end(); ++iter )
 		{
 			spot = *iter;
 
-			// only look at spots with cover (others are out in the open and easily seen)
 			if (!spot->HasGoodCover())
 				continue;
 
@@ -3150,45 +2615,32 @@ void CNavArea::AddSpotEncounters( const CNavArea *from, NavDirType fromDir, cons
 			delta.y = spotPos->y - eye.y;
 			delta.z = (spotPos->z + eyeHeight) - eye.z;
 
-			// check if in range
 			if (delta.IsLengthGreaterThan( seeSpotRange ))
 				continue;
 
-			// check if we have LOS
 			UTIL_TraceLine( eye, Vector( spotPos->x, spotPos->y, spotPos->z + HalfHumanHeight ), ignore_monsters, ignore_glass, NULL, &result );
 			if (result.flFraction != 1.0f)
 				continue;
 
-			// if spot is in front of us along our path, ignore it
 			delta.NormalizeInPlace();
 			float dot = DotProduct( dir, delta );
 			if (dot < 0.7071f && dot > -0.7071f)
 			{
-				// we only want to keep spots that BECOME visible as we walk past them
-				// therefore, skip ALL visible spots at the start of the path segment
 				if (along > 0.0f)
 				{
-					// add spot to encounter
 					spotOrder.spot = spot;
 					spotOrder.t = along/length;
 					e.spotList.push_back( spotOrder );
 				}
 			}
 
-			// mark spot as encountered
 			spot->Mark();
 		}
 	}
 
-	// add encounter to list
 	m_spotEncounterList.push_back( e );
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Compute "spot encounter" data. This is an ordered list of spots to look at 
- * for each possible path thru a nav area.
- */
 void CNavArea::ComputeSpotEncounters( void )
 {
 	m_spotEncounterList.clear();
@@ -3196,14 +2648,12 @@ void CNavArea::ComputeSpotEncounters( void )
 	if (cv_bot_quicksave.value > 0.0f)
 		return;
 
-	// for each adjacent area
 	for( int fromDir=0; fromDir<NUM_DIRECTIONS; ++fromDir )
 	{
 		for( NavConnectList::iterator fromIter = m_connect[ fromDir ].begin(); fromIter != m_connect[ fromDir ].end(); ++fromIter )
 		{
 			NavConnect *fromCon = &(*fromIter);
 
-			// compute encounter data for path to each adjacent area
 			for( int toDir=0; toDir<NUM_DIRECTIONS; ++toDir )
 			{
 				for( NavConnectList::iterator toIter = m_connect[ toDir ].begin(); toIter != m_connect[ toDir ].end(); ++toIter )
@@ -3213,7 +2663,6 @@ void CNavArea::ComputeSpotEncounters( void )
 					if (toCon == fromCon)
 						continue;
 
-					// just do our direction, as we'll loop around for other direction
 					AddSpotEncounters( fromCon->area, (NavDirType)fromDir, toCon->area, (NavDirType)toDir );
 				}
 			}
@@ -3221,13 +2670,8 @@ void CNavArea::ComputeSpotEncounters( void )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Decay the danger values
- */
 void CNavArea::DecayDanger( void )
 {
-	// one kill == 1.0, which we will forget about in two minutes
 	const float decayRate = 1.0f / 120.0f;
 
 	for( int i=0; i<MAX_AREA_TEAMS; ++i )
@@ -3239,38 +2683,24 @@ void CNavArea::DecayDanger( void )
 		if (m_danger[i] < 0.0f)
 			m_danger[i] = 0.0f;
 
-		// update timestamp
 		m_dangerTimestamp[i] = gpGlobals->time;
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Increase the danger of this area for the given team
- */
 void CNavArea::IncreaseDanger( int teamID, float amount )
 {
-	// before we add the new value, decay what's there
 	DecayDanger();
 
 	m_danger[ teamID ] += amount;
 	m_dangerTimestamp[ teamID ] = gpGlobals->time;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return the danger of this area (decays over time)
- */
 float CNavArea::GetDanger( int teamID )
 {
 	DecayDanger();
 	return m_danger[ teamID ];
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Increase the danger of nav areas containing and near the given position
- */
 void IncreaseDangerNearby( int teamID, float amount, CNavArea *startArea, const Vector *pos, float maxRadius )
 {
 	if (startArea == NULL)
@@ -3286,10 +2716,8 @@ void IncreaseDangerNearby( int teamID, float amount, CNavArea *startArea, const 
 
 	while( !CNavArea::IsOpenListEmpty() )
 	{
-		// get next area to check
 		CNavArea *area = CNavArea::PopOpenList();
-		
-		// area has no hiding spots, explore adjacent areas
+
 		for( int dir=0; dir<NUM_DIRECTIONS; ++dir )
 		{
 			int count = area->GetAdjacentCount( (NavDirType)dir );
@@ -3299,7 +2727,6 @@ void IncreaseDangerNearby( int teamID, float amount, CNavArea *startArea, const 
 
 				if (!adjArea->IsMarked())
 				{
-					// compute distance from danger source
 					float cost = (*adjArea->GetCenter() - *pos).Length();
 					if (cost <= maxRadius)
 					{
@@ -3314,10 +2741,6 @@ void IncreaseDangerNearby( int teamID, float amount, CNavArea *startArea, const 
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Show danger levels for debugging
- */
 void DrawDanger( void )
 {
 	for( NavAreaList::iterator iter = TheNavAreaList.begin(); iter != TheNavAreaList.end(); ++iter )
@@ -3349,15 +2772,10 @@ void DrawDanger( void )
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * If a player is at the given spot, return true
- */
 bool IsSpotOccupied( CBaseEntity *me, const Vector *pos )
 {
-	const float closeRange = 75.0f;		// 50
+	const float closeRange = 75.0f;
 
-	// is there a player in this spot
 	float range;
 	CBasePlayer *player = UTIL_GetClosestPlayer( pos, &range );
 
@@ -3367,7 +2785,6 @@ bool IsSpotOccupied( CBaseEntity *me, const Vector *pos )
 			return true;
 	}
 
-	// is there is a hostage in this spot
 	if (g_pHostages)
 	{
 		CHostage *hostage = g_pHostages->GetClosestHostage( *pos, &range );
@@ -3378,7 +2795,6 @@ bool IsSpotOccupied( CBaseEntity *me, const Vector *pos )
 	return false;
 }
 
-//--------------------------------------------------------------------------------------------------------------
 class CollectHidingSpotsFunctor
 {
 public:
@@ -3397,13 +2813,11 @@ public:
 
 	bool operator() ( CNavArea *area )
 	{
-		// if a place is specified, only consider hiding spots from areas in that place
 		if (m_place != UNDEFINED_PLACE && area->GetPlace() != m_place)
 			return true;
 
-		// collect all the hiding spots in this area
 		const HidingSpotList *list = area->GetHidingSpotList();
-		
+
 		for( HidingSpotList::const_iterator iter = list->begin(); iter != list->end() && m_count < MAX_SPOTS; ++iter )
 		{
 			const HidingSpot *spot = *iter;
@@ -3415,36 +2829,27 @@ public:
 					continue;
 			}
 
-			// make sure hiding spot is in range
 			if (m_range > 0.0f)
 				if ((*spot->GetPosition() - *m_origin).IsLengthGreaterThan( m_range ))
 					continue;
 
-			// if a Player is using this hiding spot, don't consider it
 			if (IsSpotOccupied( m_me, spot->GetPosition() ))
 			{
-				// player is in hiding spot
-				/// @todo Check if player is moving or sitting still
 				continue;
 			}
 
-			// only collect hiding spots with matching flags
 			if (m_flags & spot->GetFlags())
 			{
 				m_hidingSpot[ m_count++ ] = spot->GetPosition();
 			}
 		}
 
-		// if we've filled up, stop searching
 		if (m_count == MAX_SPOTS)
 			return false;
 
 		return true;
 	}
 
-	/**
-	 * Remove the spot at index "i"
-	 */
 	void RemoveSpot( int i )
 	{
 		if (m_count == 0)
@@ -3469,17 +2874,11 @@ public:
 	bool m_useCrouchAreas;
 };
 
-/**
- * Do a breadth-first search to find a nearby hiding spot and return it.
- * Don't pick a hiding spot that a Player is currently occupying.
- * @todo Clean up this mess
- */
 const Vector *FindNearbyHidingSpot( CBaseEntity *me, const Vector *pos, CNavArea *startArea, float maxRange, bool isSniper, bool useNearest )
 {
 	if (startArea == NULL)
 		return NULL;
 
-	// collect set of nearby hiding spots
 	if (isSniper)
 	{
 		CollectHidingSpotsFunctor collector( me, pos, maxRange, HidingSpot::IDEAL_SNIPER_SPOT );
@@ -3492,7 +2891,6 @@ const Vector *FindNearbyHidingSpot( CBaseEntity *me, const Vector *pos, CNavArea
 		}
 		else
 		{
-			// no ideal sniping spots, look for "good" sniping spots
 			CollectHidingSpotsFunctor collector( me, pos, maxRange, HidingSpot::GOOD_SNIPER_SPOT );
 			SearchSurroundingAreas( startArea, pos, collector, maxRange );
 
@@ -3502,11 +2900,9 @@ const Vector *FindNearbyHidingSpot( CBaseEntity *me, const Vector *pos, CNavArea
 				return collector.m_hidingSpot[ which ];
 			}
 
-			// no sniping spots at all.. fall through and pick a normal hiding spot
 		}
 	}
 
-	// collect hiding spots with decent "cover"
 	CollectHidingSpotsFunctor collector( me, pos, maxRange, HidingSpot::IN_COVER );
 	SearchSurroundingAreas( startArea, pos, collector, maxRange );
 
@@ -3515,7 +2911,6 @@ const Vector *FindNearbyHidingSpot( CBaseEntity *me, const Vector *pos, CNavArea
 
 	if (useNearest)
 	{
-		// return closest hiding spot
 		const Vector *closest = NULL;
 		float closeRangeSq = 9999999999.9f;
 		for( int i=0; i<collector.m_count; ++i )
@@ -3531,19 +2926,13 @@ const Vector *FindNearbyHidingSpot( CBaseEntity *me, const Vector *pos, CNavArea
 		return closest;
 	}
 
-	// select a hiding spot at random
 	int which = RANDOM_LONG( 0, collector.m_count-1 );
 	return collector.m_hidingSpot[ which ];
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Select a random hiding spot among the nav areas that are tagged with the given place
- */
 const Vector *FindRandomHidingSpot( CBaseEntity *me, Place place, bool isSniper )
 {
-	// collect set of nearby hiding spots
 	if (isSniper)
 	{
 		CollectHidingSpotsFunctor collector( me, NULL, -1.0f, HidingSpot::IDEAL_SNIPER_SPOT, place );
@@ -3556,7 +2945,6 @@ const Vector *FindRandomHidingSpot( CBaseEntity *me, Place place, bool isSniper 
 		}
 		else
 		{
-			// no ideal sniping spots, look for "good" sniping spots
 			CollectHidingSpotsFunctor collector( me, NULL, -1.0f, HidingSpot::GOOD_SNIPER_SPOT, place );
 			ForAllAreas( collector );
 
@@ -3566,28 +2954,19 @@ const Vector *FindRandomHidingSpot( CBaseEntity *me, Place place, bool isSniper 
 				return collector.m_hidingSpot[ which ];
 			}
 
-			// no sniping spots at all.. fall through and pick a normal hiding spot
 		}
 	}
 
-	// collect hiding spots with decent "cover"
 	CollectHidingSpotsFunctor collector( me, NULL, -1.0f, HidingSpot::IN_COVER, place );
 	ForAllAreas( collector );
 
 	if (collector.m_count == 0)
 		return NULL;
 
-	// select a hiding spot at random
 	int which = RANDOM_LONG( 0, collector.m_count-1 );
 	return collector.m_hidingSpot[ which ];
 }
 
-//--------------------------------------------------------------------------------------------------------------------
-/**
- * Return true if moving from "start" to "finish" will cross a player's line of fire.
- * The path from "start" to "finish" is assumed to be a straight line.
- * "start" and "finish" are assumed to be points on the ground.
- */
 bool IsCrossingLineOfFire( const Vector &start, const Vector &finish, CBaseEntity *ignore, int ignoreTeam  )
 {
 	for ( int p=1; p <= gpGlobals->maxClients; ++p )
@@ -3606,7 +2985,6 @@ bool IsCrossingLineOfFire( const Vector &start, const Vector &finish, CBaseEntit
 		if (ignoreTeam && player->m_iTeam == ignoreTeam)
 			continue;
 
-		// compute player's unit aiming vector 
 		UTIL_MakeVectors( player->pev->v_angle + player->pev->punchangle );
 
 		const float longRange = 5000.0f;
@@ -3615,7 +2993,6 @@ bool IsCrossingLineOfFire( const Vector &start, const Vector &finish, CBaseEntit
 		Vector result;
 		if (IsIntersecting2D( start, finish, player->pev->origin, playerTarget, &result ))
 		{
-			// simple check to see if intersection lies in the Z range of the path
 			float loZ, hiZ;
 
 			if (start.z < finish.z)
@@ -3637,39 +3014,28 @@ bool IsCrossingLineOfFire( const Vector &start, const Vector &finish, CBaseEntit
 	return false;
 }
 
-//--------------------------------------------------------------------------------------------------------------------
-/**
- * Select a nearby retreat spot.
- * Don't pick a hiding spot that a Player is currently occupying.
- * If "avoidTeam" is nonzero, avoid getting close to members of that team.
- */
 const Vector *FindNearbyRetreatSpot( CBaseEntity *me, const Vector *start, CNavArea *startArea, float maxRange, int avoidTeam, bool useCrouchAreas )
 {
 	if (startArea == NULL)
 		return NULL;
 
-	// collect hiding spots with decent "cover"
 	CollectHidingSpotsFunctor collector( me, start, maxRange, HidingSpot::IN_COVER, UNDEFINED_PLACE, useCrouchAreas );
 	SearchSurroundingAreas( startArea, start, collector, maxRange );
 
 	if (collector.m_count == 0)
 		return NULL;
 
-	// find the closest unoccupied hiding spot that crosses the least lines of fire and has the best cover
 	for( int i=0; i<collector.m_count; ++i )
 	{
-		// check if we would have to cross a line of fire to reach this hiding spot
 		if (IsCrossingLineOfFire( *start, *collector.m_hidingSpot[i], me ))
 		{
 			collector.RemoveSpot( i );
 
-			// back up a step, so iteration won't skip a spot
 			--i;
 
 			continue;
 		}
 
-		// check if there is someone on the avoidTeam near this hiding spot
 		if (avoidTeam)
 		{
 			float range;
@@ -3678,10 +3044,8 @@ const Vector *FindNearbyRetreatSpot( CBaseEntity *me, const Vector *start, CNavA
 				const float dangerRange = 150.0f;
 				if (range < dangerRange)
 				{
-					// there is an avoidable player too near this spot - remove it
 					collector.RemoveSpot( i );
 
-					// back up a step, so iteration won't skip a spot
 					--i;
 
 					continue;
@@ -3693,17 +3057,11 @@ const Vector *FindNearbyRetreatSpot( CBaseEntity *me, const Vector *start, CNavA
 	if (collector.m_count <= 0)
 		return NULL;
 
-	// all remaining spots are ok - pick one at random
 	int which = RANDOM_LONG( 0, collector.m_count-1 );
 	return collector.m_hidingSpot[ which ];
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return number of players with given teamID in this area (teamID == 0 means any/all)
- * @todo Keep pointers to contained Players to make this a zero-time query
- */
 int CNavArea::GetPlayerCount( int teamID, CBasePlayer *ignore ) const
 {
 	int count = 0;
@@ -3728,21 +3086,20 @@ int CNavArea::GetPlayerCount( int teamID, CBasePlayer *ignore ) const
 			if (Contains( &player->pev->origin ))
 				++count;
 	}
-	
+
 	return count;
 }
 
-//--------------------------------------------------------------------------------------------------------------
 static CNavArea *markedArea = NULL;
 static CNavArea *lastSelectedArea = NULL;
 static NavCornerType markedCorner = NUM_CORNERS;
 
-static bool isCreatingNavArea = false;						///< if true, we are manually creating a new nav area
+static bool isCreatingNavArea = false;
 static bool isAnchored = false;
 static Vector anchor;
 
-static bool isPlaceMode = false;								///< if true, we are in place editing mode
-static bool isPlacePainting = false;						///< if true, we set an area's place by pointing at it
+static bool isPlaceMode = false;
+static bool isPlacePainting = false;
 
 static float editTimestamp = 0.0f;
 
@@ -3751,9 +3108,6 @@ CNavArea *GetMarkedArea( void )
 	return markedArea;
 }
 
-/**
- * Draw navigation areas and edit them
- */
 void EditNavAreasReset( void )
 {
 	markedArea = NULL;
@@ -3795,10 +3149,6 @@ void DrawHidingSpots( const CNavArea *area )
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Draw ourselves and adjacent areas
- */
 void CNavArea::DrawConnectedAreas( void )
 {
 	CBasePlayer *player = UTIL_GetLocalPlayer();
@@ -3808,7 +3158,6 @@ void CNavArea::DrawConnectedAreas( void )
 	CCSBotManager *ctrl = static_cast<CCSBotManager *>( TheBots );
 	const float maxRange = 500.0f;
 
-	// draw self
 	if (isPlaceMode)
 	{
 		if (GetPlace() == 0)
@@ -3824,14 +3173,11 @@ void CNavArea::DrawConnectedAreas( void )
 		DrawHidingSpots( this );
 	}
 
-	// randomize order of directions to make sure all connected areas are
-	// drawn, since we may have too many to render all at once
 	int dirSet[ NUM_DIRECTIONS ];
 	int i;
 	for( i=0; i<NUM_DIRECTIONS; ++i )
 		dirSet[i] = i;
 
-	// shuffle dirSet[]
 	for( int swapCount=0; swapCount < 3; ++swapCount )
 	{
 		int swapI = RANDOM_LONG( 0, NUM_DIRECTIONS-1 );
@@ -3844,7 +3190,6 @@ void CNavArea::DrawConnectedAreas( void )
 		dirSet[swapI] = tmp;
 	}
 
-	// draw connected areas
 	for( i=0; i<NUM_DIRECTIONS; ++i )
 	{
 		NavDirType dir = (NavDirType)dirSet[i];
@@ -3930,10 +3275,6 @@ void CNavArea::DrawConnectedAreas( void )
 	}
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Raise/lower a corner
- */
 void CNavArea::RaiseCorner( NavCornerType corner, int amount )
 {
 	if ( corner == NUM_CORNERS )
@@ -3967,9 +3308,6 @@ void CNavArea::RaiseCorner( NavCornerType corner, int amount )
 	m_center.z = (m_extent.lo.z + m_extent.hi.z)/2.0f;
 }
 
-/**
- * Flood fills all areas with current place
- */
 class PlaceFloodFillFunctor
 {
 public:
@@ -3995,10 +3333,6 @@ private:
 };
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Draw navigation areas and edit them
- */
 void EditNavAreas( NavEditCmdType cmd )
 {
 	CCSBotManager *ctrl = static_cast<CCSBotManager *>( TheBots );
@@ -4007,7 +3341,6 @@ void EditNavAreas( NavEditCmdType cmd )
 	if (player == NULL)
 		return;
 
-	// don't draw too often on fast video cards or the areas may not appear (odd video effect)
 	float drawTimestamp = gpGlobals->time;
 	const float maxDrawRate = 0.05f;
 
@@ -4023,13 +3356,12 @@ void EditNavAreas( NavEditCmdType cmd )
 	}
 
 
-	const float maxRange = 1000.0f;		// 500
+	const float maxRange = 1000.0f;
 
 	int beamTime = 1;
 
 	if (doDraw)
 	{
-		// show ladder connections
 		for( NavLadderList::iterator iter = TheNavLadderList.begin(); iter != TheNavLadderList.end(); ++iter )
 		{
 			CNavLadder *ladder = *iter;
@@ -4066,7 +3398,6 @@ void EditNavAreas( NavEditCmdType cmd )
 				UTIL_DrawBeamPoints( top, *ladder->m_topBehindArea->GetCenter(), beamTime, 0, 0, 255 );
 		}
 
-		// draw approach points for marked area
 		if (cv_bot_traceview.value == 3 && markedArea)
 		{
 			Vector ap;
@@ -4075,7 +3406,6 @@ void EditNavAreas( NavEditCmdType cmd )
 			{
 				const CNavArea::ApproachInfo *info = markedArea->GetApproachInfo( i );
 
-				// compute approach point
 				if (info->hereToNextHow <= GO_WEST)
 				{
 					info->here.area->ComputePortal( info->next.area, (NavDirType)info->hereToNextHow, &ap, &halfWidth );
@@ -4083,7 +3413,6 @@ void EditNavAreas( NavEditCmdType cmd )
 				}
 				else
 				{
-					// use the area's center as an approach point
 					ap = *info->here.area->GetCenter();
 				}
 
@@ -4098,7 +3427,7 @@ void EditNavAreas( NavEditCmdType cmd )
 	Vector dir;
 	UTIL_MakeVectorsPrivate( player->pev->v_angle, dir, NULL, NULL );
 
-	Vector from = player->pev->origin + player->pev->view_ofs;	// eye position
+	Vector from = player->pev->origin + player->pev->view_ofs;
 	Vector to = from + maxRange * dir;
 
 	TraceResult result;
@@ -4106,7 +3435,6 @@ void EditNavAreas( NavEditCmdType cmd )
 
 	if (result.flFraction != 1.0f)
 	{
-		// draw cursor
 		Vector cursor = result.vecEndPos;
 		float cursorSize = 10.0f;
 
@@ -4115,9 +3443,6 @@ void EditNavAreas( NavEditCmdType cmd )
 			UTIL_DrawBeamPoints( cursor + Vector( 0, 0, cursorSize ), cursor, beamTime, 255, 255, 255 );
 			UTIL_DrawBeamPoints( cursor + Vector( cursorSize, 0, 0 ), cursor + Vector( -cursorSize, 0, 0 ), beamTime, 255, 255, 255 );
 			UTIL_DrawBeamPoints( cursor + Vector( 0, cursorSize, 0 ), cursor + Vector( 0, -cursorSize, 0 ), beamTime, 255, 255, 255 );
-			
-			// show surface normal
-			// UTIL_DrawBeamPoints( cursor + 50.0f * result.vecPlaneNormal, cursor, beamTime, 255, 0, 255 );
 
 		}
 
@@ -4125,7 +3450,6 @@ void EditNavAreas( NavEditCmdType cmd )
 		{
 			if (isAnchored)
 			{
-				// show drag rectangle
 				if (doDraw)
 				{
 					float z = anchor.z + 2.0f;
@@ -4137,18 +3461,15 @@ void EditNavAreas( NavEditCmdType cmd )
 			}
 			else
 			{
-				// anchor starting corner
 				anchor = cursor;
 				isAnchored = true;
 			}
 		}
 
-		// find the area the player is pointing at
 		CNavArea *area = TheNavAreaGrid.GetNearestNavArea( &result.vecEndPos );
 
 		if (area)
 		{
-			// if area changed, print its ID
 			if (area != lastSelectedArea)
 			{
 				lastSelectedArea = area;
@@ -4187,7 +3508,6 @@ void EditNavAreas( NavEditCmdType cmd )
 
 				UTIL_SayTextAll( buffer, player );
 
-				// do "place painting"
 				if (isPlacePainting)
 				{				
 					if (area->GetPlace() != ctrl->GetNavPlace())
@@ -4222,7 +3542,6 @@ void EditNavAreas( NavEditCmdType cmd )
 
 							EMIT_SOUND_DYN( ENT(UTIL_GetLocalPlayer()->pev), CHAN_ITEM, "buttons/lightswitch2.wav", 1, ATTN_NORM, 0, 100 ); 
 
-							// paint the initial area
 							area->SetPlace( ctrl->GetNavPlace() );
 						}
 						break;
@@ -4239,9 +3558,8 @@ void EditNavAreas( NavEditCmdType cmd )
 						break;
 				}
 			}
-			else	// normal editing mode
+			else
 			{
-				// draw the "marked" area
 				if (markedArea && doDraw)
 				{
 					markedArea->Draw( 0, 255, 255, beamTime );
@@ -4250,13 +3568,11 @@ void EditNavAreas( NavEditCmdType cmd )
 
 					if (cv_bot_traceview.value == 11)
 					{
-						// draw areas connected to the marked area
 						markedArea->DrawConnectedAreas();
 					}
 				}
 
 
-				// draw split line
 				const Extent *extent = area->GetExtent();
 
 				float yaw = player->pev->v_angle.y;
@@ -4301,12 +3617,10 @@ void EditNavAreas( NavEditCmdType cmd )
 				if (doDraw)
 					UTIL_DrawBeamPoints( from, to, beamTime, 255, 255, 255 );
 
-				// draw the area we are pointing at and all connected areas
 				if (doDraw && (cv_bot_traceview.value != 11 || markedArea == NULL))
 					area->DrawConnectedAreas();
 
 
-				// do area-dependant edit commands, if any
 				switch( cmd )
 				{
 					case EDIT_TOGGLE_PLACE_MODE:
@@ -4540,7 +3854,6 @@ void EditNavAreas( NavEditCmdType cmd )
 			}
 		}
 
-		// do area-independant edit commands, if any
 		switch( cmd )
 		{
 			case EDIT_BEGIN_AREA:
@@ -4563,13 +3876,11 @@ void EditNavAreas( NavEditCmdType cmd )
 			{
 				if (isCreatingNavArea)
 				{
-					// create the new nav area
 					CNavArea *newArea = new CNavArea( &anchor, &cursor );
 					TheNavAreaList.push_back( newArea );
 					TheNavAreaGrid.AddNavArea( newArea );
 					EMIT_SOUND_DYN( ENT(UTIL_GetLocalPlayer()->pev), CHAN_ITEM, "buttons/blip1.wav", 1, ATTN_NORM, 0, 100 ); 
 
-					// if we have a marked area, inter-connect the two
 					if (markedArea)
 					{
 						const Extent *extent = markedArea->GetExtent();
@@ -4595,7 +3906,6 @@ void EditNavAreas( NavEditCmdType cmd )
 							newArea->ConnectTo( markedArea, SOUTH );
 						}
 
-						// propogate marked area to new area
 						markedArea = newArea;
 					}
 
@@ -4611,14 +3921,12 @@ void EditNavAreas( NavEditCmdType cmd )
 	}
 
 
-	// if our last command was not mark (or no command), clear the mark area
 	if (cmd != EDIT_MARK && cmd != EDIT_BEGIN_AREA && cmd != EDIT_END_AREA &&
 		cmd != EDIT_MARK_UNNAMED && cmd != EDIT_WARP_TO_MARK &&
 		cmd != EDIT_SELECT_CORNER && cmd != EDIT_RAISE_CORNER && cmd != EDIT_LOWER_CORNER &&
 		cmd != EDIT_NONE)
 		markedArea = NULL;
 
-	// if our last command was not affecting the corner, clear the corner selection
 	if (cmd != EDIT_SELECT_CORNER && cmd != EDIT_RAISE_CORNER && cmd != EDIT_LOWER_CORNER && cmd != EDIT_NONE)
 		markedCorner = NUM_CORNERS;
 
@@ -4627,11 +3935,6 @@ void EditNavAreas( NavEditCmdType cmd )
 		isCreatingNavArea = false;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return the ground height below this point in "height".
- * Return false if position is invalid (outside of map, in a solid area, etc).
- */
 bool GetGroundHeight( const Vector *pos, float *height, Vector *normal )
 {
 	Vector to;
@@ -4663,8 +3966,6 @@ bool GetGroundHeight( const Vector *pos, float *height, Vector *normal )
 
 		UTIL_TraceLine( from, to, ignore_monsters, dont_ignore_glass, ignore, &result );
 
-		// if the trace came down thru a door, ignore the door and try again
-		// also ignore breakable floors
 		if (result.pHit)
 		{
 			if (FClassnameIs( VARS( result.pHit ), "func_door" ) ||
@@ -4672,24 +3973,19 @@ bool GetGroundHeight( const Vector *pos, float *height, Vector *normal )
 				(FClassnameIs( VARS( result.pHit ), "func_breakable" ) && VARS( result.pHit )->takedamage == DAMAGE_YES))
 			{
 				ignore = result.pHit;
-				// keep incrementing to avoid infinite loop if more than one entity is along the traceline...
-				/// @todo Deal with multiple ignore entities in a single TraceLine()
-				//offset -= inc;
 				continue;
 			}
 		}
 
 		if (result.fStartSolid == false)
 		{
-			// if we didnt start inside a solid area, the trace hit a ground layer
 
-			// if this is a new ground layer, add it to the set
 			if (layerCount == 0 || result.vecEndPos.z > layer[ layerCount-1 ].ground)
 			{
 				layer[ layerCount ].ground = result.vecEndPos.z;
 				layer[ layerCount ].normal = result.vecPlaneNormal;
 				++layerCount;
-						
+
 				if (layerCount == MAX_GROUND_LAYERS)
 					break;
 			}
@@ -4699,7 +3995,6 @@ bool GetGroundHeight( const Vector *pos, float *height, Vector *normal )
 	if (layerCount == 0)
 		return false;
 
-	// find the lowest layer that allows a player to stand or crouch upon it
 	int i;
 	for( i=0; i<layerCount-1; ++i )
 	{
@@ -4715,12 +4010,6 @@ bool GetGroundHeight( const Vector *pos, float *height, Vector *normal )
 	return true;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return the "simple" ground height below this point in "height".
- * This function is much faster, but less tolerant. Make sure the give position is "well behaved".
- * Return false if position is invalid (outside of map, in a solid area, etc).
- */
 bool GetSimpleGroundHeight( const Vector *pos, float *height, Vector *normal )
 {
 	Vector to;
@@ -4743,32 +4032,25 @@ bool GetSimpleGroundHeight( const Vector *pos, float *height, Vector *normal )
 	return true;
 }
 
-//--------------------------------------------------------------------------------------------------------------
 enum { MAX_BLOCKED_AREAS = 256 };
 static unsigned int BlockedID[ MAX_BLOCKED_AREAS ];
 static int BlockedIDCount = 0;
 
-/**
- * Shortest path cost, paying attention to "blocked" areas
- */
 class ApproachAreaCost
 {
 public:
 	float operator() ( CNavArea *area, CNavArea *fromArea, const CNavLadder *ladder )
 	{
-		// check if this area is "blocked"
 		for( int i=0; i<BlockedIDCount; ++i )
 			if (area->GetID() == BlockedID[i])
 				return -1.0f;
 
 		if (fromArea == NULL)
 		{
-			// first area in path, no cost
 			return 0.0f;
 		}
 		else
 		{
-			// compute distance travelled along path so far
 			float dist;
 
 			if (ladder)
@@ -4783,11 +4065,6 @@ public:
 	}
 };
 
-/**
- * Can we see this area?
- * For now, if we can see any corner, we can see the area
- * @todo Need to check LOS to more than the corners for large and/or long areas
- */
 inline bool IsAreaVisible( const Vector *pos, const CNavArea *area )
 {
 	Vector corner;
@@ -4801,7 +4078,6 @@ inline bool IsAreaVisible( const Vector *pos, const CNavArea *area )
 		UTIL_TraceLine( *pos, corner, ignore_monsters, NULL, &result );
 		if (result.flFraction == 1.0f)
 		{
-			// we can see this area
 			return true;
 		}
 	}
@@ -4809,11 +4085,6 @@ inline bool IsAreaVisible( const Vector *pos, const CNavArea *area )
 	return false;
 }
 
-/**
- * Determine the set of "approach areas".
- * An approach area is an area representing a place where players 
- * move into/out of our local neighborhood of areas.
- */
 void CNavArea::ComputeApproachAreas( void )
 {
 	m_approachCount = 0;
@@ -4821,12 +4092,10 @@ void CNavArea::ComputeApproachAreas( void )
 	if (cv_bot_quicksave.value > 0.0f)
 		return;
 
-	// use the center of the nav area as the "view" point
 	Vector eye = m_center;
 	if (GetGroundHeight( &eye, &eye.z ) == false)
 		return;
 
-	// approximate eye position
 	if (GetAttributes() & NAV_CROUCH)
 		eye.z += 0.9f * HalfHumanHeight;
 	else
@@ -4835,11 +4104,6 @@ void CNavArea::ComputeApproachAreas( void )
 	enum { MAX_PATH_LENGTH = 256 };
 	CNavArea *path[ MAX_PATH_LENGTH ];
 
-	//
-	// In order to enumerate all of the approach areas, we need to
-	// run the algorithm many times, once for each "far away" area
-	// and keep the union of the approach area sets
-	//
 	NavAreaList::iterator iter;
 	for( iter = goodSizedAreaList.begin(); iter != goodSizedAreaList.end(); ++iter )
 	{
@@ -4847,23 +4111,15 @@ void CNavArea::ComputeApproachAreas( void )
 
 		BlockedIDCount = 0;
 
-		// if we can see 'farArea', try again - the whole point is to go "around the bend", so to speak
 		if (IsAreaVisible( &eye, farArea ))
 			continue;
-	
-		// make first path to far away area
+
 		ApproachAreaCost cost;
 		if (NavAreaBuildPath( this, farArea, NULL, cost ) == false)
 			continue;
 
-		//
-		// Keep building paths to farArea and blocking them off until we
-		// cant path there any more.
-		// As areas are blocked off, all exits will be enumerated.
-		//
 		while( m_approachCount < MAX_APPROACH_AREAS )
 		{
-			// find number of areas on path
 			int count = 0;
 			CNavArea *area;
 			for( area = farArea; area; area = area->GetParent() )
@@ -4872,28 +4128,21 @@ void CNavArea::ComputeApproachAreas( void )
 			if (count > MAX_PATH_LENGTH)
 				count = MAX_PATH_LENGTH;
 
-			// build path in correct order - from eye outwards
 			int i = count;
 			for( area = farArea; i && area; area = area->GetParent() )
 				path[ --i ] = area;
 
-			// traverse path to find first area we cannot see (skip the first area)
 			for( i=1; i<count; ++i )
 			{
-				// if we see this area, continue on
 				if (IsAreaVisible( &eye, path[i] ))
 					continue;
 
-				// we can't see this area.
-				// mark this area as "blocked" and unusable by subsequent approach paths
 				if (BlockedIDCount == MAX_BLOCKED_AREAS)
 				{
 					CONSOLE_ECHO( "Overflow computing approach areas for area #%d.\n", m_id );
 					return;
 				}
 
-				// if the area to be blocked is actually farArea, block the one just prior
-				// (blocking farArea will cause all subsequent pathfinds to fail)
 				int block = (path[i] == farArea) ? i-1 : i;
 
 				BlockedID[ BlockedIDCount++ ] = path[ block ]->GetID();
@@ -4901,7 +4150,6 @@ void CNavArea::ComputeApproachAreas( void )
 				if (block == 0)
 					break;
 
-				// store new approach area if not already in set
 				int a;
 				for( a=0; a<m_approachCount; ++a )
 					if (m_approach[a].here.area == path[block-1])
@@ -4920,15 +4168,12 @@ void CNavArea::ComputeApproachAreas( void )
 					++m_approachCount;
 				}
 
-				// we are done with this path
 				break;
 			}
 
-			// find another path to 'farArea'
 			ApproachAreaCost cost;
 			if (NavAreaBuildPath( this, farArea, NULL, cost ) == false)
 			{
-				// can't find a path to 'farArea' means all exits have been already tested and blocked
 				break;
 			}
 		}
@@ -4936,11 +4181,6 @@ void CNavArea::ComputeApproachAreas( void )
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-
-/**
- * The singleton for accessing the grid
- */
 CNavAreaGrid TheNavAreaGrid;
 
 
@@ -4956,9 +4196,6 @@ CNavAreaGrid::~CNavAreaGrid()
 	m_grid = NULL;
 }
 
-/**
- * Clear the grid
- */
 void CNavAreaGrid::Reset( void )
 {
 	if (m_grid)
@@ -4968,18 +4205,14 @@ void CNavAreaGrid::Reset( void )
 	m_gridSizeX = 0;
 	m_gridSizeY = 0;
 
-	// clear the hash table
 	for( int i=0; i<HASH_TABLE_SIZE; ++i )
 		m_hashTable[i] = NULL;
 
 	m_areaCount = 0;
 
-	EditNavAreasReset(); // reset static vars
+	EditNavAreasReset();
 }
 
-/**
- * Allocate the grid and define its extents
- */
 void CNavAreaGrid::Initialize( float minX, float maxX, float minY, float maxY )
 {
 	if (m_grid)
@@ -4994,12 +4227,8 @@ void CNavAreaGrid::Initialize( float minX, float maxX, float minY, float maxY )
 	m_grid = new NavAreaList[ m_gridSizeX * m_gridSizeY ];
 }
 
-/**
- * Add an area to the grid
- */
 void CNavAreaGrid::AddNavArea( CNavArea *area )
 {
-	// add to grid
 	const Extent *extent = area->GetExtent();
 
 	int loX = WorldToGridX( extent->lo.x );
@@ -5011,12 +4240,10 @@ void CNavAreaGrid::AddNavArea( CNavArea *area )
 		for( int x = loX; x <= hiX; ++x )
 			m_grid[ x + y*m_gridSizeX ].push_back( const_cast<CNavArea *>( area ) );
 
-	// add to hash table
 	int key = ComputeHashKey( area->GetID() );
 
 	if (m_hashTable[key])
 	{
-		// add to head of list in this slot
 		area->m_prevHash = NULL;
 		area->m_nextHash = m_hashTable[key];
 		m_hashTable[key]->m_prevHash = area;
@@ -5024,7 +4251,6 @@ void CNavAreaGrid::AddNavArea( CNavArea *area )
 	}
 	else
 	{
-		// first entry in this slot
 		m_hashTable[key] = area;
 		area->m_nextHash = NULL;
 		area->m_prevHash = NULL;
@@ -5033,12 +4259,8 @@ void CNavAreaGrid::AddNavArea( CNavArea *area )
 	++m_areaCount;
 }
 
-/**
- * Remove an area from the grid
- */
 void CNavAreaGrid::RemoveNavArea( CNavArea *area )
 {
-	// add to grid
 	const Extent *extent = area->GetExtent();
 
 	int loX = WorldToGridX( extent->lo.x );
@@ -5050,7 +4272,6 @@ void CNavAreaGrid::RemoveNavArea( CNavArea *area )
 		for( int x = loX; x <= hiX; ++x )
 			m_grid[ x + y*m_gridSizeX ].remove( area );
 
-	// remove from hash table
 	int key = ComputeHashKey( area->GetID() );
 
 	if (area->m_prevHash)
@@ -5059,7 +4280,6 @@ void CNavAreaGrid::RemoveNavArea( CNavArea *area )
 	}
 	else
 	{
-		// area was at start of list
 		m_hashTable[key] = area->m_nextHash;
 
 		if (m_hashTable[key])
@@ -5074,21 +4294,16 @@ void CNavAreaGrid::RemoveNavArea( CNavArea *area )
 	--m_areaCount;
 }
 
-/**
- * Given a position, return the nav area that IsOverlapping and is *immediately* beneath it
- */
 CNavArea *CNavAreaGrid::GetNavArea( const Vector *pos, float beneathLimit ) const
 {
 	if (m_grid == NULL)
 		return NULL;
 
-	// get list in cell that contains position
 	int x = WorldToGridX( pos->x );
 	int y = WorldToGridY( pos->y );
 	NavAreaList *list = &m_grid[ x + y*m_gridSizeX ];
 
 
-	// search cell list to find correct area
 	CNavArea *use = NULL;
 	float useZ = -99999999.9f;
 	Vector testPos = *pos + Vector( 0, 0, 5 );
@@ -5097,21 +4312,16 @@ CNavArea *CNavAreaGrid::GetNavArea( const Vector *pos, float beneathLimit ) cons
 	{
 		CNavArea *area = *iter;
 
-		// check if position is within 2D boundaries of this area
 		if (area->IsOverlapping( &testPos ))
 		{
-			// project position onto area to get Z
 			float z = area->GetZ( &testPos );
 
-			// if area is above us, skip it
 			if (z > testPos.z)
 				continue;
 
-			// if area is too far below us, skip it
 			if (z < pos->z - beneathLimit)
 				continue;
 
-			// if area is higher than the one we have, use this instead
 			if (z > useZ)
 			{
 				use = area;
@@ -5124,12 +4334,6 @@ CNavArea *CNavAreaGrid::GetNavArea( const Vector *pos, float beneathLimit ) cons
 }
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Given a position in the world, return the nav area that is closest
- * and at the same height, or beneath it.
- * Used to find initial area if we start off of the mesh.
- */
 CNavArea *CNavAreaGrid::GetNearestNavArea( const Vector *pos, bool anyZ ) const
 {
 	if (m_grid == NULL)
@@ -5138,12 +4342,10 @@ CNavArea *CNavAreaGrid::GetNearestNavArea( const Vector *pos, bool anyZ ) const
 	CNavArea *close = NULL;
 	float closeDistSq = 99999999.9f;
 
-	// quick check
 	close = GetNavArea( pos );
 	if (close)
 		return close;
 
-	// ensure source position is well behaved
 	Vector source;
 	source.x = pos->x;
 	source.y = pos->y;
@@ -5152,9 +4354,6 @@ CNavArea *CNavAreaGrid::GetNearestNavArea( const Vector *pos, bool anyZ ) const
 
 	source.z += HalfHumanHeight;
 
-	/// @todo Step incrementally using grid for speed
-
-	// find closest nav area
 	for( NavAreaList::iterator iter = TheNavAreaList.begin(); iter != TheNavAreaList.end(); ++iter )
 	{
 		CNavArea *area = *iter;
@@ -5164,10 +4363,8 @@ CNavArea *CNavAreaGrid::GetNearestNavArea( const Vector *pos, bool anyZ ) const
 
 		float distSq = (areaPos - source).LengthSquared();
 
-		// keep the closest area
 		if (distSq < closeDistSq)
 		{
-			// check LOS to area
 			if (!anyZ)
 			{
 				TraceResult result;
@@ -5175,7 +4372,7 @@ CNavArea *CNavAreaGrid::GetNearestNavArea( const Vector *pos, bool anyZ ) const
 				if (result.flFraction != 1.0f)
 					continue;
 			}
-					
+
 			closeDistSq = distSq;
 			close = area;
 		}
@@ -5184,10 +4381,6 @@ CNavArea *CNavAreaGrid::GetNearestNavArea( const Vector *pos, bool anyZ ) const
 	return close;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Given an ID, return the associated area
- */
 CNavArea *CNavAreaGrid::GetNavAreaByID( unsigned int id ) const
 {
 	if (id == 0)
@@ -5202,10 +4395,6 @@ CNavArea *CNavAreaGrid::GetNavAreaByID( unsigned int id ) const
 	return NULL;
 }
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * Return radio chatter place for given coordinate
- */
 unsigned int CNavAreaGrid::GetPlace( const Vector *pos ) const
 {
 	CNavArea *area = GetNearestNavArea( pos, true );

@@ -17,7 +17,6 @@ enum MouseCode;
 enum KeyCode;
 class Panel;
 
-//these are lumped into one for simplicity sake right now
 class VGUIAPI InputSignal
 {
 public:

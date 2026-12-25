@@ -1,12 +1,3 @@
-// Registro de logs e de crash para as libs do Half-Rats: Parasomnia (client e server).
-//
-// Arquivos (na pasta de trabalho do Xash, normalmente /sdcard/xash/):
-//   hr_log.txt    eventos do jogo (carregamento das libs, mapa, jogador entrando...)
-//   hr_crash.log  relatorio de crash: sinal, endereco, registradores, cadeia de chamadas
-//                 e as ultimas linhas do historico (ex.: ultimas entidades criadas)
-//
-// Os enderecos "pc XXXXXXXX modulo" resolvem com a lib COM simbolos (artefato HalfRats-libs-symbols):
-//   addr2line -f -C -e libhl_android_armv7l.so 0xXXXXXXXX
 #include "hr_log.h"
 
 #if defined( __unix__ ) || defined( __ANDROID__ ) || defined( __linux__ )
@@ -44,10 +35,10 @@ namespace
 
 	struct sigaction g_old[32];
 	char g_altstack[64 * 1024];
-	char g_dir[256];                       // pasta onde os arquivos sao gravados (com "/" no fim)
-	char g_ring[RING_SIZE][RING_LEN];      // historico em memoria
+	char g_dir[256];
+	char g_ring[RING_SIZE][RING_LEN];
 	volatile unsigned g_ringPos = 0;
-	volatile int g_dumped = 0;             // esta lib ja escreveu a parte dela do relatorio
+	volatile int g_dumped = 0;
 	long g_startSec = 0;
 
 	long NowSec()
@@ -66,7 +57,6 @@ namespace
 #endif
 	}
 
-	// descobre uma pasta onde da pra gravar
 	void FindDir()
 	{
 		char pkg[128] = { 0 };
@@ -116,13 +106,13 @@ namespace
 	{
 		if( fd >= 0 )
 			write( fd, line, strlen( line ) );
-		LogcatWrite( 6 /*ANDROID_LOG_ERROR*/, "HR_CRASH", line );
+		LogcatWrite( 6 , "HR_CRASH", line );
 	}
 
 	uintptr_t Clean( uintptr_t a )
 	{
 #if defined( __arm__ )
-		return a & ~(uintptr_t)1; // bit 0 marca Thumb
+		return a & ~(uintptr_t)1;
 #else
 		return a;
 #endif
@@ -218,7 +208,7 @@ namespace
 		{
 			uintptr_t v = p[i];
 #if defined( __arm__ )
-			if( !( v & 1 ) ) continue; // retornos em Thumb tem o bit 0 ligado
+			if( !( v & 1 ) ) continue;
 #endif
 			uintptr_t a = Clean( v );
 			Dl_info info;
@@ -234,7 +224,7 @@ namespace
 
 	void Handler( int sig, siginfo_t *si, void *ucv )
 	{
-		alarm( 4 ); // se algo travar aqui dentro, o processo ainda morre
+		alarm( 4 );
 
 		int fd = OpenFile( "hr_crash.log" );
 		ucontext_t *uc = (ucontext_t *)ucv;
@@ -246,7 +236,7 @@ namespace
 		if( uc )
 		{
 			pc = uc->uc_mcontext.arm_pc; lr = uc->uc_mcontext.arm_lr; sp = uc->uc_mcontext.arm_sp;
-			fp = ( uc->uc_mcontext.arm_cpsr & 0x20 ) ? uc->uc_mcontext.arm_r7 : uc->uc_mcontext.arm_fp; // Thumb usa r7
+			fp = ( uc->uc_mcontext.arm_cpsr & 0x20 ) ? uc->uc_mcontext.arm_r7 : uc->uc_mcontext.arm_fp;
 		}
 #elif defined( __x86_64__ )
 		if( uc ) { pc = uc->uc_mcontext.gregs[REG_RIP]; sp = uc->uc_mcontext.gregs[REG_RSP]; fp = uc->uc_mcontext.gregs[REG_RBP]; }
@@ -286,7 +276,6 @@ namespace
 			Emit( fd, "Chamador (LR):\n" );
 			Describe( fd, "LR", lr );
 
-			// cadeia por frame pointer: [fp] = fp anterior, [fp + 1 palavra] = endereco de retorno
 			Emit( fd, "Cadeia (frame pointer):\n" );
 			uintptr_t cur = fp;
 			for( int i = 0; i < kMaxChain; i++ )
@@ -306,7 +295,6 @@ namespace
 			}
 		}
 
-		// parte propria de cada lib (client e server escrevem a sua)
 		if( !g_dumped )
 		{
 			g_dumped = 1;
@@ -318,7 +306,6 @@ namespace
 		if( fd >= 0 )
 			close( fd );
 
-		// devolve ao handler original e deixa o sinal acontecer de novo
 		if( sig > 0 && sig < 32 )
 			sigaction( sig, &g_old[sig], NULL );
 	}
@@ -341,7 +328,6 @@ namespace
 		for( int i = 0; i < kNumSignals; i++ )
 			sigaction( kSignals[i], &sa, &g_old[kSignals[i]] );
 
-		// evita que o log cresca sem parar
 		FindDir();
 		if( g_dir[0] )
 		{
@@ -399,7 +385,7 @@ void HR_Log( const char *fmt, ... )
 		write( fd, line, strlen( line ) );
 		close( fd );
 	}
-	LogcatWrite( 4 /*ANDROID_LOG_INFO*/, "HR", line );
+	LogcatWrite( 4 , "HR", line );
 }
 
 int HR_FlagExists( const char *name )
@@ -424,7 +410,7 @@ void HR_FlagSet( const char *name )
 	}
 }
 
-#else // sem suporte (ex.: Windows): funcoes vazias
+#else
 
 void HR_Breadcrumb( const char *fmt, ... ) { (void)fmt; }
 void HR_Log( const char *fmt, ... ) { (void)fmt; }

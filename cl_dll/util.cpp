@@ -12,11 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-// util.cpp
-//
-// implementation of class-less helper functions
-//
 
 #include "stdio.h"
 #include "stdlib.h"
@@ -27,10 +22,8 @@
 #include <string.h>
 
 #ifndef M_PI
-#define M_PI		3.14159265358979323846	// matches value in gcc v2 math.h
+#define M_PI		3.14159265358979323846
 #endif
-
-// vec3_origin e definido em pm_shared/pm_math.c
 
 double sqrt(double x);
 
@@ -38,11 +31,11 @@ float Length(const float *v)
 {
 	int		i;
 	float	length;
-	
+
 	length = 0;
 	for (i=0 ; i< 3 ; i++)
 		length += v[i]*v[i];
-	length = sqrt (length);		// FIXME
+	length = sqrt (length);
 
 	return length;
 }
@@ -50,7 +43,7 @@ float Length(const float *v)
 void VectorAngles( const float *forward, float *angles )
 {
 	float	tmp, yaw, pitch;
-	
+
 	if (forward[1] == 0 && forward[0] == 0)
 	{
 		yaw = 0;
@@ -70,7 +63,7 @@ void VectorAngles( const float *forward, float *angles )
 		if (pitch < 0)
 			pitch += 360;
 	}
-	
+
 	angles[0] = pitch;
 	angles[1] = yaw;
 	angles[2] = 0;
@@ -81,7 +74,7 @@ float VectorNormalize (float *v)
 	float	length, ilength;
 
 	length = v[0]*v[0] + v[1]*v[1] + v[2]*v[2];
-	length = sqrt (length);		// FIXME
+	length = sqrt (length);
 
 	if (length)
 	{
@@ -90,7 +83,7 @@ float VectorNormalize (float *v)
 		v[1] *= ilength;
 		v[2] *= ilength;
 	}
-		
+
 	return length;
 
 }

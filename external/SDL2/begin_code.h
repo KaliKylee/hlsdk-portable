@@ -19,21 +19,11 @@
   3. This notice may not be removed or altered from any source distribution.
 */
 
-/**
- *  \file begin_code.h
- *
- *  This file sets things up for C dynamic library function definitions,
- *  static inlined functions, and structures aligned at 4-byte alignment.
- *  If you don't like ugly C preprocessor code, don't look at this file. :)
- */
-
-/* This shouldn't be nested -- included it around code only. */
 #ifdef _begin_code_h
 #error Nested inclusion of begin_code.h
 #endif
 #define _begin_code_h
 
-/* Some compilers use a special export keyword */
 #ifndef DECLSPEC
 # if defined(__BEOS__) || defined(__HAIKU__)
 #  if defined(__GNUC__)
@@ -60,26 +50,19 @@
 # endif
 #endif
 
-/* By default SDL uses the C calling convention */
 #ifndef SDLCALL
 #if defined(__WIN32__) && !defined(__GNUC__)
 #define SDLCALL __cdecl
 #else
 #define SDLCALL
 #endif
-#endif /* SDLCALL */
+#endif
 
-/* Removed DECLSPEC on Symbian OS because SDL cannot be a DLL in EPOC */
 #ifdef __SYMBIAN32__
 #undef DECLSPEC
 #define DECLSPEC
-#endif /* __SYMBIAN32__ */
+#endif
 
-/* Force structure packing at 4 byte alignment.
-   This is necessary if the header is included in code which has structure
-   packing set to an alternate value, say for loading structures from disk.
-   The packing is reset to the previous value in close_code.h
- */
 #if defined(_MSC_VER) || defined(__MWERKS__) || defined(__BORLANDC__)
 #ifdef _MSC_VER
 #pragma warning(disable: 4103)
@@ -88,19 +71,16 @@
 #pragma nopackwarning
 #endif
 #ifdef _M_X64
-/* Use 8-byte alignment on 64-bit architectures, so pointers are aligned */
 #pragma pack(push,8)
 #else
 #pragma pack(push,4)
 #endif
-#endif /* Compiler needs structure packing set */
+#endif
 
-/* Set up compiler-specific options for inlining functions */
 #ifndef SDL_INLINE_OKAY
 #ifdef __GNUC__
 #define SDL_INLINE_OKAY
 #else
-/* Add any special compiler-specific cases here */
 #if defined(_MSC_VER) || defined(__BORLANDC__) || \
     defined(__DMC__) || defined(__SC__) || \
     defined(__WATCOMC__) || defined(__LCC__) || \
@@ -115,15 +95,11 @@
 #define __inline__ inline
 #endif
 #define SDL_INLINE_OKAY
-#endif /* Not a funky compiler */
-#endif /* Visual C++ */
-#endif /* GNU C */
-#endif /* SDL_INLINE_OKAY */
+#endif
+#endif
+#endif
+#endif
 
-/* If inlining isn't supported, remove "__inline__", turning static
-   inlined functions into static functions (resulting in code bloat
-   in all files which include the offending header files)
-*/
 #ifndef SDL_INLINE_OKAY
 #define __inline__
 #endif
@@ -138,7 +114,6 @@
 #endif
 #endif
 
-/* Apparently this is needed by several Windows compilers */
 #if !defined(__MACH__)
 #ifndef NULL
 #ifdef __cplusplus
@@ -146,5 +121,5 @@
 #else
 #define NULL ((void *)0)
 #endif
-#endif /* NULL */
-#endif /* ! Mac OS X - breaks precompiled headers */
+#endif
+#endif

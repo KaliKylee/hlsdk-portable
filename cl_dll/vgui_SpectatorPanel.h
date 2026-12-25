@@ -1,7 +1,3 @@
-// vgui_SpectatorPanel.h: interface for the SpectatorPanel class.
-//
-//////////////////////////////////////////////////////////////////////
-
 #ifndef SPECTATORPANEL_H
 #define SPECTATORPANEL_H
 
@@ -21,7 +17,6 @@ using namespace vgui;
 #define SPECTATOR_PANEL_CMD_CAMERA				6
 #define SPECTATOR_PANEL_CMD_PLAYERS				7
 
-// spectator panel sizes
 #define PANEL_HEIGHT 64
 
 #define BANNER_WIDTH	256
@@ -37,7 +32,7 @@ using namespace vgui;
 
 #define TEAM_NUMBER 2
 
-class SpectatorPanel : public Panel //, public vgui::CDefaultInputSignal
+class SpectatorPanel : public Panel
 {
 
 public:
@@ -46,11 +41,10 @@ public:
 
 	void			ActionSignal(int cmd);
 
-	// InputSignal overrides.
 public:
 	void Initialize();
 	void Update();
-	
+
 
 
 public:
@@ -59,9 +53,6 @@ public:
 	void ShowMenu(bool isVisible);
 
 	DropDownButton		  *	m_OptionButton;
-//	CommandButton     *	m_HideButton;
-	//ColorButton	  *	m_PrevPlayerButton;
-	//ColorButton	  *	m_NextPlayerButton;
 	CImageButton	  *	m_PrevPlayerButton;
 	CImageButton	  *	m_NextPlayerButton;
 	DropDownButton     *	m_CamButton;	
@@ -70,7 +61,7 @@ public:
 	CTransparentPanel *			m_BottomBorder;
 
 	ColorButton		*m_InsetViewButton;
-	
+
 	DropDownButton	*m_BottomMainButton;
 	CImageLabel		*m_TimerImage;
 	Label			*m_BottomMainLabel;
@@ -79,7 +70,7 @@ public:
 	Panel			*m_Separator;
 
 	Label			*m_TeamScores[TEAM_NUMBER];
-	
+
 	CImageLabel		*m_TopBanner;
 
 	bool			m_menuVisible;
@@ -109,4 +100,4 @@ public:
 };
 
 
-#endif // !defined SPECTATORPANEL_H
+#endif

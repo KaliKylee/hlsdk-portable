@@ -5,8 +5,6 @@
 // $NoKeywords: $
 //=============================================================================
 
-// com_weapons.h
-// Shared weapons common function prototypes
 #if !defined( COM_WEAPONSH )
 #define COM_WEAPONSH
 #ifdef _WIN32
@@ -33,7 +31,7 @@ unsigned short	stub_PrecacheEvent( int type, const char *s );
 const char		*stub_NameForFunction	( void *function );
 void			stub_SetModel			( struct edict_s *e, const char *m );
 
-int				HUD_GetMDLBody(); // Shepard : Client-side MDL body
+int				HUD_GetMDLBody();
 
 extern cvar_t *cl_lw;
 

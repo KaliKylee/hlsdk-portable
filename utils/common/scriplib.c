@@ -8,18 +8,8 @@
 *
 ****/
 
-// scriplib.c
-
 #include "cmdlib.h"
 #include "scriplib.h"
-
-/*
-=============================================================================
-
-						PARSING STUFF
-
-=============================================================================
-*/
 
 typedef struct
 {
@@ -35,13 +25,8 @@ int			scriptline;
 
 char    token[MAXTOKEN];
 qboolean endofscript;
-qboolean tokenready;                     // only true if UnGetToken was just called
+qboolean tokenready;
 
-/*
-==============
-AddScriptToStack
-==============
-*/
 void AddScriptToStack (char *filename)
 {
 	int            size;
@@ -62,11 +47,6 @@ void AddScriptToStack (char *filename)
 }
 
 
-/*
-==============
-LoadScriptFile
-==============
-*/
 void LoadScriptFile (char *filename)
 {
 	script = scriptstack;
@@ -77,11 +57,6 @@ void LoadScriptFile (char *filename)
 }
 
 
-/*
-==============
-ParseFromMemory
-==============
-*/
 void ParseFromMemory (char *buffer, int size)
 {
 	script = scriptstack;
@@ -100,20 +75,6 @@ void ParseFromMemory (char *buffer, int size)
 }
 
 
-/*
-==============
-UnGetToken
-
-Signals that the current token was not used, and should be reported
-for the next GetToken.  Note that
-
-GetToken (true);
-UnGetToken ();
-GetToken (false);
-
-could cross a line boundary.
-==============
-*/
 void UnGetToken (void)
 {
 	tokenready = true;
@@ -143,16 +104,11 @@ qboolean EndOfScript (qboolean crossline)
 	return GetToken (crossline);
 }
 
-/*
-==============
-GetToken
-==============
-*/
 qboolean GetToken (qboolean crossline)
 {
 	char    *token_p;
 
-	if (tokenready)                         // is a token allready waiting?
+	if (tokenready)
 	{
 		tokenready = false;
 		return true;
@@ -161,9 +117,6 @@ qboolean GetToken (qboolean crossline)
 	if (script->script_p >= script->end_p)
 		return EndOfScript (crossline);
 
-//
-// skip space
-//
 skipspace:
 	while (*script->script_p <= 32)
 	{
@@ -180,8 +133,8 @@ skipspace:
 	if (script->script_p >= script->end_p)
 		return EndOfScript (crossline);
 
-	if (*script->script_p == ';' || *script->script_p == '#' ||		 // semicolon and # is comment field
-		(*script->script_p == '/' && *((script->script_p)+1) == '/')) // also make // a comment field
+	if (*script->script_p == ';' || *script->script_p == '#' ||
+		(*script->script_p == '/' && *((script->script_p)+1) == '/'))
 	{											
 		if (!crossline)
 			Error ("Line %i is incomplete\n",scriptline);
@@ -191,14 +144,10 @@ skipspace:
 		goto skipspace;
 	}
 
-//
-// copy token
-//
 	token_p = token;
 
 	if (*script->script_p == '"')
 	{
-		// quoted token
 		script->script_p++;
 		while (*script->script_p != '"')
 		{
@@ -210,7 +159,7 @@ skipspace:
 		}
 		script->script_p++;
 	}
-	else	// regular token
+	else
 	while ( *script->script_p > 32 && *script->script_p != ';')
 	{
 		*token_p++ = *script->script_p++;
@@ -233,13 +182,6 @@ skipspace:
 }
 
 
-/*
-==============
-TokenAvailable
-
-Returns true if there is another token on the line
-==============
-*/
 qboolean TokenAvailable (void)
 {
 	char    *search_p;

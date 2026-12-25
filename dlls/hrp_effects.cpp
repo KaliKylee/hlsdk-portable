@@ -12,9 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P effects
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -73,7 +70,7 @@ void CEnvModel::Spawn( void )
 	if ( pev->spawnflags & SF_ENVMODEL_SOLID )
 	{
 		pev->solid = SOLID_SLIDEBOX;
-		UTIL_SetSize( pev, Vector( -10.0f, -10.0f, -10.0f ), Vector( 10.0f, 10.0f, 10.0f ) );	//LRCT
+		UTIL_SetSize( pev, Vector( -10.0f, -10.0f, -10.0f ), Vector( 10.0f, 10.0f, 10.0f ) );
 	}
 
 	if ( pev->spawnflags & SF_ENVMODEL_DROPTOFLOOR )
@@ -113,15 +110,8 @@ void CEnvModel::Think( void )
 {
 	int iTemp;
 
-	//	ALERT(at_console, "env_model Think fr=%f\n", pev->framerate);
+	StudioFrameAdvance();
 
-	StudioFrameAdvance(); // set m_fSequenceFinished if necessary
-
-	//	if (m_fSequenceLoops)
-	//	{
-	//		SetNextThink( 1E6 );
-	//		return; // our work here is done.
-	//	}
 	if ( m_fSequenceFinished && !m_fSequenceLoops )
 	{
 		if ( pev->spawnflags & SF_ENVMODEL_OFF )
@@ -131,13 +121,7 @@ void CEnvModel::Think( void )
 
 		switch ( iTemp )
 		{
-			//		case 1: // loop
-			//			pev->animtime = gpGlobals->time;
-			//			m_fSequenceFinished = FALSE;
-			//			m_flLastEventCheck = gpGlobals->time;
-			//			pev->frame = 0;
-			//			break;
-		case 2: // change state
+		case 2:
 			if ( pev->spawnflags & SF_ENVMODEL_OFF )
 				pev->spawnflags &= ~SF_ENVMODEL_OFF;
 			else
@@ -145,7 +129,7 @@ void CEnvModel::Think( void )
 
 			SetSequence();
 			break;
-		default: //remain frozen
+		default:
 			return;
 		}
 	}

@@ -89,7 +89,6 @@ inline T Unaligned( T& x )
 	#define LittleToHostSW( x ) ( x = Byteswap( x ) )
 	#define BigToHost( x ) ( x )
 	#define BigToHostSW( x )
-	// Unaligned data macros
 	#define ULittleToHost( x )   UByteswap( x )
 	#define ULittleToHostSW( x ) UByteswapSW( x )
 #else
@@ -97,7 +96,6 @@ inline T Unaligned( T& x )
 	#define LittleToHostSW( x )
 	#define BigToHost( x )   Byteswap( x )
 	#define BigToHostSW( x ) ( x = Byteswap( x ) )
-	// As-is there are no little endian platforms that need these
 	#define ULittleToHost( x )   LittleToHost( x )
 	#define ULittleToHostSW( x ) LittleToHostSW( x )
 #endif

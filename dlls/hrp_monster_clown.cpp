@@ -12,11 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// Clown
-//=========================================================
-
-// TODO : Fix crouch/stand up code.
 
 #include "extdll.h"
 #include "util.h"
@@ -28,7 +23,7 @@
 #include "zombie.h"
 
 #define VEC_CLOWN_HULL_MIN Vector( -5.0f, -5.0f, 0.0f ) 
-#define VEC_CLOWN_HULL_MAX Vector( 5.0f, 5.0f, 72.0f ) // Thin hull, maybe it will work better
+#define VEC_CLOWN_HULL_MAX Vector( 5.0f, 5.0f, 72.0f )
 
 class CClown : public CZombie
 {
@@ -133,7 +128,7 @@ void CClown::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/clwnofdky.mdl" );
 
@@ -164,7 +159,7 @@ void CClown::Precache( void )
 	int i;
 
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/clwnofdky.mdl" );
 
@@ -195,7 +190,6 @@ void CClown::HandleAnimEvent( MonsterEvent_t *pEvent )
 	{
 		case ZOMBIE_AE_ATTACK_RIGHT:
 		{
-			// Do stuff for this event.
 			CBaseEntity *pHurt = CheckTraceHullAttack( 70.0f, gSkillData.clownDmgOneSlash, DMG_SLASH );
 			if ( pHurt )
 			{
@@ -205,10 +199,9 @@ void CClown::HandleAnimEvent( MonsterEvent_t *pEvent )
 					pHurt->pev->punchangle.x = 5.0f;
 					pHurt->pev->velocity = pHurt->pev->velocity - gpGlobals->v_right * 100.0f;
 				}
-				// Play a random attack hit sound
 				EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, pAttackHitSounds[RANDOM_LONG( 0, ARRAYSIZE( pAttackHitSounds ) - 1 )], 1.0f, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
 			}
-			else // Play a random attack miss sound
+			else
 				EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, pAttackMissSounds[RANDOM_LONG( 0, ARRAYSIZE( pAttackMissSounds ) - 1 )], 1.0f, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
 
 			if ( RANDOM_LONG( 0, 1 ) )
@@ -217,7 +210,6 @@ void CClown::HandleAnimEvent( MonsterEvent_t *pEvent )
 		break;
 		case ZOMBIE_AE_ATTACK_LEFT:
 		{
-			// Do stuff for this event.
 			CBaseEntity *pHurt = CheckTraceHullAttack( 70.0f, gSkillData.clownDmgOneSlash, DMG_SLASH );
 			if ( pHurt )
 			{
@@ -238,7 +230,6 @@ void CClown::HandleAnimEvent( MonsterEvent_t *pEvent )
 		break;
 		case ZOMBIE_AE_ATTACK_BOTH:
 		{
-			// Do stuff for this event.
 			CBaseEntity *pHurt = CheckTraceHullAttack( 70.0f, gSkillData.clownDmgBothSlash, DMG_SLASH );
 			if ( pHurt )
 			{
@@ -275,24 +266,20 @@ void CClown::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 BOOL CClown::CheckRangeAttack1( float flDot, float flDist )
 {
-	// Shepard : Copied and pasted from HGrunt's throw grenade code
 	m_bThrowBomb = FALSE;
 	if ( pev->health != pev->max_health )
 		return m_bThrowBomb;
 
-	// Assume things haven't changed too much since last time
 	if ( gpGlobals->time < m_flNextBombCheckTime )
 		return m_bThrowBomb;
 
 	Vector vecTarget;
 
-	// Find enemy's feet or toss it to the LKP
 	if ( m_hEnemy )
 		vecTarget = Vector( m_hEnemy->pev->origin.x, m_hEnemy->pev->origin.y, m_hEnemy->pev->absmin.z );
 	else
 		vecTarget = m_vecEnemyLKP;
 
-	// Fuck me, I don't want to blow myself up
 	if ( (vecTarget - pev->origin).Length2D() <= 256.0f )
 	{
 		m_flNextBombCheckTime = gpGlobals->time + 1.0f;
@@ -300,7 +287,6 @@ BOOL CClown::CheckRangeAttack1( float flDot, float flDist )
 		return m_bThrowBomb;
 	}
 
-	// Can I "really" throw it ?
 	Vector vecToss = VecCheckToss( pev, GetGunPosition(), vecTarget, 0.5f );
 	if ( vecToss != g_vecZero )
 	{
@@ -319,7 +305,6 @@ BOOL CClown::CheckRangeAttack1( float flDot, float flDist )
 
 int CClown::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	// HACK HACK -- until we fix this.
 	if ( IsAlive() )
 		PainSound();
 
@@ -330,7 +315,6 @@ void CClown::PainSound( void )
 {
 	int iPitch = 100 + RANDOM_LONG( -5, 5 );
 
-	// Play a random pain sound
 	if ( RANDOM_LONG( 0, 5 ) < 2 )
 		EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, pPainSounds[RANDOM_LONG( 0, ARRAYSIZE( pPainSounds ) - 1)], 1.0f, ATTN_NORM, 0, iPitch );
 }
@@ -339,7 +323,6 @@ void CClown::AlertSound( void )
 {
 	int iPitch = 100 + RANDOM_LONG( -5, 5 );
 
-	// Play a random alert sound
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, pAlertSounds[RANDOM_LONG( 0, ARRAYSIZE( pAlertSounds ) - 1)], 1.0f, ATTN_NORM, 0, iPitch );
 }
 
@@ -347,7 +330,6 @@ void CClown::IdleSound( void )
 {
 	int iPitch = 100 + RANDOM_LONG( -5, 5 );
 
-	// Play a random idle sound
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, pIdleSounds[RANDOM_LONG( 0, ARRAYSIZE( pIdleSounds ) - 1 )], 1.0f, ATTN_NORM, 0, iPitch );
 }
 
@@ -355,7 +337,6 @@ void CClown::AttackSound( void )
 {
 	int iPitch = 100 + RANDOM_LONG( -5, 5 );
 
-	// Play a random attack sound
 	EMIT_SOUND_DYN( ENT( pev ), CHAN_VOICE, pAttackSounds[RANDOM_LONG( 0, ARRAYSIZE( pAttackSounds ) - 1 )], 1.0f, ATTN_NORM, 0, iPitch );
 }
 
@@ -368,7 +349,6 @@ void CClown::MonsterThink( void )
 	if ( pev->deadflag == DEAD_NO )
 	{
 #ifdef USE_CROUCH_CODE
-		// Crouch hull begin
 		if ( m_bCanCrouch && !m_bHullUpdated )
 		{
 			if ( m_bIsCrouched )
@@ -386,12 +366,11 @@ void CClown::MonsterThink( void )
 				m_IdealActivity = ACT_MELEE_ATTACK1;
 			}
 		}
-		// Crouch hull end
 #endif
 
 		if ( m_hEnemy != NULL )
 		{
-			if ( (m_hEnemy->pev->origin - pev->origin).Length() <= 70.0f ) // A better check melee attack
+			if ( (m_hEnemy->pev->origin - pev->origin).Length() <= 70.0f )
 			{
 				MakeIdealYaw( m_vecEnemyLKP );
 				m_MonsterState = MONSTERSTATE_COMBAT;
@@ -419,7 +398,6 @@ void CClown::MonsterThink( void )
 					m_IdealActivity = ACT_RUN;
 			}
 #ifdef USE_CROUCH_CODE
-			// Combat crouch stuff begin
 			if ( m_bCanCrouch )
 			{
 				if ( m_hEnemy->IsPlayer() )
@@ -445,7 +423,6 @@ void CClown::MonsterThink( void )
 					}
 				}
 			}
-			// Combat crouch stuff end
 #endif
 		}
 	}
@@ -515,23 +492,21 @@ void CClown::SetActivity( Activity NewActivity )
 	default: iSequence = LookupActivity( NewActivity ); break;
 	}
 
-	m_Activity = NewActivity; // Go ahead and set this so it doesn't keep trying when the anim is not present
+	m_Activity = NewActivity;
 
-	// Set to the desired anim, or default anim if the desired is not present
 	if ( iSequence > ACTIVITY_NOT_AVAILABLE )
 	{
 		if ( pev->sequence != iSequence || !m_fSequenceLoops )
 			pev->frame = 0;
 
-		pev->sequence = iSequence;	// Set to the reset anim (if it's there)
+		pev->sequence = iSequence;
 		ResetSequenceInfo();
 		SetYawSpeed();
 	}
 	else
 	{
-		// Not available try to get default anim
 		ALERT( at_console, "[HR:P] \"%s\" has no sequence for act: %d\n", FStringNull( pev->targetname ) ? "monster_clown" : STRING( pev->targetname ), NewActivity );
-		pev->sequence = 0;	// Set to the reset anim (if it's there)
+		pev->sequence = 0;
 	}
 }
 

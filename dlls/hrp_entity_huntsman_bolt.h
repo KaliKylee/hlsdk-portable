@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Huntsman Bolt
-//=========================================================
 
 class CHuntsmanBolt : public CBaseEntity
 {

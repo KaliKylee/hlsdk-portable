@@ -32,12 +32,12 @@ extern cvar_t	*cl_movespeedkey;
 cvar_t	*cl_laddermode;
 
 
-#define F 1U<<0	// Forward
-#define B 1U<<1	// Back
-#define L 1U<<2	// Left
-#define R 1U<<3	// Right
-#define T 1U<<4	// Forward stop
-#define S 1U<<5	// Side stop
+#define F 1U<<0
+#define B 1U<<1
+#define L 1U<<2
+#define R 1U<<3
+#define T 1U<<4
+#define S 1U<<5
 
 #define BUTTON_DOWN		1
 #define IMPULSE_DOWN	2
@@ -46,15 +46,8 @@ cvar_t	*cl_laddermode;
 int CL_IsDead( void );
 extern Vector dead_viewangles;
 
-/*
-===========
-IN_GetMouseSensitivity
-Get mouse sensitivity with sanitization
-===========
-*/
 float IN_GetMouseSensitivity()
 {
-	// Absurdly high sensitivity values can cause the game to hang, so clamp
 	if( sensitivity->value > 10000.0 )
 	{
 		gEngfuncs.Cvar_SetValue( "sensitivity", 10000.0 );
@@ -74,12 +67,8 @@ void IN_ToggleButtons( float forwardmove, float sidemove )
 		moveflags &= ~T;
 	else
 	{
-		//if( in_forward.state || in_back.state ) gEngfuncs.Con_Printf("Buttons pressed f%d b%d\n", in_forward.state, in_back.state);
 		if( !( moveflags & T ) )
 		{
-			//IN_ForwardUp();
-			//IN_BackUp();
-			//gEngfuncs.Con_Printf("Reset forwardmove state f%d b%d\n", in_forward.state, in_back.state);
 			in_forward.state &= ~BUTTON_DOWN;
 			in_back.state &= ~BUTTON_DOWN;
 			moveflags |= T;
@@ -89,13 +78,8 @@ void IN_ToggleButtons( float forwardmove, float sidemove )
 		moveflags &= ~S;
 	else
 	{
-		//gEngfuncs.Con_Printf("l%d r%d\n", in_moveleft.state, in_moveright.state);
-		//if( in_moveleft.state || in_moveright.state ) gEngfuncs.Con_Printf("Buttons pressed l%d r%d\n", in_moveleft.state, in_moveright.state);
 		if( !( moveflags & S ) )
 		{
-			//IN_MoverightUp();
-			//IN_MoveleftUp();
-			//gEngfuncs.Con_Printf("Reset sidemove state f%d b%d\n", in_moveleft.state, in_moveright.state);
 			in_moveleft.state &= ~BUTTON_DOWN;
 			in_moveright.state &= ~BUTTON_DOWN;
 			moveflags |= S;
@@ -146,7 +130,6 @@ void IN_ToggleButtons( float forwardmove, float sidemove )
 
 void FWGSInput::IN_ClientMoveEvent( float forwardmove, float sidemove )
 {
-	//gEngfuncs.Con_Printf("IN_MoveEvent\n");
 
 	ac_forwardmove += forwardmove;
 	ac_sidemove += sidemove;
@@ -159,14 +142,13 @@ void FWGSInput::IN_ClientLookEvent( float relyaw, float relpitch )
 	rel_pitch += relpitch;
 }
 
-// Rotate camera and add move values to usercmd
 void FWGSInput::IN_Move( float frametime, usercmd_t *cmd )
 {
 	Vector viewangles;
 	bool fLadder = false;
 
 	if( gHUD.m_iIntermission )
-		return; // we can't move during intermission
+		return;
 
 	if( cl_laddermode->value != 2 )
 	{
@@ -174,8 +156,6 @@ void FWGSInput::IN_Move( float frametime, usercmd_t *cmd )
 		if( pplayer )
 			fLadder = pplayer->curstate.movetype == MOVETYPE_FLY;
 	}
-	//if(ac_forwardmove || ac_sidemove)
-	//gEngfuncs.Con_Printf("Move: %f %f %f %f\n", ac_forwardmove, ac_sidemove, rel_pitch, rel_yaw);
 #if 0
 	if( in_mlook.state & 1 )
 	{
@@ -184,7 +164,7 @@ void FWGSInput::IN_Move( float frametime, usercmd_t *cmd )
 #endif
 	if( CL_IsDead() )
 	{
-		viewangles = dead_viewangles; // HACKHACK: see below
+		viewangles = dead_viewangles;
 	}
 	else
 	{
@@ -206,15 +186,13 @@ void FWGSInput::IN_Move( float frametime, usercmd_t *cmd )
 		viewangles[PITCH] = cl_pitchdown->value;
 	if( viewangles[PITCH] < -cl_pitchup->value )
 		viewangles[PITCH] = -cl_pitchup->value;
-	
-	// HACKHACK: change viewangles directly in viewcode, 
-	// so viewangles when player is dead will not be changed on server
+
 	if( !CL_IsDead() )
 	{
 		gEngfuncs.SetViewAngles( viewangles );
 	}
 
-	dead_viewangles = viewangles; // keep them actual
+	dead_viewangles = viewangles;
 	if( ac_movecount )
 	{
 		IN_ToggleButtons( ac_forwardmove / ac_movecount, ac_sidemove / ac_movecount );
@@ -237,7 +215,6 @@ void FWGSInput::IN_Move( float frametime, usercmd_t *cmd )
 void FWGSInput::IN_MouseEvent( int mstate )
 {
 	static int mouse_oldbuttonstate;
-	// perform button actions
 	for( int i = 0; i < 5; i++ )
 	{
 		if( ( mstate & ( 1 << i ) ) && !( mouse_oldbuttonstate & ( 1 << i ) ) )
@@ -254,38 +231,30 @@ void FWGSInput::IN_MouseEvent( int mstate )
 	mouse_oldbuttonstate = mstate;
 }
 
-// Stubs
-
 void FWGSInput::IN_ClearStates( void )
 {
-	//gEngfuncs.Con_Printf( "IN_ClearStates\n" );
 }
 
 void FWGSInput::IN_ActivateMouse( void )
 {
-	//gEngfuncs.Con_Printf( "IN_ActivateMouse\n" );
 }
 
 void FWGSInput::IN_DeactivateMouse( void )
 {
-	//gEngfuncs.Con_Printf( "IN_DeactivateMouse\n" );
 }
 
 void FWGSInput::IN_Accumulate( void )
 {
-	//gEngfuncs.Con_Printf( "IN_Accumulate\n" );
 }
 
 void FWGSInput::IN_Commands( void )
 {
-	//gEngfuncs.Con_Printf( "IN_Commands\n" );
 }
 
 void FWGSInput::IN_Shutdown( void )
 {
 }
 
-// Register cvars and reset data
 void FWGSInput::IN_Init( void )
 {
 	sensitivity = gEngfuncs.pfnRegisterVariable( "sensitivity", "3", FCVAR_ARCHIVE | FCVAR_FILTERSTUFFTEXT );

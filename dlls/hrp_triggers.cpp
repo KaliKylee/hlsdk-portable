@@ -12,9 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P triggers
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -32,10 +29,6 @@ void CBuyZone::Spawn( void )
 	pev->movetype = MOVETYPE_NONE;
 	SET_MODEL( ENT( pev ), STRING( pev->model ) );
 }
-
-//
-//--------------------------------------------------
-//
 
 LINK_ENTITY_TO_CLASS( env_state, CEnvState );
 
@@ -133,7 +126,6 @@ void CEnvState::StateThink( void )
 	pev->nextthink = gpGlobals->time + 0.1f;
 }
 
-// Shepard : In SoHL, this is from CBaseEntity.
 BOOL CEnvState::ShouldToggle( USE_TYPE useType )
 {
 	if ( useType != USE_TOGGLE && useType != USE_SET )
@@ -157,10 +149,6 @@ BOOL CEnvState::ShouldToggle( USE_TYPE useType )
 	return TRUE;
 }
 
-//
-//--------------------------------------------------
-//
-
 extern int gmsgFMOD;
 
 LINK_ENTITY_TO_CLASS( env_music, CMusic );
@@ -180,10 +168,6 @@ void CMusic::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useTyp
 		WRITE_BYTE( (pev->spawnflags & 1) ? TRUE : FALSE );
 	MESSAGE_END();
 }
-
-//
-//--------------------------------------------------
-//
 
 LINK_ENTITY_TO_CLASS( player_freeze, CPlayerFreeze );
 
@@ -224,10 +208,6 @@ void CPlayerFreeze::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 		pev->nextthink = gpGlobals->time + m_flDelay;
 	}
 }
-
-//
-//--------------------------------------------------
-//
 
 LINK_ENTITY_TO_CLASS( multi_watcher, CStateWatcher );
 TYPEDESCRIPTION CStateWatcher::m_SaveData[] =
@@ -315,7 +295,7 @@ void CStateWatcher::Think( void )
 
 BOOL CStateWatcher::EvalLogic( CBaseEntity *pActivator )
 {
-	BOOL xorgot = FALSE; // Shepard : Nice variable name
+	BOOL xorgot = FALSE;
 
 	for (int i = 0; i < m_cTargets; i++)
 	{
@@ -323,7 +303,7 @@ BOOL CStateWatcher::EvalLogic( CBaseEntity *pActivator )
 		if ( pEntity == NULL )
 			continue;
 
-		BOOL b = FALSE; // Shepard : Nice variable name (again)
+		BOOL b = FALSE;
 		switch ( pEntity->GetState() )
 		{
 		case STATE_ON:
@@ -406,10 +386,6 @@ STATE CStateWatcher::GetState( CBaseEntity *pActivator )
 	return EvalLogic( pActivator ) ? STATE_ON : STATE_OFF;
 }
 
-//
-//--------------------------------------------------
-//
-
 extern int gmsgVGUIMenu;
 
 LINK_ENTITY_TO_CLASS( trigger_credits, CTriggerCredits );
@@ -439,10 +415,6 @@ void CTriggerCredits::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 		WRITE_BYTE( 0 );
 	MESSAGE_END();
 }
-
-//
-//--------------------------------------------------
-//
 
 LINK_ENTITY_TO_CLASS( inout_register, CInOutRegister );
 TYPEDESCRIPTION CInOutRegister::m_SaveData[] =
@@ -609,10 +581,6 @@ void CTriggerInOut::FireOnLeaving( CBaseEntity *pOther )
 	}
 }
 
-//
-//--------------------------------------------------
-//
-
 LINK_ENTITY_TO_CLASS( trigger_new_game_plus, CTriggerNewGamePlus );
 
 void CTriggerNewGamePlus::Spawn( void )
@@ -642,10 +610,6 @@ void CTriggerNewGamePlus::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 		WRITE_BYTE( 0 );
 	MESSAGE_END();
 }
-
-//
-//--------------------------------------------------
-//
 
 LINK_ENTITY_TO_CLASS( trigger_reset, CTriggerReset );
 

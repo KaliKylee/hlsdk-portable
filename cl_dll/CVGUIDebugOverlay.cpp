@@ -13,11 +13,6 @@
 *
 ****/
 
-//=========================================================
-// CVGUIDebugOverlay - VGUI debugging overlay
-// @author Shepard
-//=========================================================
-
 #include "hud.h"
 #include "cl_util.h"
 
@@ -28,7 +23,6 @@
 
 #include "git.h"
 
-// Static information
 #ifdef WIN32
 const char *g_cDebugOverlayPlatformValue = "Win32";
 #elif LINUX
@@ -48,7 +42,6 @@ CVGUIDebugOverlay::CVGUIDebugOverlay() : CTransparentPanel( 255, DEBUG_OVERLAY_W
 	CSchemeManager *pSchemeManager = gViewPort->GetSchemeManager();
 	SchemeHandle_t hSchemeText = pSchemeManager->getSchemeHandle( "Briefing Text" );
 
-	// Title
 	Label *pLabelTitle = new Label( "Half-Rats: Parasomnia - DEBUGGING OVERLAY", XRES( 0 ), YRES( 0 ) );
 	pLabelTitle->setParent( this );
 	pLabelTitle->setFont( pSchemeManager->getFont( hSchemeText ) );
@@ -56,7 +49,6 @@ CVGUIDebugOverlay::CVGUIDebugOverlay() : CTransparentPanel( 255, DEBUG_OVERLAY_W
 	pLabelTitle->setFgColor( DEBUG_OVERLAY_TITLE_COLOR_R, DEBUG_OVERLAY_TITLE_COLOR_G, DEBUG_OVERLAY_TITLE_COLOR_B, 0 );
 	pLabelTitle->setContentAlignment( vgui::Label::a_west );
 
-	// Version
 	Label *pLabelVersionKey = new Label( "Version:", XRES( 0 ), YRES( 16 ) );
 	pLabelVersionKey->setParent( this );
 	pLabelVersionKey->setFont( pSchemeManager->getFont( hSchemeText ) );
@@ -70,7 +62,6 @@ CVGUIDebugOverlay::CVGUIDebugOverlay() : CTransparentPanel( 255, DEBUG_OVERLAY_W
 	pLabelVersionValue->setFgColor( DEBUG_OVERLAY_VALUE_COLOR_R, DEBUG_OVERLAY_VALUE_COLOR_G, DEBUG_OVERLAY_VALUE_COLOR_B, 0 );
 	pLabelVersionValue->setContentAlignment( vgui::Label::a_west );
 
-	// Platform - Win32 / Linux / Mac
 	Label *pLabelPlatformKey = new Label( "Platform:", XRES( 0 ), YRES( 32 ) );
 	pLabelPlatformKey->setParent( this );
 	pLabelPlatformKey->setFont( pSchemeManager->getFont( hSchemeText ) );
@@ -84,7 +75,6 @@ CVGUIDebugOverlay::CVGUIDebugOverlay() : CTransparentPanel( 255, DEBUG_OVERLAY_W
 	pLabelPlatformValue->setFgColor( DEBUG_OVERLAY_VALUE_COLOR_R, DEBUG_OVERLAY_VALUE_COLOR_G, DEBUG_OVERLAY_VALUE_COLOR_B, 0 );
 	pLabelPlatformValue->setContentAlignment( vgui::Label::a_west );
 
-	// Engine - Legacy (WON/Xash3D) / Steam
 	Label *pLabelEngineKey = new Label( "Engine:", XRES( 0 ), YRES( 48 ) );
 	pLabelEngineKey->setParent( this );
 	pLabelEngineKey->setFont( pSchemeManager->getFont( hSchemeText ) );
@@ -98,7 +88,6 @@ CVGUIDebugOverlay::CVGUIDebugOverlay() : CTransparentPanel( 255, DEBUG_OVERLAY_W
 	pLabelEngineValue->setFgColor( DEBUG_OVERLAY_VALUE_COLOR_R, DEBUG_OVERLAY_VALUE_COLOR_G, DEBUG_OVERLAY_VALUE_COLOR_B, 0 );
 	pLabelEngineValue->setContentAlignment( vgui::Label::a_west );
 
-	// Configuration - Debug / Release
 	Label *pLabelConfigurationKey = new Label( "Configuration:", XRES( 0 ), YRES( 64 ) );
 	pLabelConfigurationKey->setParent( this );
 	pLabelConfigurationKey->setFont( pSchemeManager->getFont( hSchemeText ) );
@@ -112,7 +101,6 @@ CVGUIDebugOverlay::CVGUIDebugOverlay() : CTransparentPanel( 255, DEBUG_OVERLAY_W
 	pLabelConfigurationValue->setFgColor( DEBUG_OVERLAY_VALUE_COLOR_R, DEBUG_OVERLAY_VALUE_COLOR_G, DEBUG_OVERLAY_VALUE_COLOR_B, 0 );
 	pLabelConfigurationValue->setContentAlignment( vgui::Label::a_west );
 
-	// Git commit hash - SHA-1
 	Label *pLabelGitCommitHashKey = new Label( "Git commit hash:", XRES( 0 ), YRES( 80 ) );
 	pLabelGitCommitHashKey->setParent( this );
 	pLabelGitCommitHashKey->setFont( pSchemeManager->getFont( hSchemeText ) );
@@ -126,7 +114,6 @@ CVGUIDebugOverlay::CVGUIDebugOverlay() : CTransparentPanel( 255, DEBUG_OVERLAY_W
 	pLabelGitCommitHashValue->setFgColor( DEBUG_OVERLAY_VALUE_COLOR_R, DEBUG_OVERLAY_VALUE_COLOR_G, DEBUG_OVERLAY_VALUE_COLOR_B, 0 );
 	pLabelGitCommitHashValue->setContentAlignment( vgui::Label::a_west );
 
-	// Build timestamp - XXXX-YY-ZZ AA:BB
 	Label *pLabelBuildTimestampKey = new Label( "Build timestamp:", XRES( 0 ), YRES( 96 ) );
 	pLabelBuildTimestampKey->setParent( this );
 	pLabelBuildTimestampKey->setFont( pSchemeManager->getFont( hSchemeText ) );
@@ -141,7 +128,6 @@ CVGUIDebugOverlay::CVGUIDebugOverlay() : CTransparentPanel( 255, DEBUG_OVERLAY_W
 	pLabelBuildTimestampValue->setContentAlignment( vgui::Label::a_west );
 	pLabelBuildTimestampValue->setText( "%s %s", __DATE__, __TIME__);
 
-	// Current map - Unknown (likely main menu) / paraX
 	Label *pLabelMapKey = new Label( "Current map:", XRES( 0 ), YRES( 128 ) );
 	pLabelMapKey->setParent( this );
 	pLabelMapKey->setFont( pSchemeManager->getFont( hSchemeText ) );
@@ -155,7 +141,6 @@ CVGUIDebugOverlay::CVGUIDebugOverlay() : CTransparentPanel( 255, DEBUG_OVERLAY_W
 	m_pLabelMapValue->setFgColor( DEBUG_OVERLAY_VALUE_COLOR_R, DEBUG_OVERLAY_VALUE_COLOR_G, DEBUG_OVERLAY_VALUE_COLOR_B, 0 );
 	m_pLabelMapValue->setContentAlignment( vgui::Label::a_west );
 
-	// Origin - X, Y, Z
 	Label *pLabelOriginKey = new Label( "Origin (X, Y, Z):", XRES( 0 ), YRES( 144 ) );
 	pLabelOriginKey->setParent( this );
 	pLabelOriginKey->setFont( pSchemeManager->getFont( hSchemeText ) );
@@ -169,7 +154,6 @@ CVGUIDebugOverlay::CVGUIDebugOverlay() : CTransparentPanel( 255, DEBUG_OVERLAY_W
 	m_pLabelOriginValue->setFgColor( DEBUG_OVERLAY_VALUE_COLOR_R, DEBUG_OVERLAY_VALUE_COLOR_G, DEBUG_OVERLAY_VALUE_COLOR_B, 0 );
 	m_pLabelOriginValue->setContentAlignment( vgui::Label::a_west );
 
-	// Angles - X, Y, Z
 	Label *pLabelAnglesKey = new Label( "Angles (Pitch, Yaw, Roll):", XRES( 0 ), YRES( 160 ) );
 	pLabelAnglesKey->setParent( this );
 	pLabelAnglesKey->setFont( pSchemeManager->getFont( hSchemeText ) );

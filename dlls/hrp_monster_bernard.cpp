@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Bernard
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -23,39 +20,29 @@
 #include "monsters.h"
 #include "zombie.h"
 
-//=========================================================
-// Monster's Class Declaration Go Here
-//=========================================================
 class CBernard : public CZombie
 {
 public:
-	// Spawn and precache
 	void Spawn( void );
 	void Precache( void );
 
-	// Relationship and yaw speed
 	int Classify( void ) { return CLASS_ALIEN_MONSTER; }
 
-	// Attack stuff
 	BOOL CheckRangeAttack1( float flDot, float flDist );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 
-	// Animation and damage stuff
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
 	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType );
 
-	// Sound stuff
 	void AlertSound( void );
 	void AttackSound( void );
 	void IdleSound( void );
 	void PainSound( void );
 
-	// Sounds arrays
 	static const char *pAttackHitSounds[];
 	static const char *pAttackMissSounds[];
 	static const char *pPainSounds[];
 
-	// Save/restore stuff
 	int Save( CSave &save );
 	int Restore( CRestore &restore );
 	static TYPEDESCRIPTION m_SaveData[];
@@ -66,9 +53,6 @@ private:
 };
 LINK_ENTITY_TO_CLASS( monster_bernard, CBernard );
 
-//=========================================================
-// Monster's Save Data Go Here
-//=========================================================
 TYPEDESCRIPTION CBernard::m_SaveData[] =
 {
 	DEFINE_FIELD( CBernard, m_bLastVomitCheck, FIELD_BOOLEAN ),
@@ -77,9 +61,6 @@ TYPEDESCRIPTION CBernard::m_SaveData[] =
 };
 IMPLEMENT_SAVERESTORE( CBernard, CZombie );
 
-//=========================================================
-// Monster's Sounds Arrays Go Here
-//=========================================================
 const char *CBernard::pAttackHitSounds[] =
 {
 	"bernard/bern_hit1.wav",
@@ -104,7 +85,7 @@ void CBernard::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/bernard.mdl" );
 
@@ -129,7 +110,7 @@ void CBernard::Precache( void )
 	int i;
 
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/bernard.mdl" );
 
@@ -152,14 +133,11 @@ void CBernard::Precache( void )
 
 BOOL CBernard::CheckRangeAttack1( float flDot, float flDist )
 {
-	// Too soon to vomit
 	if ( gpGlobals->time <= m_flNextVomitTime )
 		return FALSE;
 
-	// Close to my enemy and looking at it
 	if ( flDist <= 512.0f && flDot >= 0.5f )
 	{
-		// Too soon to check
 		if ( gpGlobals->time > m_flCheckVomitTime )
 		{
 			TraceResult pTr;
@@ -181,7 +159,6 @@ BOOL CBernard::CheckRangeAttack1( float flDot, float flDist )
 
 int CBernard::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	// HACK HACK --- until we fix this.
 	if ( IsAlive() )
 		PainSound();
 
@@ -235,7 +212,6 @@ void CBernard::HandleAnimEvent( MonsterEvent_t *pEvent )
 		case ZOMBIE_AE_ATTACK_BOTH:
 		{
 			Vector vecPukeOrg;
-			//Vector vecPukeOrg = pev->origin + (gpGlobals->v_forward * 64.0f);
 			Vector vecUseless;
 			GetAttachment( 0, vecPukeOrg, vecUseless );
 			vecPukeOrg = vecPukeOrg + gpGlobals->v_forward * 32.0f;

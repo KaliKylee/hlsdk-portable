@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Colt SAA
-//=========================================================
 
 #ifndef CCOLT_H
 #define CCOLT_H
@@ -65,4 +62,4 @@ private:
 	unsigned short m_usEvent;
 };
 
-#endif // CCOLT_H
+#endif

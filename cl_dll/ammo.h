@@ -36,7 +36,7 @@ struct WEAPON
 	int		iId;
 	int		iClip;
 
-	int		iCount;		// # of itesm in plist
+	int		iCount;
 
 	HLSPRITE hActive;
 	wrect_t rcActive;

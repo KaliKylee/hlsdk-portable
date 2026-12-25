@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-//  hud_msg.cpp
-//
 
 #include "hud.h"
 #include "cl_util.h"
@@ -30,13 +27,10 @@ extern IParticleMan *g_pParticleMan;
 void ClearEventList( void );
 #endif
 
-/// USER-DEFINED SERVER MESSAGE HANDLERS
-
 int CHud :: MsgFunc_ResetHUD(const char *pszName, int iSize, void *pbuf )
 {
 	ASSERT( iSize == 0 );
 
-	// clear all hud data
 	HUDLIST *pList = m_pHudList;
 
 	while ( pList )
@@ -46,10 +40,8 @@ int CHud :: MsgFunc_ResetHUD(const char *pszName, int iSize, void *pbuf )
 		pList = pList->pNext;
 	}
 
-	// reset sensitivity
 	m_flMouseSensitivity = 0;
 
-	// reset concussion effect
 	m_iConcussionEffect = 0;
 
 	return 1;
@@ -64,7 +56,6 @@ void CHud :: MsgFunc_ViewMode( const char *pszName, int iSize, void *pbuf )
 
 void CHud :: MsgFunc_InitHUD( const char *pszName, int iSize, void *pbuf )
 {
-	// prepare all hud data
 	HUDLIST *pList = m_pHudList;
 
 	while (pList)
@@ -77,7 +68,6 @@ void CHud :: MsgFunc_InitHUD( const char *pszName, int iSize, void *pbuf )
 #if defined( _TFC )
 	ClearEventList();
 
-	// catch up on any building events that are going on
 	gEngfuncs.pfnServerCmd("sendevents");
 #endif
 
@@ -101,7 +91,7 @@ int CHud :: MsgFunc_Damage(const char *pszName, int iSize, void *pbuf )
 	Vector	from;
 	int		i;
 	float	count;
-	
+
 	BEGIN_READ( pbuf, iSize );
 	armor = READ_BYTE();
 	blood = READ_BYTE();
@@ -113,8 +103,6 @@ int CHud :: MsgFunc_Damage(const char *pszName, int iSize, void *pbuf )
 
 	if (count < 10)
 		count = 10;
-
-	// TODO: kick viewangles,  show damage visually
 
 	return 1;
 }

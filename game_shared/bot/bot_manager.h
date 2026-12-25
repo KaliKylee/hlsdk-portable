@@ -5,20 +5,17 @@
 // $NoKeywords: $
 //=============================================================================
 
-// Author: Michael S. Booth (mike@turtlerockstudios.com), 2003
-
 #ifndef BASE_CONTROL_H
 #define BASE_CONTROL_H
 
-#pragma warning( disable : 4530 )					// STL uses exceptions, but we are not compiling with them - ignore warning
+#pragma warning( disable : 4530 )
 
 #include "extdll.h"
 #include "util.h"
 #include <list>
-#include "GameEvent.h" // Game event enum used by career mode, tutor system, and bots
+#include "GameEvent.h"
 
 #ifndef _WIN32
-// DAL <list> undefs max and min 
 #ifndef max
 #define max(a,b) ((a) > (b) ? (a) : (b))
 #endif
@@ -31,40 +28,30 @@
 class CNavArea;
 
 
-//--------------------------------------------------------------------------------------------------------------
 class CGrenade;
 
-/**
- * An ActiveGrenade is a representation of a grenade in the world
- * NOTE: Currently only used for smoke grenade line-of-sight testing
- * @todo Use system allow bots to avoid HE and Flashbangs
- */
 class ActiveGrenade
 {
 public:
 	ActiveGrenade( int weaponID, CGrenade *grenadeEntity );
 
-	void OnEntityGone( void );								///< called when the grenade in the world goes away
-	bool IsValid( void ) const	;							///< return true if this grenade is valid
+	void OnEntityGone( void );
+	bool IsValid( void ) const	;
 	bool IsEntity( CGrenade *grenade ) const	{ return (grenade == m_entity) ? true : false; }
 	int GetID( void ) const										{ return m_id; }
 	const Vector *GetDetonationPosition( void ) const	{ return &m_detonationPosition; }
 	const Vector *GetPosition( void ) const;
 
 private:
-	int m_id;																	///< weapon id
-	CGrenade *m_entity;												///< the entity
-	Vector m_detonationPosition;							///< the location where the grenade detonated (smoke)
-	float m_dieTimestamp;											///< time this should go away after m_entity is NULL
+	int m_id;
+	CGrenade *m_entity;
+	Vector m_detonationPosition;
+	float m_dieTimestamp;
 };
 
 typedef std::list<ActiveGrenade *> ActiveGrenadeList;
 
 
-//--------------------------------------------------------------------------------------------------------------
-/**
- * This class manages all active bots, propagating events to them and updating them.
- */
 class CBotManager 
 {
 public:
@@ -79,29 +66,25 @@ public:
 	virtual void AddServerCommand( const char *cmd ) = 0;
 	virtual void AddServerCommands( void ) = 0;
 
-	virtual void RestartRound( void );							///< (EXTEND) invoked when a new round begins
-	virtual void StartFrame( void );							///< (EXTEND) called each frame
+	virtual void RestartRound( void );
+	virtual void StartFrame( void );
 
-	const char *GetNavMapFilename( void ) const;				///< return the filename for this map's "nav" file
+	const char *GetNavMapFilename( void ) const;
 
-	/**
-	 * Invoked when event occurs in the game (some events have NULL entity).
-	 * Events are propogated to all bots.
-	 */
 	virtual void OnEvent( GameEventType event, CBaseEntity *entity = NULL, CBaseEntity *other = NULL );
 
-	virtual unsigned int GetPlayerPriority( CBasePlayer *player ) const = 0;	///< return priority of player (0 = max pri)
-	
+	virtual unsigned int GetPlayerPriority( CBasePlayer *player ) const = 0;
 
-	void AddGrenade( int type, CGrenade *grenade );				///< add an active grenade to the bot's awareness
-	void RemoveGrenade( CGrenade *grenade );					///< the grenade entity in the world is going away
-	void ValidateActiveGrenades( void );						///< destroy any invalid active grenades
+
+	void AddGrenade( int type, CGrenade *grenade );
+	void RemoveGrenade( CGrenade *grenade );
+	void ValidateActiveGrenades( void );
 	void DestroyAllGrenades( void );
-	bool IsLineBlockedBySmoke( const Vector *from, const Vector *to );	///< return true if line intersects smoke volume
-	bool IsInsideSmokeCloud( const Vector *pos );				///< return true if position is inside a smoke cloud
+	bool IsLineBlockedBySmoke( const Vector *from, const Vector *to );
+	bool IsInsideSmokeCloud( const Vector *pos );
 
 private:
-	ActiveGrenadeList m_activeGrenadeList;///< the list of active grenades the bots are aware of
+	ActiveGrenadeList m_activeGrenadeList;
 };
 
 #endif

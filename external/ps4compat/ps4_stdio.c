@@ -8,20 +8,6 @@ This is free and unencumbered software released into the public domain.
 See https://unlicense.org for details.
 */
 
-/*
-Static musl libc from OpenOrbis toolchain doesn't know about threads created
-through system pthread library, so it never locks FILE objects. When engine
-threads print at the same time, stdout buffer pointers get corrupted
-and the next printf crashes. Redirecting stdout with freopen() or dup2()
-isn't allowed for applications either.
-
-This file is linked into every PS4 image and the linker redirects standard
-output functions here with --wrap=<function> (see scripts/waifulib/ps4.py).
-Text written to stdout and stderr is formatted on the stack and passed to
-ps4_stdout_hook, or written to the descriptor directly, never touching
-shared FILE state. Other streams go to the original functions.
-*/
-
 #include <stddef.h>
 #include <stdarg.h>
 #include <string.h>
@@ -30,7 +16,6 @@ shared FILE state. Other streams go to the original functions.
 
 #define PS4_STDIO_BUF 4096
 
-// set by the engine to duplicate the output into its log file
 void ( *ps4_stdout_hook )( const char *text, size_t len );
 
 int __real_vfprintf( FILE *stream, const char *fmt, va_list args );

@@ -28,17 +28,16 @@
 
 extern playermove_t *pmove;
 
-// Expand debugging BBOX particle hulls by this many units.
 #define BOX_GAP 0.0f               
 
 static int PM_boxpnt[6][4] =
 {
-	{ 0, 4, 6, 2 }, // +X
-	{ 0, 1, 5, 4 }, // +Y
-	{ 0, 2, 3, 1 }, // +Z
-	{ 7, 5, 1, 3 }, // -X
-	{ 7, 3, 2, 6 }, // -Y
-	{ 7, 6, 4, 5 }, // -Z
+	{ 0, 4, 6, 2 },
+	{ 0, 1, 5, 4 },
+	{ 0, 2, 3, 1 },
+	{ 7, 5, 1, 3 },
+	{ 7, 3, 2, 6 },
+	{ 7, 6, 4, 5 },
 };	
 
 void PM_ShowClipBox( void )
@@ -50,14 +49,6 @@ void PM_ShowClipBox( void )
 	if ( !pmove->runfuncs )
 		return;
 
-	// More debugging, draw the particle bbox for player and for the entity we are looking directly at.
-	//  aslo prints entity info to the console overlay.
-	//if ( !pmove->server )
-	//	return;
-
-	// Draw entity in center of view
-	// Also draws the normal to the clip plane that intersects our movement ray.  Leaves a particle
-	//  trail at the intersection point.
 	PM_ViewEntity();
 
 	VectorCopy( pmove->origin, org );
@@ -71,31 +62,12 @@ void PM_ShowClipBox( void )
 		VectorSubtract( org, offset, org );
 	}
 
-	// Show our BBOX in particles.
 	PM_DrawBBox( pmove->player_mins[pmove->usehull], pmove->player_maxs[pmove->usehull], org, pmove->server ? 132 : 0, 0.1 );
 
 	PM_ParticleLine( org, org, pmove->server ? 132 : 0, 0.1, 5.0 );
-/*
-	{
-		int i;
-		for ( i = 0; i < pmove->numphysent; i++ )
-		{
-			if ( pmove->physents[ i ].info >= 1 && pmove->physents[ i ].info <= 4 )
-			{
-			 	PM_DrawBBox( pmove->player_mins[pmove->usehull], pmove->player_maxs[pmove->usehull], pmove->physents[i].origin, 132, 0.1 );
-			}
-		}
-	}
-*/
 #endif
 }
 
-/*
-===============
-PM_ParticleLine(vec3_t start, vec3_t end, int color, float life)
-
-================
-*/
 void PM_ParticleLine(vec3_t start, vec3_t end, int pcolor, float life, float vert)
 {
 	float linestep = 2.0f;
@@ -104,10 +76,9 @@ void PM_ParticleLine(vec3_t start, vec3_t end, int pcolor, float life, float ver
 	vec3_t curpos;
 	vec3_t diff;
 	int i;
-	// Determine distance;
 
 	VectorSubtract(end, start, diff);
-	
+
 	len = VectorNormalize(diff);
 
 	curdist = 0;
@@ -115,19 +86,13 @@ void PM_ParticleLine(vec3_t start, vec3_t end, int pcolor, float life, float ver
 	{
 		for (i = 0; i < 3; i++)
 			curpos[i] = start[i] + curdist * diff[i];
-		
+
 		pmove->PM_Particle( curpos, pcolor, life, 0, vert);
 		curdist += linestep;
 	}
 
 }
 
-/*
-================
-PM_DrawRectangle(vec3_t tl, vec3_t br)
-
-================
-*/
 void PM_DrawRectangle(vec3_t tl, vec3_t bl, vec3_t tr, vec3_t br, int pcolor, float life)
 {
 	PM_ParticleLine(tl, bl, pcolor, life, 0);
@@ -136,12 +101,6 @@ void PM_DrawRectangle(vec3_t tl, vec3_t bl, vec3_t tr, vec3_t br, int pcolor, fl
 	PM_ParticleLine(tr, tl, pcolor, life, 0);
 }
 
-/*
-================
-PM_DrawPhysEntBBox(int num)
-
-================
-*/
 void PM_DrawPhysEntBBox(int num, int pcolor, float life)
 {
 	physent_t *pe;
@@ -172,7 +131,6 @@ void PM_DrawPhysEntBBox(int num, int pcolor, float life)
 			VectorCopy(tmp, p[j]);
 		}
 
-		// If the bbox should be rotated, do that
 		if (pe->angles[0] || pe->angles[1] || pe->angles[2])
 		{
 			vec3_t	forward, right, up;
@@ -187,7 +145,6 @@ void PM_DrawPhysEntBBox(int num, int pcolor, float life)
 			}
 		}
 
-		// Offset by entity origin, if any.
 		for (j = 0; j < 8; j++)
 			VectorAdd(p[j], org, p[j]);
 
@@ -226,16 +183,10 @@ void PM_DrawPhysEntBBox(int num, int pcolor, float life)
 	}
 }
 
-/*
-================
-PM_DrawBBox(vec3_t mins, vec3_t maxs, vec3_t origin, int pcolor, float life)
-
-================
-*/
 void PM_DrawBBox(vec3_t mins, vec3_t maxs, vec3_t origin, int pcolor, float life)
 {
 	int j;
-	
+
 	vec3_t tmp;
 	vec3_t		p[8];
 	float gap = BOX_GAP;
@@ -264,16 +215,6 @@ void PM_DrawBBox(vec3_t mins, vec3_t maxs, vec3_t origin, int pcolor, float life
 
 #ifndef DEDICATED
 
-/*
-================
-PM_ViewEntity
-
-Shows a particle trail from player to entity in crosshair.
-Shows particles at that entities bbox
-
-Tries to shoot a ray out by about 128 units.
-================
-*/
 void PM_ViewEntity( void )
 {
 	vec3_t forward, right, up;
@@ -290,7 +231,7 @@ void PM_ViewEntity( void )
 		return;
 #endif
 
-	AngleVectors (pmove->angles, forward, right, up);  // Determine movement angles
+	AngleVectors (pmove->angles, forward, right, up);
 
 	VectorCopy( pmove->origin, origin);
 
@@ -305,12 +246,11 @@ void PM_ViewEntity( void )
 
 	trace = pmove->PM_PlayerTrace( origin, end, PM_STUDIO_BOX, -1 );
 
-	if (trace.ent > 0)  // Not the world
+	if (trace.ent > 0)
 	{
 		pcolor = 111;
 	}
-	
-	// Draw the hull or bbox.
+
 	if (trace.ent > 0)
 	{
 		PM_DrawPhysEntBBox(trace.ent, pcolor, 0.3f);

@@ -18,13 +18,12 @@
 #define MAX_MODEL_NAME		64
 #define MAX_MAP_HULLS		4
 #define	MIPLEVELS			4
-#define	NUM_AMBIENTS		4		// automatic ambient sounds
+#define	NUM_AMBIENTS		4
 #define	MAXLIGHTMAPS		4
 #define	PLANE_ANYZ			5
 
 #define ALIAS_Z_CLIP_PLANE	5
 
-// flags in finalvert_t.flags
 #define ALIAS_LEFT_CLIP				0x0001
 #define ALIAS_TOP_CLIP				0x0002
 #define ALIAS_RIGHT_CLIP			0x0004
@@ -43,7 +42,6 @@ typedef enum
 	mod_studio
 } modtype_t;
 
-// must match definition in modelgen.h
 #if !defined(SYNCTYPE_T)
 #define SYNCTYPE_T
 
@@ -60,17 +58,16 @@ typedef struct
 	float		mins[3], maxs[3];
 	float		origin[3];
 	int			headnode[MAX_MAP_HULLS];
-	int			visleafs;		// not including the solid leaf 0
+	int			visleafs;
 	int			firstface, numfaces;
 } dmodel_t;
 
-// plane_t structure
 typedef struct mplane_s
 {
-	vec3_t	normal;			// surface normal
-	float	dist;			// closest appoach to origin
-	byte	type;			// for texture axis selection and fast side tests
-	byte	signbits;		// signx + signy<<1 + signz<<1
+	vec3_t	normal;
+	float	dist;
+	byte	type;
+	byte	signbits;
 	byte	pad[2];
 } mplane_t;
 
@@ -89,35 +86,31 @@ typedef struct texture_s
 {
 	char		name[16];
 	unsigned	width, height;
-	int			anim_total;				// total tenths in sequence ( 0 = no)
-	int			anim_min, anim_max;		// time for this frame min <=time< max
-	struct texture_s *anim_next;		// in the animation sequence
-	struct texture_s *alternate_anims;	// bmodels in frame 1 use these
-	unsigned	offsets[MIPLEVELS];		// four mip maps stored
+	int			anim_total;
+	int			anim_min, anim_max;
+	struct texture_s *anim_next;
+	struct texture_s *alternate_anims;
+	unsigned	offsets[MIPLEVELS];
 	unsigned	paloffset;
 } texture_t;
 
 typedef struct
 {
-	float		vecs[2][4];		// [s/t] unit vectors in world space. 
-								// [i][3] is the s/t offset relative to the origin.
-								// s or t = dot(3Dpoint,vecs[i])+vecs[i][3]
-	float		mipadjust;		// ?? mipmap limits for very small surfaces
+	float		vecs[2][4];
+	float		mipadjust;
 	texture_t	*texture;
-	int			flags;			// sky or slime, no lightmap or 256 subdivision
+	int			flags;
 } mtexinfo_t;
 
 typedef struct mnode_s
 {
-// common with leaf
-	int			contents;		// 0, to differentiate from leafs
-	int			visframe;		// node needs to be traversed if current
-	
-	short		minmaxs[6];		// for bounding box culling
+	int			contents;
+	int			visframe;
+
+	short		minmaxs[6];
 
 	struct mnode_s	*parent;
 
-// node specific
 	mplane_t	*plane;
 	struct mnode_s	*children[2];	
 
@@ -128,75 +121,67 @@ typedef struct mnode_s
 typedef struct msurface_s	msurface_t;
 typedef struct decal_s		decal_t;
 
-// JAY: Compress this as much as possible
 struct decal_s
 {
-	decal_t		*pnext;			// linked list for each surface
-	msurface_t	*psurface;		// Surface id for persistence / unlinking
-	short		dx;				// Offsets into surface texture (in texture coordinates, so we don't need floats)
+	decal_t		*pnext;
+	msurface_t	*psurface;
+	short		dx;
 	short		dy;
-	short		texture;		// Decal texture
-	byte		scale;			// Pixel scale
-	byte		flags;			// Decal flags
+	short		texture;
+	byte		scale;
+	byte		flags;
 
-	short		entityIndex;	// Entity this is attached to
+	short		entityIndex;
 };
 
 typedef struct mleaf_s
 {
-// common with node
-	int			contents;		// wil be a negative contents number
-	int			visframe;		// node needs to be traversed if current
+	int			contents;
+	int			visframe;
 
-	short		minmaxs[6];		// for bounding box culling
+	short		minmaxs[6];
 
 	struct mnode_s	*parent;
 
-// leaf specific
 	byte		*compressed_vis;
 	struct efrag_s	*efrags;
 
 	msurface_t	**firstmarksurface;
 	int			nummarksurfaces;
-	int			key;			// BSP sequence number for leaf's contents
+	int			key;
 	byte		ambient_sound_level[NUM_AMBIENTS];
 } mleaf_t;
 
 struct msurface_s
 {
-	int			visframe;		// should be drawn when node is crossed
+	int			visframe;
 
-	int			dlightframe;	// last frame the surface was checked by an animated light
-	int			dlightbits;		// dynamically generated. Indicates if the surface illumination 
-								// is modified by an animated light.
+	int			dlightframe;
+	int			dlightbits;
 
-	mplane_t	*plane;			// pointer to shared plane			
-	int			flags;			// see SURF_ #defines
+	mplane_t	*plane;
+	int			flags;
 
-	int			firstedge;	// look up in model->surfedges[], negative numbers
-	int			numedges;	// are backwards edges
-	
-// surface generation data
+	int			firstedge;
+	int			numedges;
+
 	struct surfcache_s	*cachespots[MIPLEVELS];
 
-	short		texturemins[2]; // smallest s/t position on the surface.
-	short		extents[2];		// ?? s/t texture size, 1..256 for all non-sky surfaces
+	short		texturemins[2];
+	short		extents[2];
 
 	mtexinfo_t	*texinfo;		
-	
-// lighting info
-	byte		styles[MAXLIGHTMAPS]; // index into d_lightstylevalue[] for animated lights 
-									  // no one surface can be effected by more than 4 
-									  // animated lights.
+
+	byte		styles[MAXLIGHTMAPS];
 	color24		*samples;
-	
+
 	decal_t		*pdecals;
 };
 
 typedef struct
 {
 	int			planenum;
-	short		children[2];	// negative numbers are contents
+	short		children[2];
 } dclipnode_t;
 
 typedef struct hull_s
@@ -220,23 +205,17 @@ typedef struct cache_user_s
 typedef struct model_s
 {
 	char		name[ MAX_MODEL_NAME ];
-	qboolean	needload;		// bmodels and sprites don't cache normally
+	qboolean	needload;
 
 	modtype_t	type;
 	int			numframes;
 	synctype_t	synctype;
-	
+
 	int			flags;
 
-//
-// volume occupied by the model
-//		
 	vec3_t		mins, maxs;
 	float		radius;
 
-//
-// brush model
-//
 	int			firstmodelsurface, nummodelsurfaces;
 
 	int			numsubmodels;
@@ -245,7 +224,7 @@ typedef struct model_s
 	int			numplanes;
 	mplane_t	*planes;
 
-	int			numleafs;		// number of visible leafs, not counting 0
+	int			numleafs;
 	struct mleaf_s		*leafs;
 
 	int			numvertexes;
@@ -283,10 +262,7 @@ typedef struct model_s
 
 	char		*entities;
 
-//
-// additional model data
-//
-	cache_user_t	cache;		// only access through Mod_Extradata
+	cache_user_t	cache;
 
 } model_t;
 
@@ -294,15 +270,15 @@ typedef vec_t vec4_t[4];
 
 typedef struct alight_s
 {
-	int			ambientlight;	// clip at 128
-	int			shadelight;		// clip at 192 - ambientlight
+	int			ambientlight;
+	int			shadelight;
 	vec3_t		color;
 	float		*plightvec;
 } alight_t;
 
 typedef struct auxvert_s
 {
-	float	fv[3];		// viewspace x, y
+	float	fv[3];
 } auxvert_t;
 
 #include "custom.h"
@@ -311,30 +287,23 @@ typedef struct auxvert_s
 #define	MAX_SCOREBOARDNAME		32
 typedef struct player_info_s
 {
-	// User id on server
 	int		userid;
 
-	// User info string
 	char	userinfo[ MAX_INFO_STRING ];
 
-	// Name
 	char	name[ MAX_SCOREBOARDNAME ];
 
-	// Spectator or not, unused
 	int		spectator;
 
 	int		ping;
 	int		packet_loss;
 
-	// skin information
 	char	model[MAX_QPATH];
 	int		topcolor;
 	int		bottomcolor;
 
-	// last frame rendered
 	int		renderframe;	
 
-	// Gait frame estimation
 	int		gaitsequence;
 	float	gaitframe;
 	float	gaityaw;
@@ -343,5 +312,5 @@ typedef struct player_info_s
 	customization_t customdata;
 } player_info_t;
 
-#endif // COM_MODEL_H
+#endif
 

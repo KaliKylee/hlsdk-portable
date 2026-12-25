@@ -12,22 +12,16 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-// ammohistory.h
-//
 
-// this is the max number of items in each bucket
 #define MAX_WEAPON_POSITIONS		MAX_WEAPON_SLOTS
 
 class WeaponsResource
 {
 private:
-	// Information about weapons & ammo
-	WEAPON		rgWeapons[MAX_WEAPONS];	// Weapons Array
+	WEAPON		rgWeapons[MAX_WEAPONS];
 
-	// counts of weapons * ammo
-	WEAPON*		rgSlots[MAX_WEAPON_SLOTS+1][MAX_WEAPON_POSITIONS+1];	// The slots currently in use by weapons.  The value is a pointer to the weapon;  if it's NULL, no weapon is there
-	int			riAmmo[MAX_AMMO_TYPES];							// count of each ammo type
+	WEAPON*		rgSlots[MAX_WEAPON_SLOTS+1][MAX_WEAPON_POSITIONS+1];
+	int			riAmmo[MAX_AMMO_TYPES];
 
 public:
 	void Init( void )
@@ -43,7 +37,6 @@ public:
 		memset( riAmmo, 0, sizeof riAmmo );
 	}
 
-///// WEAPON /////
 	int			iOldWeaponBits;
 
 	WEAPON *GetWeapon( int iId ) { return &rgWeapons[iId]; }
@@ -82,7 +75,6 @@ public:
 
 	int HasAmmo( WEAPON *p );
 
-///// AMMO /////
 	AMMO GetAmmo( int iId ) { return iId; }
 
 	void SetAmmo( int iId, int iCount ) { riAmmo[ iId ] = iCount;	}

@@ -22,14 +22,13 @@
 #include "decals.h"
 #include "func_break.h"
 #include "shake.h"
-#include "player.h" // Shepard
+#include "player.h"
 
-#define	SF_GIBSHOOTER_REPEATABLE	1 // allows a gibshooter to be refired
+#define	SF_GIBSHOOTER_REPEATABLE	1
 
-#define SF_FUNNEL_REVERSE			1 // funnel effect repels particles instead of attracting them.
+#define SF_FUNNEL_REVERSE			1
 
 
-// Lightning target, just alias landmark
 LINK_ENTITY_TO_CLASS( info_target, CPointEntity );
 
 
@@ -39,7 +38,7 @@ public:
 	void	Spawn( void );
 	void	Precache( void );
 	void	KeyValue( KeyValueData *pkvd );
-	
+
 	void	EXPORT FizzThink( void );
 	void	Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
@@ -61,8 +60,6 @@ TYPEDESCRIPTION	CBubbling::m_SaveData[] =
 	DEFINE_FIELD( CBubbling, m_density, FIELD_INTEGER ),
 	DEFINE_FIELD( CBubbling, m_frequency, FIELD_INTEGER ),
 	DEFINE_FIELD( CBubbling, m_state, FIELD_INTEGER ),
-	// Let spawn restore this!
-	//	DEFINE_FIELD( CBubbling, m_bubbleModel, FIELD_INTEGER ),
 };
 
 IMPLEMENT_SAVERESTORE( CBubbling, CBaseEntity );
@@ -73,14 +70,13 @@ IMPLEMENT_SAVERESTORE( CBubbling, CBaseEntity );
 void CBubbling::Spawn( void )
 {
 	Precache( );
-	SET_MODEL( ENT(pev), STRING(pev->model) );		// Set size
+	SET_MODEL( ENT(pev), STRING(pev->model) );
 
-	pev->solid = SOLID_NOT;							// Remove model & collisions
-	pev->renderamt = 0;								// The engine won't draw this model if this is set to 0 and blending is on
+	pev->solid = SOLID_NOT;
+	pev->renderamt = 0;
 	pev->rendermode = kRenderTransTexture;
 	int speed = pev->speed > 0 ? pev->speed : -pev->speed;
 
-	// HACKHACK!!! - Speed in rendercolor
 	pev->rendercolor.x = speed >> 8;
 	pev->rendercolor.y = speed & 255;
 	pev->rendercolor.z = (pev->speed < 0) ? 1 : 0;
@@ -98,7 +94,7 @@ void CBubbling::Spawn( void )
 
 void CBubbling::Precache( void )
 {
-	m_bubbleModel = PRECACHE_MODEL("sprites/bubble.spr");			// Precache bubble sprite
+	m_bubbleModel = PRECACHE_MODEL("sprites/bubble.spr");
 }
 
 
@@ -157,17 +153,11 @@ void CBubbling::FizzThink( void )
 		pev->nextthink = gpGlobals->time + 2.5 - (0.1 * m_frequency);
 }
 
-// --------------------------------------------------
-// 
-// Beams
-//
-// --------------------------------------------------
-
 LINK_ENTITY_TO_CLASS( beam, CBeam );
 
 void CBeam::Spawn( void )
 {
-	pev->solid = SOLID_NOT;							// Remove model & collisions
+	pev->solid = SOLID_NOT;
 	Precache( );
 }
 
@@ -192,7 +182,6 @@ void CBeam::SetEndEntity( int entityIndex )
 }
 
 
-// These don't take attachments into account
 const Vector &CBeam::GetStartPos( void )
 {
 	if ( GetType() == BEAM_ENTS )
@@ -221,7 +210,6 @@ const Vector &CBeam::GetEndPos( void )
 
 CBeam *CBeam::BeamCreate( const char *pSpriteName, int width )
 {
-	// Create a new entity with CBeam private data
 	CBeam *pBeam = GetClassPtr( (CBeam *)NULL );
 	pBeam->pev->classname = MAKE_STRING("beam");
 
@@ -384,7 +372,7 @@ public:
 	void	Zap( const Vector &vecSrc, const Vector &vecDest );
 	void	EXPORT StrikeUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	void	EXPORT ToggleUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
-	
+
 	inline BOOL ServerSide( void )
 	{
 		if ( m_life == 0 && !(pev->spawnflags & SF_BEAM_RING) )
@@ -417,7 +405,6 @@ public:
 LINK_ENTITY_TO_CLASS( env_lightning, CLightning );
 LINK_ENTITY_TO_CLASS( env_beam, CLightning );
 
-// UNDONE: Jay -- This is only a test
 #if _DEBUG
 class CTripBeam : public CLightning
 {
@@ -463,7 +450,7 @@ void CLightning::Spawn( void )
 		SetThink( &CLightning::SUB_Remove );
 		return;
 	}
-	pev->solid = SOLID_NOT;							// Remove model & collisions
+	pev->solid = SOLID_NOT;
 	Precache( );
 
 	pev->dmgtime = gpGlobals->time;
@@ -486,7 +473,7 @@ void CLightning::Spawn( void )
 			}
 			else
 				m_active = 1;
-		
+
 			SetUse( &CLightning::ToggleUse );
 		}
 	}
@@ -674,7 +661,6 @@ void CLightning::StrikeThink( void )
 		{
 			if ( pev->spawnflags & SF_BEAM_RING)
 			{
-				// don't work
 				return;
 			}
 		}
@@ -682,14 +668,14 @@ void CLightning::StrikeThink( void )
 		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 			if ( IsPointEntity( pStart ) || IsPointEntity( pEnd ) )
 			{
-				if ( !IsPointEntity( pEnd ) )	// One point entity must be in pEnd
+				if ( !IsPointEntity( pEnd ) )
 				{
 					CBaseEntity *pTemp;
 					pTemp = pStart;
 					pStart = pEnd;
 					pEnd = pTemp;
 				}
-				if ( !IsPointEntity( pStart ) )	// One sided
+				if ( !IsPointEntity( pStart ) )
 				{
 					WRITE_BYTE( TE_BEAMENTPOINT );
 					WRITE_SHORT( pStart->entindex() );
@@ -721,16 +707,16 @@ void CLightning::StrikeThink( void )
 			}
 
 			WRITE_SHORT( m_spriteTexture );
-			WRITE_BYTE( m_frameStart ); // framestart
-			WRITE_BYTE( (int)pev->framerate); // framerate
-			WRITE_BYTE( (int)(m_life*10.0) ); // life
-			WRITE_BYTE( m_boltWidth );  // width
-			WRITE_BYTE( m_noiseAmplitude );   // noise
-			WRITE_BYTE( (int)pev->rendercolor.x );   // r, g, b
-			WRITE_BYTE( (int)pev->rendercolor.y );   // r, g, b
-			WRITE_BYTE( (int)pev->rendercolor.z );   // r, g, b
-			WRITE_BYTE( pev->renderamt );	// brightness
-			WRITE_BYTE( m_speed );		// speed
+			WRITE_BYTE( m_frameStart );
+			WRITE_BYTE( (int)pev->framerate);
+			WRITE_BYTE( (int)(m_life*10.0) );
+			WRITE_BYTE( m_boltWidth );
+			WRITE_BYTE( m_noiseAmplitude );
+			WRITE_BYTE( (int)pev->rendercolor.x );
+			WRITE_BYTE( (int)pev->rendercolor.y );
+			WRITE_BYTE( (int)pev->rendercolor.z );
+			WRITE_BYTE( pev->renderamt );
+			WRITE_BYTE( m_speed );
 		MESSAGE_END();
 		DoSparks( pStart->pev->origin, pEnd->pev->origin );
 		if ( pev->dmg > 0 )
@@ -787,16 +773,16 @@ void CLightning::Zap( const Vector &vecSrc, const Vector &vecDest )
 		WRITE_COORD(vecDest.y);
 		WRITE_COORD(vecDest.z);
 		WRITE_SHORT( m_spriteTexture );
-		WRITE_BYTE( m_frameStart ); // framestart
-		WRITE_BYTE( (int)pev->framerate); // framerate
-		WRITE_BYTE( (int)(m_life*10.0) ); // life
-		WRITE_BYTE( m_boltWidth );  // width
-		WRITE_BYTE( m_noiseAmplitude );   // noise
-		WRITE_BYTE( (int)pev->rendercolor.x );   // r, g, b
-		WRITE_BYTE( (int)pev->rendercolor.y );   // r, g, b
-		WRITE_BYTE( (int)pev->rendercolor.z );   // r, g, b
-		WRITE_BYTE( pev->renderamt );	// brightness
-		WRITE_BYTE( m_speed );		// speed
+		WRITE_BYTE( m_frameStart );
+		WRITE_BYTE( (int)pev->framerate);
+		WRITE_BYTE( (int)(m_life*10.0) );
+		WRITE_BYTE( m_boltWidth );
+		WRITE_BYTE( m_noiseAmplitude );
+		WRITE_BYTE( (int)pev->rendercolor.x );
+		WRITE_BYTE( (int)pev->rendercolor.y );
+		WRITE_BYTE( (int)pev->rendercolor.z );
+		WRITE_BYTE( pev->renderamt );
+		WRITE_BYTE( m_speed );
 	MESSAGE_END();
 #else
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
@@ -902,10 +888,9 @@ void CLightning::BeamUpdateVars( void )
 	beamType = BEAM_ENTS;
 	if ( pointStart || pointEnd )
 	{
-		if ( !pointStart )	// One point entity must be in pStart
+		if ( !pointStart )
 		{
 			edict_t *pTemp;
-			// Swap start & end
 			pTemp = pStart;
 			pStart = pEnd;
 			pEnd = pTemp;
@@ -965,7 +950,7 @@ void CLaser::Spawn( void )
 		SetThink( &CLaser::SUB_Remove );
 		return;
 	}
-	pev->solid = SOLID_NOT;							// Remove model & collisions
+	pev->solid = SOLID_NOT;
 	Precache( );
 
 	SetThink( &CLaser::StrikeThink );
@@ -1195,8 +1180,7 @@ void CSprite::Spawn( void )
 		TurnOff();
 	else
 		TurnOn();
-	
-	// Worldcraft only sets y rotation, copy to Z
+
 	if ( pev->angles.y != 0 && pev->angles.z == 0 )
 	{
 		pev->angles.z = pev->angles.y;
@@ -1209,12 +1193,10 @@ void CSprite::Precache( void )
 {
 	PRECACHE_MODEL( (char *)STRING(pev->model) );
 
-	// Reset attachment after save/restore
 	if ( pev->aiment )
 		SetAttachment( pev->aiment, pev->body );
 	else
 	{
-		// Clear attachment
 		pev->skin = 0;
 		pev->body = 0;
 	}
@@ -1467,7 +1449,7 @@ CGib *CGibShooter :: CreateGib ( void )
 		ALERT ( at_aiconsole, "GibShooter Body is <= 1!\n" );
 	}
 
-	pGib->pev->body = RANDOM_LONG ( 1, pev->body - 1 );// avoid throwing random amounts of the 0th gib. (skull).
+	pGib->pev->body = RANDOM_LONG ( 1, pev->body - 1 );
 
 	return pGib;
 }
@@ -1487,24 +1469,24 @@ void CGibShooter :: ShootThink ( void )
 
 	vecShootDir = vecShootDir.Normalize();
 	CGib *pGib = CreateGib();
-	
+
 	if ( pGib )
 	{
 		pGib->pev->origin = pev->origin;
 		pGib->pev->velocity = vecShootDir * m_flGibVelocity;
-	
+
 		pGib->pev->avelocity.x = RANDOM_FLOAT ( 100, 200 );
 		pGib->pev->avelocity.y = RANDOM_FLOAT ( 100, 300 );
 
 		float thinkTime = pGib->pev->nextthink - gpGlobals->time;
 
-		pGib->m_lifeTime = (m_flGibLife * RANDOM_FLOAT( 0.95, 1.05 ));	// +/- 5%
+		pGib->m_lifeTime = (m_flGibLife * RANDOM_FLOAT( 0.95, 1.05 ));
 		if ( pGib->m_lifeTime < thinkTime )
 		{
 			pGib->pev->nextthink = gpGlobals->time + pGib->m_lifeTime;
 			pGib->m_lifeTime = 0;
 		}
-		
+
 	}
 
 	if ( --m_iGibs <= 0 )
@@ -1562,7 +1544,7 @@ void CEnvShooter :: KeyValue( KeyValueData *pkvd )
 		case 4:
 			m_iGibMaterial = matRocks;
 			break;
-		
+
 		default:
 		case -1:
 			m_iGibMaterial = matNone;
@@ -1588,7 +1570,7 @@ CGib *CEnvShooter :: CreateGib ( void )
 	CGib *pGib = GetClassPtr( (CGib *)NULL );
 
 	pGib->Spawn( STRING(pev->model) );
-	
+
 	int bodyPart = 0;
 
 	if ( pev->body > 1 )
@@ -1616,7 +1598,6 @@ class CTestEffect : public CBaseDelay
 public:
 	void	Spawn( void );
 	void	Precache( void );
-	// void	KeyValue( KeyValueData *pkvd );
 	void EXPORT TestThink( void );
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
@@ -1657,11 +1638,10 @@ void CTestEffect::TestThink( void )
 		UTIL_TraceLine( vecSrc, vecSrc + vecDir * 128, ignore_monsters, ENT(pev), &tr);
 
 		pbeam->PointsInit( vecSrc, tr.vecEndPos );
-		// pbeam->SetColor( 80, 100, 255 );
 		pbeam->SetColor( 255, 180, 100 );
 		pbeam->SetWidth( 100 );
 		pbeam->SetScrollRate( 12 );
-		
+
 		m_flBeamTime[m_iBeam] = gpGlobals->time;
 		m_pBeam[m_iBeam] = pbeam;
 		m_iBeam++;
@@ -1670,15 +1650,15 @@ void CTestEffect::TestThink( void )
 		Vector vecMid = (vecSrc + tr.vecEndPos) * 0.5;
 		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 			WRITE_BYTE(TE_DLIGHT);
-			WRITE_COORD(vecMid.x);	// X
-			WRITE_COORD(vecMid.y);	// Y
-			WRITE_COORD(vecMid.z);	// Z
-			WRITE_BYTE( 20 );		// radius * 0.1
-			WRITE_BYTE( 255 );		// r
-			WRITE_BYTE( 180 );		// g
-			WRITE_BYTE( 100 );		// b
-			WRITE_BYTE( 20 );		// time * 10
-			WRITE_BYTE( 0 );		// decay * 0.1
+			WRITE_COORD(vecMid.x);
+			WRITE_COORD(vecMid.y);
+			WRITE_COORD(vecMid.z);
+			WRITE_BYTE( 20 );
+			WRITE_BYTE( 255 );
+			WRITE_BYTE( 180 );
+			WRITE_BYTE( 100 );
+			WRITE_BYTE( 20 );
+			WRITE_BYTE( 0 );
 		MESSAGE_END( );
 #endif
 	}
@@ -1689,7 +1669,6 @@ void CTestEffect::TestThink( void )
 		{
 			t = (gpGlobals->time - m_flBeamTime[i]) / ( 3 + m_flStartTime - m_flBeamTime[i]);
 			m_pBeam[i]->SetBrightness( 255 * t );
-			// m_pBeam[i]->SetScrollRate( 20 * t );
 		}
 		pev->nextthink = gpGlobals->time + 0.1;
 	}
@@ -1701,7 +1680,6 @@ void CTestEffect::TestThink( void )
 		}
 		m_flStartTime = gpGlobals->time;
 		m_iBeam = 0;
-		// pev->nextthink = gpGlobals->time;
 		SetThink( NULL );
 	}
 }
@@ -1716,7 +1694,6 @@ void CTestEffect::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 
 
 
-// Blood effects
 class CBlood : public CPointEntity
 {
 public:
@@ -1729,7 +1706,7 @@ public:
 
 	inline	void SetColor( int color ) { pev->impulse = color; }
 	inline	void SetBloodAmount( float amount ) { pev->dmg = amount; }
-	
+
 	Vector	Direction( void );
 	Vector	BloodPosition( CBaseEntity *pActivator );
 
@@ -1786,7 +1763,7 @@ Vector CBlood::Direction( void )
 {
 	if ( pev->spawnflags & SF_BLOOD_RANDOM )
 		return UTIL_RandomBloodVector();
-	
+
 	return pev->movedir;
 }
 
@@ -1832,7 +1809,6 @@ void CBlood::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useTyp
 
 
 
-// Screen shake
 class CShake : public CPointEntity
 {
 public:
@@ -1854,17 +1830,9 @@ private:
 
 LINK_ENTITY_TO_CLASS( env_shake, CShake );
 
-// pev->scale is amplitude
-// pev->dmg_save is frequency
-// pev->dmg_take is duration
-// pev->dmg is radius
-// radius of 0 means all players
-// NOTE: UTIL_ScreenShake() will only shake players who are on the ground
-
-#define SF_SHAKE_EVERYONE	0x0001		// Don't check radius
-// UNDONE: These don't work yet
-#define SF_SHAKE_DISRUPT	0x0002		// Disrupt controls
-#define SF_SHAKE_INAIR		0x0004		// Shake players in air
+#define SF_SHAKE_EVERYONE	0x0001
+#define SF_SHAKE_DISRUPT	0x0002
+#define SF_SHAKE_INAIR		0x0004
 
 void CShake::Spawn( void )
 {
@@ -1872,7 +1840,7 @@ void CShake::Spawn( void )
 	pev->movetype		= MOVETYPE_NONE;
 	pev->effects		= 0;
 	pev->frame			= 0;
-	
+
 	if ( pev->spawnflags & SF_SHAKE_EVERYONE )
 		pev->dmg = 0;
 }
@@ -1928,10 +1896,8 @@ private:
 
 LINK_ENTITY_TO_CLASS( env_fade, CFade );
 
-// pev->dmg_take is duration
-// pev->dmg_save is hold duration
-#define SF_FADE_IN				0x0001		// Fade in, not out
-#define SF_FADE_MODULATE		0x0002		// Modulate, don't blend
+#define SF_FADE_IN				0x0001
+#define SF_FADE_MODULATE		0x0002
 #define SF_FADE_ONLYONE			0x0004
 
 void CFade::Spawn( void )
@@ -1963,19 +1929,19 @@ void CFade::KeyValue( KeyValueData *pkvd )
 void CFade::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	int fadeFlags = 0;
-	
+
 	if ( !(pev->spawnflags & SF_FADE_IN) )
 		fadeFlags |= FFADE_OUT;
 
 	if ( pev->spawnflags & SF_FADE_MODULATE )
 		fadeFlags |= FFADE_MODULATE;
 
-	CBasePlayer *pPlayer = NULL; // Shepard : To deny gameplay fades
+	CBasePlayer *pPlayer = NULL;
 	if ( pev->spawnflags & SF_FADE_ONLYONE )
 	{
 		if ( pActivator->IsNetClient() )
 		{
-			pPlayer = (CBasePlayer *)pActivator; // Shepard : Deny gameplay fades
+			pPlayer = (CBasePlayer *)pActivator;
 			if ( pPlayer )
 			{
 				pPlayer->m_flCinematicFadeTime = gpGlobals->time + HoldTime();
@@ -1985,7 +1951,7 @@ void CFade::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType
 	}
 	else
 	{
-		for ( int i = 1; i <= gpGlobals->maxClients; i++ ) // Shepard : Deny gameplay fades
+		for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 		{
 			pPlayer = (CBasePlayer *)UTIL_PlayerByIndex( i );
 			if ( pPlayer )
@@ -2019,26 +1985,25 @@ void CMessage::Spawn( void )
 
 	switch( pev->impulse )
 	{
-	case 1: // Medium radius
+	case 1:
 		pev->speed = ATTN_STATIC;
 		break;
-	
-	case 2:	// Large radius
+
+	case 2:
 		pev->speed = ATTN_NORM;
 		break;
 
-	case 3:	//EVERYWHERE
+	case 3:
 		pev->speed = ATTN_NONE;
 		break;
-	
+
 	default:
-	case 0: // Small radius
+	case 0:
 		pev->speed = ATTN_IDLE;
 		break;
 	}
 	pev->impulse = 0;
 
-	// No volume, use normal
 	if ( pev->scale <= 0 )
 		pev->scale = 1.0;
 }
@@ -2101,9 +2066,6 @@ void CMessage::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useT
 
 
 
-//=========================================================
-// FunnelEffect
-//=========================================================
 class CEnvFunnel : public CBaseDelay
 {
 public:
@@ -2111,7 +2073,7 @@ public:
 	void	Precache( void );
 	void	Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
-	int		m_iSprite;	// Don't save, precache
+	int		m_iSprite;
 };
 
 void CEnvFunnel :: Precache ( void )
@@ -2130,7 +2092,7 @@ void CEnvFunnel::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE us
 		WRITE_COORD( pev->origin.z );
 		WRITE_SHORT( m_iSprite );
 
-		if ( pev->spawnflags & SF_FUNNEL_REVERSE )// funnel flows in reverse?
+		if ( pev->spawnflags & SF_FUNNEL_REVERSE )
 		{
 			WRITE_SHORT( 1 );
 		}
@@ -2153,11 +2115,6 @@ void CEnvFunnel::Spawn( void )
 	pev->effects = EF_NODRAW;
 }
 
-//=========================================================
-// Beverage Dispenser
-// overloaded pev->frags, is now a flag for whether or not a can is stuck in the dispenser. 
-// overloaded pev->health, is now how many cans remain in the machine.
-//=========================================================
 class CEnvBeverage : public CBaseDelay
 {
 public:
@@ -2178,7 +2135,6 @@ void CEnvBeverage::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 {
 	if ( pev->frags != 0 || pev->health <= 0 )
 	{
-		// no more cans while one is waiting in the dispenser, or if I'm out of cans.
 		return;
 	}
 
@@ -2186,7 +2142,6 @@ void CEnvBeverage::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 
 	if ( pev->skin == 6 )
 	{
-		// random
 		pCan->pev->skin = RANDOM_LONG( 0, 5 );
 	}
 	else
@@ -2197,8 +2152,6 @@ void CEnvBeverage::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 	pev->frags = 1;
 	pev->health--;
 
-	//SetThink (SUB_Remove);
-	//pev->nextthink = gpGlobals->time;
 }
 
 void CEnvBeverage::Spawn( void )
@@ -2214,9 +2167,6 @@ void CEnvBeverage::Spawn( void )
 	}
 }
 
-//=========================================================
-// Soda can
-//=========================================================
 class CItemSoda : public CBaseEntity
 {
 public:
@@ -2240,7 +2190,7 @@ void CItemSoda::Spawn( void )
 
 	SET_MODEL ( ENT(pev), "models/can.mdl" );
 	UTIL_SetSize ( pev, Vector ( 0, 0, 0 ), Vector ( 0, 0, 0 ) );
-	
+
 	SetThink (&CItemSoda::CanThink);
 	pev->nextthink = gpGlobals->time + 0.5;
 }
@@ -2262,13 +2212,10 @@ void CItemSoda::CanTouch ( CBaseEntity *pOther )
 		return;
 	}
 
-	// spoit sound here
-
-	pOther->TakeHealth( 1, DMG_GENERIC );// a bit of health.
+	pOther->TakeHealth( 1, DMG_GENERIC );
 
 	if ( !FNullEnt( pev->owner ) )
 	{
-		// tell the machine the can was taken
 		pev->owner->v.frags = 0;
 	}
 

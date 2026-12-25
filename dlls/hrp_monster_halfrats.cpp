@@ -12,9 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// Half-Rats
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -43,7 +40,7 @@ void CHalfRats::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/halfrats.mdl" );
 
@@ -52,7 +49,7 @@ void CHalfRats::Spawn( void )
 	pev->solid			= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	m_bloodColor		= BLOOD_COLOR_RED;
-	if ( pev->health == 0 ) // LRC
+	if ( pev->health == 0 )
 		pev->health		= 10;
 
 	pev->view_ofs		= Vector( 0.0f, 0.0f, 50.0f );
@@ -68,12 +65,11 @@ void CHalfRats::Spawn( void )
 
 void CHalfRats::Precache( void )
 {
-	if ( pev->model ) // LRC
+	if ( pev->model )
 		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/halfrats.mdl" );
 
-	// Every new Half-Rats must call this, otherwise when a level is loaded, nobody will talk (time is reset to 0)
 	TalkInit();
 	CTalkMonster::Precache();
 }

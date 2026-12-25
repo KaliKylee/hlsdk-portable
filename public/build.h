@@ -30,23 +30,6 @@ For more information, please refer to <http://unlicense.org/>
 #ifndef BUILD_H
 #define BUILD_H
 
-/*
-All XASH_* macros set by this header are guaranteed to have positive value
-otherwise not defined.
-
-Every macro is intended to be the unified interface for buildsystems that lack
-platform & CPU detection, and a neat quick way for checks in platform code
-For Q_build* macros, refer to buildenums.h
-
-Any new define must be undefined at first
-You can generate #undef list below with this oneliner:
-  $ sed 's/\t//g' build.h | grep '^#define XASH' | awk '{ print $2 }' | \
-		sort | uniq | awk '{ print "#undef " $1 }'
-
-Then you can use another oneliner to query all variables:
-  $ grep '^#undef XASH' build.h | awk '{ print $2 }'
-*/
-
 #undef XASH_64BIT
 #undef XASH_AMD64
 #undef XASH_ANDROID
@@ -93,19 +76,12 @@ Then you can use another oneliner to query all variables:
 #undef XASH_WASM
 #undef XASH_S390X
 
-//================================================================
-//
-//           PLATFORM DETECTION CODE
-//
-//================================================================
 #if defined _WIN32
 	#define XASH_WIN32 1
 #elif defined __WATCOMC__ && defined __DOS__
 	#define XASH_DOS4GW 1
-#else // POSIX compatible
+#else
 	#define XASH_POSIX 1
-	// OpenOrbis toolchain targets FreeBSD, but libc++ headers undefine __FreeBSD__
-	// so PS4 must be checked first to get same result in C and C++
 	#if defined __ORBIS__
 		#define XASH_PS4 1
 	#elif defined __linux__
@@ -133,7 +109,7 @@ Then you can use another oneliner to query all variables:
 		#define XASH_APPLE 1
 		#if TARGET_OS_IOS
 			#define XASH_IOS 1
-		#endif // TARGET_OS_IOS
+		#endif
 	#elif defined __SWITCH__
 		#define XASH_NSWITCH 1
 	#elif defined __vita__
@@ -151,28 +127,16 @@ Then you can use another oneliner to query all variables:
 	#endif
 #endif
 
-// XASH_SAILFISH is special: SailfishOS by itself is a normal GNU/Linux platform
-// It doesn't make sense to split it to separate platform
-// but we still need XASH_MOBILE_PLATFORM for the engine.
-// So this macro is defined entirely in build-system: see main wscript
-// HLSDK/PrimeXT/other SDKs users note: you may ignore this macro
 #if ( XASH_ANDROID && !XASH_TERMUX ) || XASH_IOS || XASH_NSWITCH || XASH_PSVITA || XASH_SAILFISH
 	#define XASH_MOBILE_PLATFORM 1
 #endif
 
-//================================================================
-//
-//           ENDIANNESS DEFINES
-//
-//================================================================
-
 #if !defined XASH_ENDIANNESS
 	#if defined XASH_WIN32 || __LITTLE_ENDIAN__
-		//!!! Probably all WinNT installations runs in little endian
 		#define XASH_LITTLE_ENDIAN 1
 	#elif __BIG_ENDIAN__
 		#define XASH_BIG_ENDIAN 1
-	#elif defined __BYTE_ORDER__ && defined __ORDER_BIG_ENDIAN__ && defined __ORDER_LITTLE_ENDIAN__ // some compilers define this
+	#elif defined __BYTE_ORDER__ && defined __ORDER_BIG_ENDIAN__ && defined __ORDER_LITTLE_ENDIAN__
 		#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
 			#define XASH_BIG_ENDIAN 1
 		#elif __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
@@ -185,14 +149,9 @@ Then you can use another oneliner to query all variables:
 		#elif __BYTE_ORDER == __LITTLE_ENDIAN
 			#define XASH_LITTLE_ENDIAN 1
 		#endif
-	#endif // !XASH_WIN32
+	#endif
 #endif
 
-//================================================================
-//
-//           CPU ARCHITECTURE DEFINES
-//
-//================================================================
 #if defined __x86_64__ || defined _M_X64
 	#define XASH_64BIT 1
 	#define XASH_AMD64 1
@@ -203,9 +162,6 @@ Then you can use another oneliner to query all variables:
 	#define XASH_ARM   8
 #elif defined __mips__
 	#define XASH_MIPS 1
-// commented out to avoid misdetection, modern Emscripten versions target WASM only
-//#elif defined __EMSCRIPTEN__
-//	#define XASH_JS 1
 #elif defined __e2k__
 	#define XASH_64BIT 1
 	#define XASH_E2K 1
@@ -214,7 +170,7 @@ Then you can use another oneliner to query all variables:
 	#if defined __PPC64__ || defined __powerpc64__
 		#define XASH_64BIT 1
 	#endif
-#elif defined _M_ARM // msvc
+#elif defined _M_ARM
 	#define XASH_ARM 7
 	#define XASH_ARM_HARDFP 1
 #elif defined __arm__
@@ -234,9 +190,9 @@ Then you can use another oneliner to query all variables:
 
 	#if defined __SOFTFP__ || __ARM_PCS_VFP == 0
 		#define XASH_ARM_SOFTFP 1
-	#else // __SOFTFP__
+	#else
 		#define XASH_ARM_HARDFP 1
-	#endif // __SOFTFP__
+	#endif
 #elif defined __riscv
 	#define XASH_RISCV 1
 
@@ -283,4 +239,4 @@ Then you can use another oneliner to query all variables:
 	#define XASH_ARMv4 1
 #endif
 
-#endif // BUILD_H
+#endif

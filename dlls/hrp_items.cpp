@@ -12,9 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P items
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -32,7 +29,7 @@ class CItemCocaine : public CItem
 	{
 		Precache();
 		if ( pev->model )
-			SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+			SET_MODEL( ENT( pev ), STRING( pev->model ) );
 		else
 			SET_MODEL( ENT( pev ), "models/w_cocaine.mdl" );
 
@@ -41,7 +38,7 @@ class CItemCocaine : public CItem
 	void Precache( void )
 	{
 		if ( pev->model )
-			PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+			PRECACHE_MODEL( (char *)STRING( pev->model ) );
 		else
 			PRECACHE_MODEL( "models/w_cocaine.mdl" );
 
@@ -66,17 +63,13 @@ class CItemCocaine : public CItem
 LINK_ENTITY_TO_CLASS( item_cocaine, CItemCocaine );
 LINK_ENTITY_TO_CLASS( weapon_gauss, CItemCocaine );
 
-//
-//--------------------------------------------------
-//
-
 class CItemDrymeat : public CItem
 {
 	void Spawn( void )
 	{
 		Precache();
 		if ( pev->model )
-			SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+			SET_MODEL( ENT( pev ), STRING( pev->model ) );
 		else
 			SET_MODEL( ENT( pev ), "models/w_drymeat.mdl" );
 
@@ -85,7 +78,7 @@ class CItemDrymeat : public CItem
 	void Precache( void )
 	{
 		if ( pev->model )
-			PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+			PRECACHE_MODEL( (char *)STRING( pev->model ) );
 		else
 			PRECACHE_MODEL( "models/w_drymeat.mdl" );
 
@@ -110,17 +103,13 @@ class CItemDrymeat : public CItem
 LINK_ENTITY_TO_CLASS( item_drymeat, CItemDrymeat );
 LINK_ENTITY_TO_CLASS( weapon_egon, CItemDrymeat );
 
-//
-//--------------------------------------------------
-//
-
 class CItemMeatpie : public CItem
 {
 	void Spawn( void )
 	{
 		Precache();
 		if ( pev->model )
-			SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+			SET_MODEL( ENT( pev ), STRING( pev->model ) );
 		else
 			SET_MODEL( ENT( pev ), "models/w_meatpie.mdl" );
 
@@ -129,7 +118,7 @@ class CItemMeatpie : public CItem
 	void Precache( void )
 	{
 		if ( pev->model )
-			PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+			PRECACHE_MODEL( (char *)STRING( pev->model ) );
 		else
 			PRECACHE_MODEL( "models/w_meatpie.mdl" );
 
@@ -157,17 +146,13 @@ class CItemMeatpie : public CItem
 LINK_ENTITY_TO_CLASS( item_healthkit, CItemMeatpie );
 LINK_ENTITY_TO_CLASS( item_meatpie, CItemMeatpie );
 
-//
-//--------------------------------------------------
-//
-
 class CItemMoney : public CItem
 {
 	void Spawn( void )
 	{
 		Precache();
 		if ( pev->model )
-			SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+			SET_MODEL( ENT( pev ), STRING( pev->model ) );
 		else
 			SET_MODEL( ENT( pev ), "models/w_money.mdl" );
 
@@ -176,7 +161,7 @@ class CItemMoney : public CItem
 	void Precache( void )
 	{
 		if ( pev->model )
-			PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+			PRECACHE_MODEL( (char *)STRING( pev->model ) );
 		else
 			PRECACHE_MODEL( "models/w_money.mdl" );
 
@@ -208,17 +193,13 @@ class CItemMoney : public CItem
 };
 LINK_ENTITY_TO_CLASS( item_money, CItemMoney );
 
-//
-//--------------------------------------------------
-//
-
 class CItemWhaleOil : public CItem
 {
 	void Spawn( void )
 	{
 		Precache();
 		if ( pev->model )
-			SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+			SET_MODEL( ENT( pev ), STRING( pev->model ) );
 		else
 			SET_MODEL( ENT( pev ), "models/w_whaleoil.mdl" );
 
@@ -227,7 +208,7 @@ class CItemWhaleOil : public CItem
 	void Precache( void )
 	{
 		if ( pev->model )
-			PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+			PRECACHE_MODEL( (char *)STRING( pev->model ) );
 		else
 			PRECACHE_MODEL( "models/w_whaleoil.mdl" );
 
@@ -255,17 +236,13 @@ class CItemWhaleOil : public CItem
 LINK_ENTITY_TO_CLASS( item_whaleoil, CItemWhaleOil );
 LINK_ENTITY_TO_CLASS( ammo_gaussclip, CItemWhaleOil );
 
-//
-//--------------------------------------------------
-//
-
 class CItemWhiskey : public CItem
 {
 	void Spawn( void )
 	{
 		Precache();
 		if ( pev->model )
-			SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+			SET_MODEL( ENT( pev ), STRING( pev->model ) );
 		else
 			SET_MODEL( ENT( pev ), "models/w_whiskey.mdl" );
 
@@ -274,7 +251,7 @@ class CItemWhiskey : public CItem
 	void Precache( void )
 	{
 		if ( pev->model )
-			PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+			PRECACHE_MODEL( (char *)STRING( pev->model ) );
 		else
 			PRECACHE_MODEL( "models/w_whiskey.mdl" );
 

@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-//  parsemsg.h
-//
 #pragma once
 #if !defined(PARSEMSG_H)
 #define PARSEMSG_H
@@ -33,7 +30,7 @@ float READ_COORD( void );
 float READ_ANGLE( void );
 float READ_HIRESANGLE( void );
 
-#endif // PARSEMSG_H
+#endif
 
 
 

@@ -12,11 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// Zombie
-//=========================================================
-
-// UNDONE: Don't flinch every time you get hit
 
 #include	"extdll.h"
 #include	"util.h"
@@ -67,19 +62,11 @@ const char *CZombie::pPainSounds[] =
 	"zombie/zo_pain2.wav",
 };
 
-//=========================================================
-// Classify - indicates this monster's place in the 
-// relationship table.
-//=========================================================
 int	CZombie :: Classify ( void )
 {
 	return	CLASS_ALIEN_MONSTER;
 }
 
-//=========================================================
-// SetYawSpeed - allows each sequence to have a different
-// turn rate associated with it.
-//=========================================================
 void CZombie :: SetYawSpeed ( void )
 {
 	pev->yaw_speed = 200;
@@ -87,7 +74,6 @@ void CZombie :: SetYawSpeed ( void )
 
 int CZombie :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	// HACK HACK -- until we fix this.
 	if ( IsAlive() )
 		PainSound();
 	return CBaseMonster::TakeDamage( pevInflictor, pevAttacker, flDamage, bitsDamageType );
@@ -112,7 +98,6 @@ void CZombie :: IdleSound( void )
 {
 	int pitch = 100 + RANDOM_LONG(-5,5);
 
-	// Play a random idle sound
 	EMIT_SOUND_DYN ( ENT(pev), CHAN_VOICE, pIdleSounds[ RANDOM_LONG(0,ARRAYSIZE(pIdleSounds)-1) ], 1.0, ATTN_NORM, 0, pitch );
 }
 
@@ -120,23 +105,16 @@ void CZombie :: AttackSound( void )
 {
 	int pitch = 100 + RANDOM_LONG(-5,5);
 
-	// Play a random attack sound
 	EMIT_SOUND_DYN ( ENT(pev), CHAN_VOICE, pAttackSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackSounds)-1) ], 1.0, ATTN_NORM, 0, pitch );
 }
 
 
-//=========================================================
-// HandleAnimEvent - catches the monster-specific messages
-// that occur when tagged animation frames are played.
-//=========================================================
 void CZombie :: HandleAnimEvent( MonsterEvent_t *pEvent )
 {
 	switch( pEvent->event )
 	{
 		case ZOMBIE_AE_ATTACK_RIGHT:
 		{
-			// do stuff for this event.
-	//		ALERT( at_console, "Slash right!\n" );
 			CBaseEntity *pHurt = CheckTraceHullAttack( 70, gSkillData.zombieDmgOneSlash, DMG_SLASH );
 			if ( pHurt )
 			{
@@ -146,10 +124,9 @@ void CZombie :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					pHurt->pev->punchangle.x = 5;
 					pHurt->pev->velocity = pHurt->pev->velocity - gpGlobals->v_right * 100;
 				}
-				// Play a random attack hit sound
 				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackHitSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackHitSounds)-1) ], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
 			}
-			else // Play a random attack miss sound
+			else
 				EMIT_SOUND_DYN ( ENT(pev), CHAN_WEAPON, pAttackMissSounds[ RANDOM_LONG(0,ARRAYSIZE(pAttackMissSounds)-1) ], 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
 
 			if (RANDOM_LONG(0,1))
@@ -159,8 +136,6 @@ void CZombie :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 		case ZOMBIE_AE_ATTACK_LEFT:
 		{
-			// do stuff for this event.
-	//		ALERT( at_console, "Slash left!\n" );
 			CBaseEntity *pHurt = CheckTraceHullAttack( 70, gSkillData.zombieDmgOneSlash, DMG_SLASH );
 			if ( pHurt )
 			{
@@ -182,7 +157,6 @@ void CZombie :: HandleAnimEvent( MonsterEvent_t *pEvent )
 
 		case ZOMBIE_AE_ATTACK_BOTH:
 		{
-			// do stuff for this event.
 			CBaseEntity *pHurt = CheckTraceHullAttack( 70, gSkillData.zombieDmgBothSlash, DMG_SLASH );
 			if ( pHurt )
 			{
@@ -207,18 +181,14 @@ void CZombie :: HandleAnimEvent( MonsterEvent_t *pEvent )
 	}
 }
 
-//=========================================================
-// Spawn
-//=========================================================
 void CZombie :: Spawn()
 {
 	Precache( );
 
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 	{
-		// Shepard : Mapper didn't picked a specific model so pick it up randomly
 		if ( pev->iuser1 == -1 )
 			pev->iuser1 = RANDOM_LONG( 0, 4 );
 
@@ -237,26 +207,23 @@ void CZombie :: Spawn()
 	pev->solid			= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	m_bloodColor		= BLOOD_COLOR_RED;
-	if ( !pev->health ) // LRC
+	if ( !pev->health )
 		pev->health			= gSkillData.zombieHealth;
 
-	pev->view_ofs		= VEC_VIEW;// position of the eyes relative to monster's origin.
-	m_flFieldOfView		= 0.5;// indicates the width of this monster's forward view cone ( as a dotproduct result )
+	pev->view_ofs		= VEC_VIEW;
+	m_flFieldOfView		= 0.5;
 	m_MonsterState		= MONSTERSTATE_NONE;
 	m_afCapability		= bits_CAP_DOORS_GROUP;
 
 	MonsterInit();
 }
 
-//=========================================================
-// Precache - precaches all resources this monster needs
-//=========================================================
 void CZombie :: Precache()
 {
 	int i;
 
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 	{
 		PRECACHE_MODEL( "models/zombie_female.mdl" );
@@ -285,12 +252,6 @@ void CZombie :: Precache()
 		PRECACHE_SOUND((char *)pPainSounds[i]);
 }	
 
-//=========================================================
-// AI Schedules Specific to this monster
-//=========================================================
-
-
-
 int CZombie::IgnoreConditions ( void )
 {
 	int iIgnore = CBaseMonster::IgnoreConditions();
@@ -313,5 +274,5 @@ int CZombie::IgnoreConditions ( void )
 	}
 
 	return iIgnore;
-	
+
 }

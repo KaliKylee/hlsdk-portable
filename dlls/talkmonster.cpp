@@ -23,22 +23,13 @@
 #include	"soundent.h"
 #include	"animation.h"
 
-//=========================================================
-// Talking monster base class
-// Used for scientists and barneys
-//=========================================================
-float	CTalkMonster::g_talkWaitTime = 0;		// time delay until it's ok to speak: used so that two NPCs don't talk at once
-
-// NOTE: m_voicePitch & m_szGrp should be fixed up by precache each save/restore
+float	CTalkMonster::g_talkWaitTime = 0;
 
 TYPEDESCRIPTION	CTalkMonster::m_SaveData[] = 
 {
 	DEFINE_FIELD( CTalkMonster, m_bitsSaid, FIELD_INTEGER ),
 	DEFINE_FIELD( CTalkMonster, m_nSpeak, FIELD_INTEGER ),
 
-	// Recalc'ed in Precache()
-	//	DEFINE_FIELD( CTalkMonster, m_voicePitch, FIELD_INTEGER ),
-	//	DEFINE_FIELD( CTalkMonster, m_szGrp, FIELD_??? ),
 	DEFINE_FIELD( CTalkMonster, m_useTime, FIELD_TIME ),
 	DEFINE_FIELD( CTalkMonster, m_iszUse, FIELD_STRING ),
 	DEFINE_FIELD( CTalkMonster, m_iszUnUse, FIELD_STRING ),
@@ -49,13 +40,11 @@ TYPEDESCRIPTION	CTalkMonster::m_SaveData[] =
 
 IMPLEMENT_SAVERESTORE( CTalkMonster, CBaseMonster );
 
-// array of friend names
 char *CTalkMonster::m_szFriends[TLK_CFRIENDS] = 
 {
 	"monster_barney",
 	"monster_scientist",
 	"monster_sitting_scientist",
-	// HR:P NPCs
 	"monster_barnaby",
 	"monster_culthermit",
 	"monster_man",
@@ -65,20 +54,16 @@ char *CTalkMonster::m_szFriends[TLK_CFRIENDS] =
 };
 
 
-//=========================================================
-// AI Schedules Specific to talking monsters
-//=========================================================
-
 Task_t	tlIdleResponse[] =
 {
-	{ TASK_SET_ACTIVITY,	(float)ACT_IDLE	},// Stop and listen
-	{ TASK_WAIT,			(float)0.5		},// Wait until sure it's me they are talking to
-	{ TASK_TLK_EYECONTACT,	(float)0		},// Wait until speaker is done
-	{ TASK_TLK_RESPOND,		(float)0		},// Wait and then say my response
-	{ TASK_TLK_IDEALYAW,	(float)0		},// look at who I'm talking to
+	{ TASK_SET_ACTIVITY,	(float)ACT_IDLE	},
+	{ TASK_WAIT,			(float)0.5		},
+	{ TASK_TLK_EYECONTACT,	(float)0		},
+	{ TASK_TLK_RESPOND,		(float)0		},
+	{ TASK_TLK_IDEALYAW,	(float)0		},
 	{ TASK_FACE_IDEAL,		(float)0		}, 
 	{ TASK_SET_ACTIVITY,	(float)ACT_SIGNAL3	},
-	{ TASK_TLK_EYECONTACT,	(float)0		},// Wait until speaker is done
+	{ TASK_TLK_EYECONTACT,	(float)0		},
 };
 
 Schedule_t	slIdleResponse[] =
@@ -97,8 +82,8 @@ Schedule_t	slIdleResponse[] =
 
 Task_t	tlIdleSpeak[] =
 {
-	{ TASK_TLK_SPEAK,		(float)0		},// question or remark
-	{ TASK_TLK_IDEALYAW,	(float)0		},// look at who I'm talking to
+	{ TASK_TLK_SPEAK,		(float)0		},
+	{ TASK_TLK_IDEALYAW,	(float)0		},
 	{ TASK_FACE_IDEAL,		(float)0		}, 
 	{ TASK_SET_ACTIVITY,	(float)ACT_SIGNAL3	},
 	{ TASK_TLK_EYECONTACT,	(float)0		},
@@ -121,10 +106,10 @@ Schedule_t	slIdleSpeak[] =
 
 Task_t	tlIdleSpeakWait[] =
 {
-	{ TASK_SET_ACTIVITY,	(float)ACT_SIGNAL3	},// Stop and talk
-	{ TASK_TLK_SPEAK,		(float)0		},// question or remark
-	{ TASK_TLK_EYECONTACT,	(float)0		},// 
-	{ TASK_WAIT,			(float)2		},// wait - used when sci is in 'use' mode to keep head turned
+	{ TASK_SET_ACTIVITY,	(float)ACT_SIGNAL3	},
+	{ TASK_TLK_SPEAK,		(float)0		},
+	{ TASK_TLK_EYECONTACT,	(float)0		},
+	{ TASK_WAIT,			(float)2		},
 };
 
 Schedule_t	slIdleSpeakWait[] =
@@ -143,19 +128,19 @@ Schedule_t	slIdleSpeakWait[] =
 
 Task_t	tlIdleHello[] =
 {
-	{ TASK_SET_ACTIVITY,	(float)ACT_SIGNAL3	},// Stop and talk
-	{ TASK_TLK_HELLO,		(float)0		},// Try to say hello to player
+	{ TASK_SET_ACTIVITY,	(float)ACT_SIGNAL3	},
+	{ TASK_TLK_HELLO,		(float)0		},
 	{ TASK_TLK_EYECONTACT,	(float)0		},
-	{ TASK_WAIT,			(float)0.5		},// wait a bit
-	{ TASK_TLK_HELLO,		(float)0		},// Try to say hello to player
+	{ TASK_WAIT,			(float)0.5		},
+	{ TASK_TLK_HELLO,		(float)0		},
 	{ TASK_TLK_EYECONTACT,	(float)0		},
-	{ TASK_WAIT,			(float)0.5		},// wait a bit
-	{ TASK_TLK_HELLO,		(float)0		},// Try to say hello to player
+	{ TASK_WAIT,			(float)0.5		},
+	{ TASK_TLK_HELLO,		(float)0		},
 	{ TASK_TLK_EYECONTACT,	(float)0		},
-	{ TASK_WAIT,			(float)0.5		},// wait a bit
-	{ TASK_TLK_HELLO,		(float)0		},// Try to say hello to player
+	{ TASK_WAIT,			(float)0.5		},
+	{ TASK_TLK_HELLO,		(float)0		},
 	{ TASK_TLK_EYECONTACT,	(float)0		},
-	{ TASK_WAIT,			(float)0.5		},// wait a bit
+	{ TASK_WAIT,			(float)0.5		},
 
 };
 
@@ -178,8 +163,7 @@ Schedule_t	slIdleHello[] =
 
 Task_t	tlIdleStopShooting[] =
 {
-	{ TASK_TLK_STOPSHOOTING,	(float)0		},// tell player to stop shooting friend
-	// { TASK_TLK_EYECONTACT,		(float)0		},// look at the player
+	{ TASK_TLK_STOPSHOOTING,	(float)0		},
 };
 
 Schedule_t	slIdleStopShooting[] =
@@ -271,7 +255,7 @@ Task_t	tlTlkIdleWatchClientStare[] =
 	{ TASK_SET_ACTIVITY,		(float)ACT_IDLE	},
 	{ TASK_TLK_CLIENT_STARE,	(float)6		},
 	{ TASK_TLK_STARE,			(float)0		},
-	{ TASK_TLK_IDEALYAW,		(float)0		},// look at who I'm talking to
+	{ TASK_TLK_IDEALYAW,		(float)0		},
 	{ TASK_FACE_IDEAL,			(float)0		}, 
 	{ TASK_SET_ACTIVITY,		(float)ACT_SIGNAL3	},
 	{ TASK_TLK_EYECONTACT,		(float)0		},
@@ -291,12 +275,10 @@ Schedule_t	slTlkIdleWatchClient[] =
 		bits_COND_CLIENT_UNSEEN	|
 		bits_COND_PROVOKED,
 
-		bits_SOUND_COMBAT		|// sound flags - change these, and you'll break the talking code.
-		//bits_SOUND_PLAYER		|
-		//bits_SOUND_WORLD		|
-		
+		bits_SOUND_COMBAT		|
+
 		bits_SOUND_DANGER		|
-		bits_SOUND_MEAT			|// scents
+		bits_SOUND_MEAT			|
 		bits_SOUND_CARCASS		|
 		bits_SOUND_GARBAGE,
 		"TlkIdleWatchClient"
@@ -314,12 +296,10 @@ Schedule_t	slTlkIdleWatchClient[] =
 		bits_COND_CLIENT_UNSEEN	|
 		bits_COND_PROVOKED,
 
-		bits_SOUND_COMBAT		|// sound flags - change these, and you'll break the talking code.
-		//bits_SOUND_PLAYER		|
-		//bits_SOUND_WORLD		|
-		
+		bits_SOUND_COMBAT		|
+
 		bits_SOUND_DANGER		|
-		bits_SOUND_MEAT			|// scents
+		bits_SOUND_MEAT			|
 		bits_SOUND_CARCASS		|
 		bits_SOUND_GARBAGE,
 		"TlkIdleWatchClientStare"
@@ -329,10 +309,10 @@ Schedule_t	slTlkIdleWatchClient[] =
 
 Task_t	tlTlkIdleEyecontact[] =
 {
-	{ TASK_TLK_IDEALYAW,	(float)0		},// look at who I'm talking to
+	{ TASK_TLK_IDEALYAW,	(float)0		},
 	{ TASK_FACE_IDEAL,		(float)0		}, 
 	{ TASK_SET_ACTIVITY,	(float)ACT_SIGNAL3	},
-	{ TASK_TLK_EYECONTACT,	(float)0		},// Wait until speaker is done
+	{ TASK_TLK_EYECONTACT,	(float)0		},
 };
 
 Schedule_t	slTlkIdleEyecontact[] =
@@ -372,7 +352,7 @@ void CTalkMonster :: SetActivity ( Activity newActivity )
 {
 	if (newActivity == ACT_IDLE && IsTalking() )
 		newActivity = ACT_SIGNAL3;
-	
+
 	if ( newActivity == ACT_SIGNAL3 && (LookupActivity ( ACT_SIGNAL3 ) == ACTIVITY_NOT_AVAILABLE))
 		newActivity = ACT_IDLE;
 
@@ -385,26 +365,22 @@ void CTalkMonster :: StartTask( Task_t *pTask )
 	switch ( pTask->iTask )
 	{
 	case TASK_TLK_SPEAK:
-		// ask question or make statement
 		FIdleSpeak();
 		TaskComplete();
 		break;
 
 	case TASK_TLK_RESPOND:
-		// respond to question
 		IdleRespond();
 		TaskComplete();
 		break;
 
 	case TASK_TLK_HELLO:
-		// greet player
 		FIdleHello();
 		TaskComplete();
 		break;
-	
+
 
 	case TASK_TLK_STARE:
-		// let the player know I know he's staring at me.
 		FIdleStare();
 		TaskComplete();
 		break;
@@ -412,7 +388,6 @@ void CTalkMonster :: StartTask( Task_t *pTask )
 	case TASK_FACE_PLAYER:
 	case TASK_TLK_LOOK_AT_CLIENT:
 	case TASK_TLK_CLIENT_STARE:
-		// track head to the client for a while.
 		m_flWaitFinished = gpGlobals->time + pTask->flData;
 		break;
 
@@ -441,13 +416,11 @@ void CTalkMonster :: StartTask( Task_t *pTask )
 		break;
 
 	case TASK_TLK_HEADRESET:
-		// reset head position after looking at something
 		m_hTalkTarget = NULL;
 		TaskComplete();
 		break;
 
 	case TASK_TLK_STOPSHOOTING:
-		// tell player to stop shooting
 		PlaySentence( m_szGrp[TLK_NOSHOOT], RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_NORM );
 		TaskComplete();
 		break;
@@ -476,13 +449,11 @@ void CTalkMonster :: StartTask( Task_t *pTask )
 			}
 			else if ( FindCover( pev->origin, pev->view_ofs, 0, CoverRadius() ) )
 			{
-				// then try for plain ole cover
 				m_flMoveWaitFinished = gpGlobals->time + 2;
 				TaskComplete();
 			}
 			else
 			{
-				// nowhere to go?
 				TaskFail();
 			}
 		}
@@ -508,12 +479,10 @@ void CTalkMonster :: RunTask( Task_t *pTask )
 
 		edict_t *pPlayer;
 
-		// track head to the client for a while.
 		if ( m_MonsterState == MONSTERSTATE_IDLE		&& 
 			 !IsMoving()								&&
 			 !IsTalking()								)
 		{
-			// Get edict for one player
 			pPlayer = g_engfuncs.pfnPEntityOfEntIndex( 1 );
 
 			if ( pPlayer )
@@ -523,24 +492,20 @@ void CTalkMonster :: RunTask( Task_t *pTask )
 		}
 		else
 		{
-			// started moving or talking
 			TaskFail();
 			return;
 		}
 
 		if ( pTask->iTask == TASK_TLK_CLIENT_STARE )
 		{
-			// fail out if the player looks away or moves away.
 			if ( ( pPlayer->v.origin - pev->origin ).Length2D() > TLK_STARE_DIST )
 			{
-				// player moved away.
 				TaskFail();
 			}
 
 			UTIL_MakeVectors( pPlayer->v.angles );
 			if ( UTIL_DotPoints( pPlayer->v.origin, pev->origin, gpGlobals->v_forward ) < m_flFieldOfView )
 			{
-				// player looked away
 				TaskFail();
 			}
 		}
@@ -553,7 +518,6 @@ void CTalkMonster :: RunTask( Task_t *pTask )
 
 	case TASK_FACE_PLAYER:
 		{
-			// Get edict for one player
 			edict_t *pPlayer = g_engfuncs.pfnPEntityOfEntIndex( 1 );
 
 			if ( pPlayer )
@@ -576,7 +540,6 @@ void CTalkMonster :: RunTask( Task_t *pTask )
 	case TASK_TLK_EYECONTACT:
 		if (!IsMoving() && IsTalking() && m_hTalkTarget != NULL)
 		{
-			// ALERT( at_console, "waiting %f\n", m_flStopTalkTime - gpGlobals->time );
 			IdleHeadTurn( m_hTalkTarget->pev->origin );
 		}
 		else
@@ -591,24 +554,21 @@ void CTalkMonster :: RunTask( Task_t *pTask )
 
 			distance = (m_vecLastPosition - pev->origin).Length2D();
 
-			// Walk path until far enough away
 			if ( distance > pTask->flData || MovementIsComplete() )
 			{
 				TaskComplete();
-				RouteClear();		// Stop moving
+				RouteClear();
 			}
 		}
 		break;
 	case TASK_WAIT_FOR_MOVEMENT:
 		if (IsTalking() && m_hTalkTarget != NULL)
 		{
-			// ALERT(at_console, "walking, talking\n");
 			IdleHeadTurn( m_hTalkTarget->pev->origin );
 		}
 		else
 		{
 			IdleHeadTurn( pev->origin );
-			// override so that during walk, a scientist may talk and greet player
 			FIdleHello();
 			if (RANDOM_LONG(0,m_nSpeak * 20) == 0)
 			{
@@ -637,7 +597,6 @@ void CTalkMonster :: RunTask( Task_t *pTask )
 
 void CTalkMonster :: Killed( entvars_t *pevAttacker, int iGib )
 {
-	// If a client killed me (unless I was already Barnacle'd), make everyone else mad/afraid of him
 	if ( (pevAttacker->flags & FL_CLIENT) && m_MonsterState != MONSTERSTATE_PRONE )
 	{
 		AlertFriends();
@@ -645,7 +604,6 @@ void CTalkMonster :: Killed( entvars_t *pevAttacker, int iGib )
 	}
 
 	m_hTargetEnt = NULL;
-	// Don't finish that sentence
 	StopTalking();
 	SetUse( NULL );
 	CBaseMonster::Killed( pevAttacker, iGib );
@@ -664,7 +622,6 @@ CBaseEntity	*CTalkMonster::EnumFriends( CBaseEntity *pPrevious, int listNumber, 
 	while (pFriend = UTIL_FindEntityByClassname( pFriend, pszFriend ))
 	{
 		if (pFriend == this || !pFriend->IsAlive())
-			// don't talk to self or dead people
 			continue;
 		if ( bTrace )
 		{
@@ -691,7 +648,6 @@ void CTalkMonster::AlertFriends( void )
 	CBaseEntity *pFriend = NULL;
 	int i;
 
-	// for each friend in this bsp...
 	for ( i = 0; i < TLK_CFRIENDS; i++ )
 	{
 		while (pFriend = EnumFriends( pFriend, i, TRUE ))
@@ -699,7 +655,6 @@ void CTalkMonster::AlertFriends( void )
 			CBaseMonster *pMonster = pFriend->MyMonsterPointer();
 			if ( pMonster->IsAlive() )
 			{
-				// don't provoke a friend that's playing a death animation. They're a goner
 				pMonster->m_afMemory |= bits_MEMORY_PROVOKED;
 			}
 		}
@@ -713,7 +668,6 @@ void CTalkMonster::ShutUpFriends( void )
 	CBaseEntity *pFriend = NULL;
 	int i;
 
-	// for each friend in this bsp...
 	for ( i = 0; i < TLK_CFRIENDS; i++ )
 	{
 		while (pFriend = EnumFriends( pFriend, i, TRUE ))
@@ -728,15 +682,12 @@ void CTalkMonster::ShutUpFriends( void )
 }
 
 
-// UNDONE: Keep a follow time in each follower, make a list of followers in this function and do LRU
-// UNDONE: Check this in Restore to keep restored monsters from joining a full list of followers
 void CTalkMonster::LimitFollowers( CBaseEntity *pPlayer, int maxFollowers )
 {
 	CBaseEntity *pFriend = NULL;
 	int i, count;
 
 	count = 0;
-	// for each friend in this bsp...
 	for ( i = 0; i < TLK_CFRIENDS; i++ )
 	{
 		while (pFriend = EnumFriends( pFriend, i, FALSE ))
@@ -758,7 +709,6 @@ void CTalkMonster::LimitFollowers( CBaseEntity *pPlayer, int maxFollowers )
 
 float CTalkMonster::TargetDistance( void )
 {
-	// If we lose the player, or he dies, return a really large distance
 	if ( m_hTargetEnt == NULL || !m_hTargetEnt->IsAlive() )
 		return 1e6;
 
@@ -766,22 +716,16 @@ float CTalkMonster::TargetDistance( void )
 }
 
 
-//=========================================================
-// HandleAnimEvent - catches the monster-specific messages
-// that occur when tagged animation frames are played.
-//=========================================================
 void CTalkMonster :: HandleAnimEvent( MonsterEvent_t *pEvent )
 {
 	switch( pEvent->event )
 	{		
-	case SCRIPT_EVENT_SENTENCE_RND1:		// Play a named sentence group 25% of the time
+	case SCRIPT_EVENT_SENTENCE_RND1:
 		if (RANDOM_LONG(0,99) < 75)
 			break;
-		// fall through...
-	case SCRIPT_EVENT_SENTENCE:				// Play a named sentence group
+	case SCRIPT_EVENT_SENTENCE:
 		ShutUpFriends();
 		PlaySentence( pEvent->options, RANDOM_FLOAT(2.8, 3.4), VOL_NORM, ATTN_IDLE );
-		//ALERT(at_console, "script event speak\n");
 		break;
 
 	default:
@@ -790,22 +734,13 @@ void CTalkMonster :: HandleAnimEvent( MonsterEvent_t *pEvent )
 	}
 }
 
-// monsters derived from ctalkmonster should call this in precache()
-
 void CTalkMonster :: TalkInit( void )
 {
-	// every new talking monster must reset this global, otherwise
-	// when a level is loaded, nobody will talk (time is reset to 0)
 
 	CTalkMonster::g_talkWaitTime = 0;
 
 	m_voicePitch = 100;
 }	
-//=========================================================
-// FindNearestFriend
-// Scan for nearest, visible friend. If fPlayer is true, look for
-// nearest player
-//=========================================================
 CBaseEntity *CTalkMonster :: FindNearestFriend(BOOL fPlayer)
 {
 	CBaseEntity *pFriend = NULL;
@@ -819,13 +754,11 @@ CBaseEntity *CTalkMonster :: FindNearestFriend(BOOL fPlayer)
 	int cfriends;
 
 	vecStart.z = pev->absmax.z;
-	
+
 	if (fPlayer)
 		cfriends = 1;
 	else
 		cfriends = TLK_CFRIENDS;
-
-	// for each type of friend...
 
 	for (i = cfriends-1; i > -1; i--)
 	{
@@ -837,23 +770,18 @@ CBaseEntity *CTalkMonster :: FindNearestFriend(BOOL fPlayer)
 		if (!pszFriend)
 			continue;
 
-		// for each friend in this bsp...
 		while (pFriend = UTIL_FindEntityByClassname( pFriend, pszFriend ))
 		{
 			if (pFriend == this || !pFriend->IsAlive())
-				// don't talk to self or dead people
 				continue;
 
 			CBaseMonster *pMonster = pFriend->MyMonsterPointer();
 
-			// If not a monster for some reason, or in a script, or prone
 			if ( !pMonster || pMonster->m_MonsterState == MONSTERSTATE_SCRIPT || pMonster->m_MonsterState == MONSTERSTATE_PRONE )
 				continue;
 
 			vecCheck = pFriend->pev->origin;
 			vecCheck.z = pFriend->pev->absmax.z;
-
-			// if closer than previous friend, and in range, see if he's visible
 
 			if (range > (vecStart - vecCheck).Length())
 			{
@@ -861,7 +789,6 @@ CBaseEntity *CTalkMonster :: FindNearestFriend(BOOL fPlayer)
 
 				if (tr.flFraction == 1.0)
 				{
-					// visible and in range, this is the new nearest scientist
 					if ((vecStart - vecCheck).Length() < TALKRANGE_MIN)
 					{
 						pNearest = pFriend;
@@ -882,18 +809,14 @@ int CTalkMonster :: GetVoicePitch( void )
 
 void CTalkMonster :: Touch( CBaseEntity *pOther )
 {
-	// Did the player touch me?
 	if ( pOther->IsPlayer() )
 	{
-		// Ignore if pissed at player
 		if ( m_afMemory & bits_MEMORY_PROVOKED )
 			return;
 
-		// Stay put during speech
 		if ( IsTalking() )
 			return;
 
-		// Heuristic for determining if the player is pushing me away
 		float speed = fabs(pOther->pev->velocity.x) + fabs(pOther->pev->velocity.y);
 		if ( speed > 50 )
 		{
@@ -905,33 +828,25 @@ void CTalkMonster :: Touch( CBaseEntity *pOther )
 
 
 
-//=========================================================
-// IdleRespond
-// Respond to a previous question
-//=========================================================
 void CTalkMonster :: IdleRespond( void )
 {
 	int pitch = GetVoicePitch();
-	
-	// play response
+
 	PlaySentence( m_szGrp[TLK_ANSWER], RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_IDLE );
 }
 
 int CTalkMonster :: FOkToSpeak( void )
 {
-	// if in the grip of a barnacle, don't speak
 	if ( m_MonsterState == MONSTERSTATE_PRONE || m_IdealMonsterState == MONSTERSTATE_PRONE )
 	{
 		return FALSE;
 	}
 
-	// if not alive, certainly don't speak
 	if ( pev->deadflag != DEAD_NO )
 	{
 		return FALSE;
 	}
 
-	// if someone else is talking, don't speak
 	if (gpGlobals->time <= CTalkMonster::g_talkWaitTime)
 		return FALSE;
 
@@ -944,7 +859,6 @@ int CTalkMonster :: FOkToSpeak( void )
 	if (!IsAlive())
 		return FALSE;
 
-	// don't talk if you're in combat
 	if (m_hEnemy != NULL && FVisible( m_hEnemy ))
 		return FALSE;
 
@@ -959,9 +873,6 @@ int CTalkMonster::CanPlaySentence( BOOL fDisregardState )
 	return FOkToSpeak(); 
 }
 
-//=========================================================
-// FIdleStare
-//=========================================================
 int CTalkMonster :: FIdleStare( void )
 {
 	if (!FOkToSpeak())
@@ -973,19 +884,13 @@ int CTalkMonster :: FIdleStare( void )
 	return TRUE;
 }
 
-//=========================================================
-// IdleHello
-// Try to greet player first time he's seen
-//=========================================================
 int CTalkMonster :: FIdleHello( void )
 {
 	if (!FOkToSpeak())
 		return FALSE;
 
-	// if this is first time scientist has seen player, greet him
 	if (!FBitSet(m_bitsSaid, bit_saidHelloPlayer))
 	{
-		// get a player
 		CBaseEntity *pPlayer = FindNearestFriend(TRUE);
 
 		if (pPlayer)
@@ -1000,7 +905,7 @@ int CTalkMonster :: FIdleHello( void )
 					PlaySentence( m_szGrp[TLK_HELLO], RANDOM_FLOAT(3, 3.5), VOL_NORM,  ATTN_IDLE );
 
 				SetBits(m_bitsSaid, bit_saidHelloPlayer);
-				
+
 				return TRUE;
 			}
 		}
@@ -1009,10 +914,8 @@ int CTalkMonster :: FIdleHello( void )
 }
 
 
-// turn head towards supplied origin
 void CTalkMonster :: IdleHeadTurn( Vector &vecFriend )
 {
-	 // turn head in desired direction only if ent has a turnable head
 	if (m_afCapability & bits_CAP_TURN_HEAD)
 	{
 		float yaw = VecToYaw(vecFriend - pev->origin) - pev->angles.y;
@@ -1020,18 +923,12 @@ void CTalkMonster :: IdleHeadTurn( Vector &vecFriend )
 		if (yaw > 180) yaw -= 360;
 		if (yaw < -180) yaw += 360;
 
-		// turn towards vector
 		SetBoneController( 0, yaw );
 	}
 }
 
-//=========================================================
-// FIdleSpeak
-// ask question of nearby friend, or make statement
-//=========================================================
 int CTalkMonster :: FIdleSpeak ( void )
 { 
-	// try to start a conversation, or make statement
 	int pitch;
 	const char *szIdleGroup;
 	const char *szQuestionGroup;
@@ -1040,26 +937,22 @@ int CTalkMonster :: FIdleSpeak ( void )
 	if (!FOkToSpeak())
 		return FALSE;
 
-	// set idle groups based on pre/post disaster
 	if (FBitSet(pev->spawnflags, SF_MONSTER_PREDISASTER))
 	{
 		szIdleGroup = m_szGrp[TLK_PIDLE];
 		szQuestionGroup = m_szGrp[TLK_PQUESTION];
-		// set global min delay for next conversation
 		duration = RANDOM_FLOAT(4.8, 5.2);
 	}
 	else
 	{
 		szIdleGroup = m_szGrp[TLK_IDLE];
 		szQuestionGroup = m_szGrp[TLK_QUESTION];
-		// set global min delay for next conversation
 		duration = RANDOM_FLOAT(2.8, 3.2);
 
 	}
 
 	pitch = GetVoicePitch();
-		
-	// player using this entity is alive and wounded?
+
 	CBaseEntity *pTarget = m_hTargetEnt;
 
 	if ( pTarget != NULL )
@@ -1072,7 +965,6 @@ int CTalkMonster :: FIdleSpeak ( void )
 				if (!FBitSet(m_bitsSaid, bit_saidDamageHeavy) && 
 					(m_hTargetEnt->pev->health <= m_hTargetEnt->pev->max_health / 8))
 				{
-					//EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, m_szGrp[TLK_PLHURT3], 1.0, ATTN_IDLE, 0, pitch);
 					PlaySentence( m_szGrp[TLK_PLHURT3], duration, VOL_NORM, ATTN_IDLE );
 					SetBits(m_bitsSaid, bit_saidDamageHeavy);
 					return TRUE;
@@ -1080,7 +972,6 @@ int CTalkMonster :: FIdleSpeak ( void )
 				else if (!FBitSet(m_bitsSaid, bit_saidDamageMedium) && 
 					(m_hTargetEnt->pev->health <= m_hTargetEnt->pev->max_health / 4))
 				{
-					//EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, m_szGrp[TLK_PLHURT2], 1.0, ATTN_IDLE, 0, pitch);
 					PlaySentence( m_szGrp[TLK_PLHURT2], duration, VOL_NORM, ATTN_IDLE );
 					SetBits(m_bitsSaid, bit_saidDamageMedium);
 					return TRUE;
@@ -1088,7 +979,6 @@ int CTalkMonster :: FIdleSpeak ( void )
 				else if (!FBitSet(m_bitsSaid, bit_saidDamageLight) &&
 					(m_hTargetEnt->pev->health <= m_hTargetEnt->pev->max_health / 2))
 				{
-					//EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE, m_szGrp[TLK_PLHURT1], 1.0, ATTN_IDLE, 0, pitch);
 					PlaySentence( m_szGrp[TLK_PLHURT1], duration, VOL_NORM, ATTN_IDLE );
 					SetBits(m_bitsSaid, bit_saidDamageLight);
 					return TRUE;
@@ -1096,35 +986,27 @@ int CTalkMonster :: FIdleSpeak ( void )
 			}
 			else
 			{
-				//!!!KELLY - here's a cool spot to have the talkmonster talk about the dead player if we want.
-				// "Oh dear, Gordon Freeman is dead!" -Scientist
-				// "Damn, I can't do this without you." -Barney
 			}
 		}
 	}
 
-	// if there is a friend nearby to speak to, play sentence, set friend's response time, return
 	CBaseEntity *pFriend = FindNearestFriend(FALSE);
 
 	if (pFriend && !(pFriend->IsMoving()) && (RANDOM_LONG(0,99) < 75))
 	{
 		PlaySentence( szQuestionGroup, duration, VOL_NORM, ATTN_IDLE );
-		//SENTENCEG_PlayRndSz( ENT(pev), szQuestionGroup, 1.0, ATTN_IDLE, 0, pitch );
 
-		// force friend to answer
 		CTalkMonster *pTalkMonster = (CTalkMonster *)pFriend;
 		m_hTalkTarget = pFriend;
-		pTalkMonster->SetAnswerQuestion( this ); // UNDONE: This is EVIL!!!
+		pTalkMonster->SetAnswerQuestion( this );
 		pTalkMonster->m_flStopTalkTime = m_flStopTalkTime;
 
 		m_nSpeak++;
 		return TRUE;
 	}
 
-	// otherwise, play an idle statement, try to face client when making a statement.
 	if ( RANDOM_LONG(0,1) )
 	{
-		//SENTENCEG_PlayRndSz( ENT(pev), szIdleGroup, 1.0, ATTN_IDLE, 0, pitch );
 		CBaseEntity *pFriend = FindNearestFriend(TRUE);
 
 		if ( pFriend )
@@ -1136,7 +1018,6 @@ int CTalkMonster :: FIdleSpeak ( void )
 		}
 	}
 
-	// didn't speak
 	Talk( 0 );
 	CTalkMonster::g_talkWaitTime = 0;
 	return FALSE;
@@ -1147,7 +1028,7 @@ void CTalkMonster::PlayScriptedSentence( const char *pszSentence, float duration
 	if ( !bConcurrent )
 		ShutUpFriends();
 
-	ClearConditions( bits_COND_CLIENT_PUSH );	// Forget about moving!  I've got something to say!
+	ClearConditions( bits_COND_CLIENT_PUSH );
 	m_useTime = gpGlobals->time + duration;
 	PlaySentence( pszSentence, duration, volume, attenuation );
 
@@ -1167,19 +1048,13 @@ void CTalkMonster::PlaySentence( const char *pszSentence, float duration, float 
 	else
 		SENTENCEG_PlayRndSz( edict(), pszSentence, volume, attenuation, 0, GetVoicePitch() );
 
-	// If you say anything, don't greet the player - you may have already spoken to them
 	SetBits(m_bitsSaid, bit_saidHelloPlayer);
 }
 
-//=========================================================
-// Talk - set a timer that tells us when the monster is done
-// talking.
-//=========================================================
 void CTalkMonster :: Talk( float flDuration )
 {
 	if ( flDuration <= 0 )
 	{
-		// no duration :( 
 		m_flStopTalkTime = gpGlobals->time + 3;
 	}
 	else
@@ -1188,7 +1063,6 @@ void CTalkMonster :: Talk( float flDuration )
 	}
 }
 
-// Prepare this talking monster to answer question
 void CTalkMonster :: SetAnswerQuestion( CTalkMonster *pSpeaker )
 {
 	if ( !m_pCine )
@@ -1200,14 +1074,12 @@ int CTalkMonster :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker,
 {
 	if ( IsAlive() )
 	{
-		// if player damaged this entity, have other friends talk about it
 		if (pevAttacker && m_MonsterState != MONSTERSTATE_PRONE && FBitSet(pevAttacker->flags, FL_CLIENT))
 		{
 			CBaseEntity *pFriend = FindNearestFriend(FALSE);
 
 			if (pFriend && pFriend->IsAlive())
 			{
-				// only if not dead or dying!
 				CTalkMonster *pTalkMonster = (CTalkMonster *)pFriend;
 				pTalkMonster->ChangeSchedule( slIdleStopShooting );
 			}
@@ -1231,59 +1103,46 @@ Schedule_t* CTalkMonster :: GetScheduleOfType ( int Type )
 		return slMoveAwayFail;
 
 	case SCHED_TARGET_FACE:
-		// speak during 'use'
 		if (RANDOM_LONG(0,99) < 2)
-			//ALERT ( at_console, "target chase speak\n" );
 			return slIdleSpeakWait;
 		else
 			return slIdleStand;
-		
+
 	case SCHED_IDLE_STAND:
 		{	
-			// if never seen player, try to greet him
 			if (!FBitSet(m_bitsSaid, bit_saidHelloPlayer))
 			{
 				return slIdleHello;
 			}
 
-			// sustained light wounds?
 			if (!FBitSet(m_bitsSaid, bit_saidWoundLight) && (pev->health <= (pev->max_health * 0.75)))
 			{
-				//SENTENCEG_PlayRndSz( ENT(pev), m_szGrp[TLK_WOUND], 1.0, ATTN_IDLE, 0, GetVoicePitch() );
-				//CTalkMonster::g_talkWaitTime = gpGlobals->time + RANDOM_FLOAT(2.8, 3.2);
 				PlaySentence( m_szGrp[TLK_WOUND], RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_IDLE );
 				SetBits(m_bitsSaid, bit_saidWoundLight);
 				return slIdleStand;
 			}
-			// sustained heavy wounds?
 			else if (!FBitSet(m_bitsSaid, bit_saidWoundHeavy) && (pev->health <= (pev->max_health * 0.5)))
 			{
-				//SENTENCEG_PlayRndSz( ENT(pev), m_szGrp[TLK_MORTAL], 1.0, ATTN_IDLE, 0, GetVoicePitch() );
-				//CTalkMonster::g_talkWaitTime = gpGlobals->time + RANDOM_FLOAT(2.8, 3.2);
 				PlaySentence( m_szGrp[TLK_MORTAL], RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_IDLE );
 				SetBits(m_bitsSaid, bit_saidWoundHeavy);
 				return slIdleStand;
 			}
 
-			// talk about world
 			if (FOkToSpeak() && RANDOM_LONG(0,m_nSpeak * 2) == 0)
 			{
-				//ALERT ( at_console, "standing idle speak\n" );
 				return slIdleSpeak;
 			}
-			
+
 			if ( !IsTalking() && HasConditions ( bits_COND_SEE_CLIENT ) && RANDOM_LONG( 0, 6 ) == 0 )
 			{
 				edict_t *pPlayer = g_engfuncs.pfnPEntityOfEntIndex( 1 );
 
 				if ( pPlayer )
 				{
-					// watch the client.
 					UTIL_MakeVectors ( pPlayer->v.angles );
 					if ( ( pPlayer->v.origin - pev->origin ).Length2D() < TLK_STARE_DIST	&& 
 						 UTIL_DotPoints( pPlayer->v.origin, pev->origin, gpGlobals->v_forward ) >= m_flFieldOfView )
 					{
-						// go into the special STARE schedule if the player is close, and looking at me too.
 						return &slTlkIdleWatchClient[ 1 ];
 					}
 
@@ -1293,17 +1152,12 @@ Schedule_t* CTalkMonster :: GetScheduleOfType ( int Type )
 			else
 			{
 				if (IsTalking())
-					// look at who we're talking to
 					return slTlkIdleEyecontact;
 				else
-					// regular standing idle
 					return slIdleStand;
 			}
 
 
-			// NOTE - caller must first CTalkMonster::GetScheduleOfType, 
-			// then check result and decide what to return ie: if sci gets back
-			// slIdleStand, return slIdleSciStand
 		}
 		break;
 	}
@@ -1311,9 +1165,6 @@ Schedule_t* CTalkMonster :: GetScheduleOfType ( int Type )
 	return CBaseMonster::GetScheduleOfType( Type );
 }
 
-//=========================================================
-// IsTalking - am I saying a sentence right now?
-//=========================================================
 BOOL CTalkMonster :: IsTalking( void )
 {
 	if ( m_flStopTalkTime > gpGlobals->time )
@@ -1324,9 +1175,6 @@ BOOL CTalkMonster :: IsTalking( void )
 	return FALSE;
 }
 
-//=========================================================
-// If there's a player around, watch him.
-//=========================================================
 void CTalkMonster :: PrescheduleThink ( void )
 {
 	if ( !HasConditions ( bits_COND_SEE_CLIENT ) )
@@ -1335,23 +1183,19 @@ void CTalkMonster :: PrescheduleThink ( void )
 	}
 }
 
-// try to smell something
 void CTalkMonster :: TrySmellTalk( void )
 {
 	if ( !FOkToSpeak() )
 		return;
 
-	// clear smell bits periodically
 	if ( gpGlobals->time > m_flLastSaidSmelled  )
 	{
-//		ALERT ( at_aiconsole, "Clear smell bits\n" );
 		ClearBits(m_bitsSaid, bit_saidSmelled);
 	}
-	// smelled something?
 	if (!FBitSet(m_bitsSaid, bit_saidSmelled) && HasConditions ( bits_COND_SMELL ))
 	{
 		PlaySentence( m_szGrp[TLK_SMELL], RANDOM_FLOAT(2.8, 3.2), VOL_NORM, ATTN_IDLE );
-		m_flLastSaidSmelled = gpGlobals->time + 60;// don't talk about the stinky for a while.
+		m_flLastSaidSmelled = gpGlobals->time + 60;
 		SetBits(m_bitsSaid, bit_saidSmelled);
 	}
 }
@@ -1378,7 +1222,7 @@ void CTalkMonster::StopFollowing( BOOL clearSchedule )
 		}
 
 		if ( m_movementGoal == MOVEGOAL_TARGETENT )
-			RouteClear(); // Stop him from walking toward the player
+			RouteClear();
 		m_hTargetEnt = NULL;
 		if ( clearSchedule )
 			ClearSchedule();
@@ -1411,7 +1255,7 @@ BOOL CTalkMonster::CanFollow( void )
 		if ( !m_pCine->CanInterrupt() )
 			return FALSE;
 	}
-	
+
 	if ( !IsAlive() )
 		return FALSE;
 
@@ -1421,13 +1265,11 @@ BOOL CTalkMonster::CanFollow( void )
 
 void CTalkMonster :: FollowerUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	// Don't allow use during a scripted_sentence
 	if ( m_useTime > gpGlobals->time )
 		return;
 
 	if ( pCaller != NULL && pCaller->IsPlayer() )
 	{
-		// Pre-disaster followers can't be used
 		if ( pev->spawnflags & SF_MONSTER_PREDISASTER )
 		{
 			DeclineFollowing();
@@ -1441,7 +1283,7 @@ void CTalkMonster :: FollowerUse( CBaseEntity *pActivator, CBaseEntity *pCaller,
 			else
 			{
 				StartFollowing( pCaller );
-				SetBits(m_bitsSaid, bit_saidHelloPlayer);	// Don't say hi after you've started following
+				SetBits(m_bitsSaid, bit_saidHelloPlayer);
 			}
 		}
 		else

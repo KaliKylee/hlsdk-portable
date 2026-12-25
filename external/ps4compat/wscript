@@ -8,7 +8,6 @@ def configure(conf):
 	pass
 
 def build(bld):
-	# linked into every image by scripts/waifulib/ps4.py
 	bld.objects(source = 'ps4_cwd.c', target = 'ps4compat_cwd')
 	bld.objects(source = 'ps4_stdio.c', target = 'ps4compat_stdio')
 	bld.objects(source = 'ps4_crtlib.c', target = 'ps4compat_crtlib')

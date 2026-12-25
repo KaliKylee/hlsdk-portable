@@ -8,25 +8,12 @@ This is free and unencumbered software released into the public domain.
 See https://unlicense.org for details.
 */
 
-/*
-Every PS4 image (eboot.bin and each .prx) links its own static copy of
-OpenOrbis musl with its own heap. Memory is passed between engine modules
-all the time, and musl heap of a module got corrupted in practice.
-
-The linker redirects malloc family here with --wrap (see scripts/waifulib/ps4.py).
-eboot.bin owns the only heap: a simple size class allocator over mmap with
-headers that detect invalid frees. It publishes a function table marked
-with a magic signature in its data segment. Modules (built with PS4_MODULE)
-find the table by scanning eboot.bin segments and forward everything there.
-*/
-
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 #include <errno.h>
 #include <sys/mman.h>
 
-// engine logger, only present in eboot.bin
 extern void PS4_Log( const char *fmt, ... ) __attribute__(( weak ));
 
 typedef struct
@@ -40,23 +27,15 @@ typedef struct
 	size_t ( *usable_size )( void *ptr );
 } ps4_heap_api_t;
 
-// split in two, so the full signature exists only in the table itself
 #define PS4_HEAP_MAGIC_A "XASH-PS4-"
 #define PS4_HEAP_MAGIC_B "HEAP-1"
 
 static const ps4_heap_api_t *heap;
 
 #if !PS4_MODULE
-/*
-=============================================================================
-
-	ALLOCATOR (eboot.bin only)
-
-=============================================================================
-*/
-#define HEADER_MAGIC_USED  0x55534544u // 'USED'
-#define HEADER_MAGIC_FREE  0x46524545u // 'FREE'
-#define HEADER_ALIGNED     0x414c4e44u // 'ALND', points to real header
+#define HEADER_MAGIC_USED  0x55534544u
+#define HEADER_MAGIC_FREE  0x46524545u
+#define HEADER_ALIGNED     0x414c4e44u
 
 #define ALIGNMENT       16
 #define NUM_CLASSES     48
@@ -67,15 +46,15 @@ static const ps4_heap_api_t *heap;
 typedef struct header_s
 {
 	uint32_t magic;
-	uint32_t klass;     // size class, or NUM_CLASSES for large blocks
-	size_t   size;      // usable size
+	uint32_t klass;
+	size_t   size;
 	union
 	{
-		struct header_s *next; // free list link
-		void *base;            // large block mapping
-		struct header_s *real; // for aligned blocks
+		struct header_s *next;
+		void *base;
+		struct header_s *real;
 	};
-	size_t   mapsize;   // large block mapping size
+	size_t   mapsize;
 } header_t;
 
 _Static_assert( sizeof( header_t ) % ALIGNMENT == 0, "header must keep alignment" );
@@ -93,7 +72,6 @@ static inline uintptr_t ThreadId( void )
 {
 	uintptr_t self;
 
-	// thread control block pointer, unique for each thread, no imports needed
 	__asm__ volatile( "movq %%fs:0, %0" : "=r"( self ));
 	return self;
 }
@@ -131,7 +109,6 @@ static void InitClasses( void )
 {
 	size_t size = ALIGNMENT;
 
-	// 16, 32, 48, 64, then growing by ~1/4 up to MAX_SMALL
 	for( int i = 0; i < NUM_CLASSES; i++ )
 	{
 		class_size[i] = size;
@@ -227,7 +204,6 @@ static void *Alloc( size_t size )
 
 		if( !arena_cur || (size_t)( arena_end - arena_cur ) < need )
 		{
-			// rest of the old arena is abandoned, it's at most MAX_SMALL
 			char *arena = MapMemory( ARENA_SIZE );
 
 			if( !arena )
@@ -358,7 +334,6 @@ static void *Realloc( void *ptr, size_t size )
 
 	old = UsableSize( ptr );
 
-	// aligned blocks are always moved to keep things simple
 	if( size <= old && ((header_t *)ptr - 1 )->magic == HEADER_MAGIC_USED )
 		return ptr;
 
@@ -433,7 +408,6 @@ static size_t Heap_UsableSize( void *ptr )
 	return s;
 }
 
-// referenced from code below, so the linker keeps it; modules find it by the magic
 __attribute__(( used, aligned( 16 ))) const ps4_heap_api_t ps4_heap_api =
 {
 	PS4_HEAP_MAGIC_A PS4_HEAP_MAGIC_B,
@@ -453,14 +427,7 @@ static void FindHeap( void )
 		PS4_Log( "heap: init\n" );
 }
 
-#else // PS4_MODULE
-/*
-=============================================================================
-
-	HEAP LOOKUP (modules)
-
-=============================================================================
-*/
+#else
 typedef struct
 {
 	size_t   size;
@@ -497,7 +464,6 @@ static void FindHeap( void )
 			const char *p = info.segments[s].address;
 			const char *end = p + info.segments[s].size;
 
-			// readable data segments only, code may be execute-only
 			if( !( info.segments[s].prot & 1 ) || ( info.segments[s].prot & 4 ))
 				continue;
 
@@ -515,21 +481,12 @@ static void FindHeap( void )
 		}
 	}
 
-	// without shared heap modules would corrupt memory, better fail early
 	__builtin_trap( );
 }
-#endif // PS4_MODULE
+#endif
 
-/*
-=============================================================================
-
-	WRAPPERS
-
-=============================================================================
-*/
 #define HEAP() do { if( !heap ) FindHeap( ); } while( 0 )
 
-// for diagnostics: 1 if this image uses heap of eboot.bin
 __attribute__(( visibility( "default" ), used )) int __ps4_heap_shared( void )
 {
 	HEAP( );

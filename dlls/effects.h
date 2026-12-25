@@ -92,7 +92,6 @@ public:
 	static	TYPEDESCRIPTION m_SaveData[];
 	static CSprite *SpriteCreate( const char *pSpriteName, const Vector &origin, BOOL animate );
 
-	// Shepard : Required by SoHL's evil state system
 	virtual STATE GetState( void ) { return (pev->effects & EF_NODRAW) ? STATE_OFF : STATE_ON; }
 
 private:
@@ -117,8 +116,6 @@ public:
 
 	void EXPORT TriggerTouch( CBaseEntity *pOther );
 
-	// These functions are here to show the way beams are encoded as entities.
-	// Encoding beams as entities simplifies their management in the client/server architecture
 	inline void	SetType( int type ) { pev->rendermode = (pev->rendermode & 0xF0) | (type&0x0F); }
 	inline void	SetFlags( int flags ) { pev->rendermode = (pev->rendermode & 0x0F) | (flags&0xF0); }
 	inline void SetStartPos( const Vector& pos ) { pev->origin = pos; }
@@ -145,24 +142,20 @@ public:
 	const Vector &GetStartPos( void );
 	const Vector &GetEndPos( void );
 
-	Vector Center( void ) { return (GetStartPos() + GetEndPos()) * 0.5; }; // center point of beam
+	Vector Center( void ) { return (GetStartPos() + GetEndPos()) * 0.5; };
 
 	inline int  GetTexture( void ) { return pev->modelindex; }
 	inline int  GetWidth( void ) { return pev->scale; }
 	inline int  GetNoise( void ) { return pev->body; }
-	// inline void GetColor( int r, int g, int b ) { pev->rendercolor.x = r; pev->rendercolor.y = g; pev->rendercolor.z = b; }
 	inline int  GetBrightness( void ) { return pev->renderamt; }
 	inline int  GetFrame( void ) { return pev->frame; }
 	inline int  GetScrollRate( void ) { return pev->animtime; }
 
-	// Call after you change start/end positions
 	void		RelinkBeam( void );
-//	void		SetObjectCollisionBox( void );
 
 	void		DoSparks( const Vector &start, const Vector &end );
 	CBaseEntity *RandomTargetname( const char *szName );
 	void		BeamDamage( TraceResult *ptr );
-	// Init after BeamCreate()
 	void		BeamInit( const char *pSpriteName, int width );
 	void		PointsInit( const Vector &start, const Vector &end );
 	void		PointEntInit( const Vector &start, int endIndex );
@@ -181,8 +174,8 @@ public:
 };
 
 
-#define SF_MESSAGE_ONCE			0x0001		// Fade in, not out
-#define SF_MESSAGE_ALL			0x0002		// Send to all clients
+#define SF_MESSAGE_ONCE			0x0001
+#define SF_MESSAGE_ALL			0x0002
 
 
 class CLaser : public CBeam
@@ -209,4 +202,4 @@ public:
 	Vector  m_firePosition;
 };
 
-#endif		//EFFECTS_H
+#endif

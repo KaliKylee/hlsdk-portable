@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Cavalry saber
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -72,7 +69,7 @@ void FindHullIntersection( const Vector &vecSrc, TraceResult &tr, float *mins, f
 }
 
 LINK_ENTITY_TO_CLASS( weapon_saber, CSaber );
-LINK_ENTITY_TO_CLASS( weapon_crowbar, CSaber ); // Half-Life backward compatibility maps
+LINK_ENTITY_TO_CLASS( weapon_crowbar, CSaber );
 
 enum saber_e {
 	SABER_IDLE = 0,
@@ -159,34 +156,28 @@ void CSaber::PrimaryAttack( void )
 	if ( m_iParaExtraStuff != SABER_BLOCK_STATE_NO_BLOCK )
 		return;
 
-	// Initialize stuff
 	TraceResult pTraceResult;
 
 	UTIL_MakeVectors( m_pPlayer->pev->v_angle );
 	Vector vecSrc = m_pPlayer->GetGunPosition();
 	Vector vecEnd = vecSrc + gpGlobals->v_forward * 32.0f;
 
-	// Trace a line first
 	UTIL_TraceLine( vecSrc, vecEnd, dont_ignore_monsters, ENT( m_pPlayer->pev ), &pTraceResult );
 #ifndef CLIENT_DLL
 	if ( pTraceResult.flFraction >= 1.0 )
 	{
-		// Now trace a hull
 		UTIL_TraceHull( vecSrc, vecEnd, dont_ignore_monsters, head_hull, ENT( m_pPlayer->pev ), &pTraceResult );
 		if ( pTraceResult.flFraction < 1.0 )
 		{
-			// Calculate the point of intersection of the line (or hull) and the object we hit
-			// This is and approximation of the "best" intersection
 			CBaseEntity *pHit = CBaseEntity::Instance( pTraceResult.pHit );
 			if ( !pHit || pHit->IsBSPModel() )
 				FindHullIntersection( vecSrc, pTraceResult, VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX, m_pPlayer->edict() );
 
-			vecEnd = pTraceResult.vecEndPos; // This is the point on the actual surface (the hull could have hit space)
+			vecEnd = pTraceResult.vecEndPos;
 		}
 	}
 #endif
 
-	// Swing animations and sounds
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
 	if ( m_bUseSecondarySwing )
 	{
@@ -200,10 +191,8 @@ void CSaber::PrimaryAttack( void )
 	}
 	m_bUseSecondarySwing = !m_bUseSecondarySwing;
 
-	// We hit something
 	if ( pTraceResult.flFraction < 1.0f )
 	{
-		// Deal damage
 		CBaseEntity *pEntity = CBaseEntity::Instance( pTraceResult.pHit );
 		ClearMultiDamage();
 		pEntity->TraceAttack( m_pPlayer->pev, gSkillData.plrDmgSaber, gpGlobals->v_forward, &pTraceResult, DMG_SLASH );
@@ -211,7 +200,6 @@ void CSaber::PrimaryAttack( void )
 
 		if ( pEntity )
 		{
-			// Looks like we hit flesh
 			if ( pEntity->Classify() != CLASS_NONE && pEntity->Classify() != CLASS_MACHINE )
 			{
 				switch( RANDOM_LONG( 0, 3 ) )
@@ -223,7 +211,7 @@ void CSaber::PrimaryAttack( void )
 				}
 				m_pPlayer->m_iWeaponVolume = 128;
 			}
-			else // We hit something else then
+			else
 			{
 #ifndef CLIENT_DLL
 				float flVolume = g_pGameRules->IsMultiplayer() ? 1.0f : TEXTURETYPE_PlaySound( &pTraceResult, vecSrc, vecSrc + (vecEnd - vecSrc) * 2.0f, BULLET_PLAYER_SABER );
@@ -248,7 +236,6 @@ void CSaber::PrimaryAttack( void )
 
 void CSaber::SecondaryAttack( void )
 {
-	// Not blocking yet
 	if ( m_iParaExtraStuff == SABER_BLOCK_STATE_NO_BLOCK )
 	{
 		SendWeaponAnim( SABER_BLOCK_START, UseDecrement(), 0 );
@@ -274,21 +261,17 @@ void CSaber::Smack( void )
 
 void CSaber::Reload( void )
 {
-	// Deny the kick if we are doing something
 	if ( m_pPlayer->m_flNextAttack > UTIL_WeaponTimeBase() || m_flNextPrimaryAttack > UTIL_WeaponTimeBase() ||
 			m_flNextSecondaryAttack > UTIL_WeaponTimeBase() || m_iParaExtraStuff != SABER_BLOCK_STATE_NO_BLOCK )
 		return;
 
-	// Nullify the velocity if we are on the ground
 	if ( m_pPlayer->pev->flags & FL_ONGROUND )
 		m_pPlayer->pev->velocity = Vector( 0.0f, 0.0f, 0.0f );
 
-	// Kick anim/sound and third person anim
 	SendWeaponAnim( SABER_KICK );
 	EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, "weapons/sab_kick.wav", 1.0f, ATTN_NORM );
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
 
-	// Kick dynamites and clown bombs!
 	CBaseEntity *pBombOrDynamite = UTIL_FindEntityInSphere( m_pPlayer, m_pPlayer->pev->origin, 64.0f );
 #ifdef CLIENT_DLL
 	if ( pBombOrDynamite && FClassnameIs( pBombOrDynamite->pev, "grenade" ) )
@@ -296,53 +279,42 @@ void CSaber::Reload( void )
 	if ( pBombOrDynamite && FClassnameIs( pBombOrDynamite->pev, "grenade" ) && IsFacing( m_pPlayer->pev, pBombOrDynamite->pev->origin ) )
 #endif
 	{
-		// Kick hit sound
 		EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_ITEM, "weapons/sab_kick_hit.wav", 1.0f, ATTN_NORM );
 		m_pPlayer->m_iWeaponVolume = 128;
 
-		// That entity can be moved so punch it
 		Vector vecDir = pBombOrDynamite->pev->origin - (m_pPlayer->pev->absmin + m_pPlayer->pev->absmax) * 0.5f;
 		vecDir = vecDir.Normalize();
 		pBombOrDynamite->pev->velocity = pBombOrDynamite->pev->velocity + vecDir * 1000.0f;
 
-		// Timings
 		m_pPlayer->m_flNextAttack = m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 1.0f;
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.25f;
 		return;
 	}
 
-	// The following is basically a copy/paste from PrimaryAttack
-	// Initialize stuff
 	TraceResult pTraceResult;
 
 	UTIL_MakeVectors( m_pPlayer->pev->v_angle );
 	Vector vecSrc = m_pPlayer->GetGunPosition();
 	Vector vecEnd = vecSrc + gpGlobals->v_forward * 32.0f;
 
-	// Trace a line first
 	UTIL_TraceLine( vecSrc, vecEnd, dont_ignore_monsters, ENT( m_pPlayer->pev ), &pTraceResult );
 #ifndef CLIENT_DLL
 	if ( pTraceResult.flFraction >= 1.0 )
 	{
-		// Now trace a hull
 		UTIL_TraceHull( vecSrc, vecEnd, dont_ignore_monsters, head_hull, ENT( m_pPlayer->pev ), &pTraceResult );
 		if ( pTraceResult.flFraction < 1.0 )
 		{
-			// Calculate the point of intersection of the line (or hull) and the object we hit
-			// This is and approximation of the "best" intersection
 			CBaseEntity *pHit = CBaseEntity::Instance( pTraceResult.pHit );
 			if ( !pHit || pHit->IsBSPModel() )
 				FindHullIntersection( vecSrc, pTraceResult, VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX, m_pPlayer->edict() );
 
-			vecEnd = pTraceResult.vecEndPos; // This is the point on the actual surface (the hull could have hit space)
+			vecEnd = pTraceResult.vecEndPos;
 		}
 	}
 #endif
 
-	// We hit something
 	if ( pTraceResult.flFraction < 1.0f )
 	{
-		// Deal damage
 		CBaseEntity *pEntity = CBaseEntity::Instance( pTraceResult.pHit );
 		ClearMultiDamage();
 		pEntity->TraceAttack( m_pPlayer->pev, gSkillData.plrDmgSaber / 3.0f, gpGlobals->v_forward, &pTraceResult, DMG_CLUB );
@@ -350,14 +322,13 @@ void CSaber::Reload( void )
 
 		if ( pEntity )
 		{
-			// Looks like we hit flesh
 			if ( pEntity->Classify() != CLASS_NONE && pEntity->Classify() != CLASS_MACHINE )
 			{
 				EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_ITEM, "weapons/sab_kick_hit.wav", 1.0f, ATTN_NORM );
 				m_pPlayer->m_iWeaponVolume = 128;
 			}
 #ifndef CLIENT_DLL
-			else // We hit something else then
+			else
 			{
 				float flVolume = g_pGameRules->IsMultiplayer() ? 1.0f : TEXTURETYPE_PlaySound( &pTraceResult, vecSrc, vecSrc + (vecEnd - vecSrc) * 2.0f, BULLET_PLAYER_SABER );
 				EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_ITEM, "weapons/sab_kick_hit.wav", flVolume, ATTN_NORM );
@@ -365,7 +336,6 @@ void CSaber::Reload( void )
 			}
 #endif
 
-			// That entity can be moved so punch it
 			if ( pEntity->pev->movetype == MOVETYPE_WALK || pEntity->pev->movetype == MOVETYPE_STEP )
 			{
 				Vector vecDir = pEntity->pev->origin - (m_pPlayer->pev->absmin + m_pPlayer->pev->absmax) * 0.5f;
@@ -385,14 +355,14 @@ void CSaber::WeaponIdle( void )
 	if ( m_flTimeWeaponIdle > UTIL_WeaponTimeBase() )
 		return;
 
-	if ( m_iParaExtraStuff == SABER_BLOCK_STATE_STARTING ) // Start blocking animation is done, move on to blocking loop
+	if ( m_iParaExtraStuff == SABER_BLOCK_STATE_STARTING )
 	{
 		SendWeaponAnim( SABER_BLOCK_IDLE, UseDecrement(), 0 );
 		m_iParaExtraStuff = SABER_BLOCK_STATE_BLOCKING;
 	}
-	else if ( m_iParaExtraStuff == SABER_BLOCK_STATE_BLOCKING ) // We are blocking
+	else if ( m_iParaExtraStuff == SABER_BLOCK_STATE_BLOCKING )
 	{
-		if ( m_bPlayBlockHitAnim ) // We are asked to play the "block hit" animation/sounds
+		if ( m_bPlayBlockHitAnim )
 		{
 			switch ( RANDOM_LONG( 0, 2 ) )
 			{
@@ -401,7 +371,6 @@ void CSaber::WeaponIdle( void )
 			case 2:	EMIT_SOUND( m_pPlayer->edict(), CHAN_WEAPON, "weapons/sab_block3.wav", 1.0f, ATTN_NORM ); break;
 			}
 #ifndef CLIENT_DLL
-			// Sparks and minor light
 			UTIL_Sparks( m_pPlayer->GetGunPosition() );
 			MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, m_pPlayer->GetGunPosition() );
 				WRITE_BYTE( TE_DLIGHT );
@@ -420,19 +389,19 @@ void CSaber::WeaponIdle( void )
 			m_bPlayBlockHitAnim = false;
 			m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 1.0f;
 		}
-		else // Just blocking
+		else
 		{
 			SendWeaponAnim( SABER_BLOCK_IDLE, UseDecrement(), 0 );
 			m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.01f;
 		}
 	}
-	else if ( m_iParaExtraStuff == SABER_BLOCK_STATE_STOPPING ) // Stop blocking animation is done, move on to idle
+	else if ( m_iParaExtraStuff == SABER_BLOCK_STATE_STOPPING )
 	{
 		SendWeaponAnim( SABER_IDLE, UseDecrement(), 0 );
 		m_iParaExtraStuff = SABER_BLOCK_STATE_NO_BLOCK;
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.01f;
 	}
-	else // Doing nothing, just play the idle animation
+	else
 	{
 		SendWeaponAnim( SABER_IDLE, UseDecrement(), 0 );
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 3.0f;

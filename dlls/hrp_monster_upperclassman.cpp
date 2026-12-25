@@ -12,9 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// Upperclass Man
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -44,7 +41,7 @@ void CUpperclassMan::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/upperclassman.mdl" );
 
@@ -53,7 +50,7 @@ void CUpperclassMan::Spawn( void )
 	pev->solid			= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	m_bloodColor		= BLOOD_COLOR_RED;
-	if ( pev->health == 0 ) // LRC
+	if ( pev->health == 0 )
 		pev->health		= 10;
 
 	pev->view_ofs		= Vector( 0.0f, 0.0f, 50.0f );
@@ -75,12 +72,11 @@ void CUpperclassMan::Spawn( void )
 
 void CUpperclassMan::Precache( void )
 {
-	if ( pev->model ) // LRC
+	if ( pev->model )
 		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/upperclassman.mdl" );
 
-	// Every new upperclass man must call this, otherwise when a level is loaded, nobody will talk (time is reset to 0)
 	TalkInit();
 	CTalkMonster::Precache();
 }
@@ -127,7 +123,6 @@ void CUpperclassMan::TalkInit( void )
 {
 	CTalkMonster::TalkInit();
 
-	// Upperclass will try to talk to friends in this order
 	m_szFriends[0] = "monster_upperclassman";
 	m_szFriends[1] = "monster_man";
 	m_szFriends[2] = "monster_woman";

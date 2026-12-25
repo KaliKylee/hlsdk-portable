@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Doktor dart
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -75,7 +72,6 @@ void CDoktorDart::DartTouch( CBaseEntity *pOther )
 		entvars_t *pOwner;
 		pOwner = VARS( pev->owner );
 
-		// UNDONE: this needs to call TraceAttack instead
 		ClearMultiDamage();
 
 		pOther->TraceAttack( pOwner, gSkillData.doktorDmgDart, pev->velocity.Normalize(), &pTr, DMG_POISON | DMG_NEVERGIB );

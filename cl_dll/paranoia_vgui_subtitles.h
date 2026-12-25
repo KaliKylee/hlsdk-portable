@@ -1,8 +1,3 @@
-// ======================================
-// Paranoia subtitle system header file
-//		written by BUzer
-// ======================================
-
 #ifndef PARANOIA_VGUI_SUBTITLES_H
 #define PARANOIA_VGUI_SUBTITLES_H
 using namespace vgui;
@@ -48,4 +43,4 @@ public:
 void SubtitlesMessageAdd( client_textmessage_t *pTempMessage );
 void SubtitlesInit( void );
 
-#endif // PARANOIA_VGUI_SUBTITLES_H
+#endif

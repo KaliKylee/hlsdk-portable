@@ -13,14 +13,6 @@
 *
 ****/
 
-/*
-==========================
-This file contains "stubs" of class member implementations so that we can predict certain
- weapons client side.  From time to time you might find that you need to implement part of the
- these functions.  If so, cut it from here, paste it in hl_weapons.cpp or somewhere else and
- add in the functionality you need.
-==========================
-*/
 #include	"extdll.h"
 #include	"util.h"
 #include	"cbase.h"
@@ -30,7 +22,6 @@ This file contains "stubs" of class member implementations so that we can predic
 #include	"soundent.h"
 #include	"skill.h"
 
-// Globals used by game logic
 const Vector g_vecZero = Vector( 0, 0, 0 );
 enginefuncs_t g_engfuncs;
 globalvars_t  *gpGlobals;
@@ -39,7 +30,6 @@ ItemInfo CBasePlayerItem::ItemInfoArray[MAX_WEAPONS];
 
 void EMIT_SOUND_DYN(edict_t *entity, int channel, const char *sample, float volume, float attenuation, int flags, int pitch) { }
 
-// CBaseEntity Stubs
 int CBaseEntity :: TakeHealth( float flHealth, int bitsDamageType ) { return 1; }
 int CBaseEntity :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType ) { return 1; }
 CBaseEntity *CBaseEntity::GetNextTarget( void ) { return NULL; }
@@ -55,20 +45,16 @@ int	CBaseEntity :: DamageDecal( int bitsDamageType ) { return -1; }
 CBaseEntity * CBaseEntity::Create( char *szName, const Vector &vecOrigin, const Vector &vecAngles, edict_t *pentOwner ) { return NULL; }
 void CBaseEntity::SUB_Remove( void ) { }
 
-// CBaseDelay Stubs
 void CBaseDelay :: KeyValue( struct KeyValueData_s * ) { }
 int CBaseDelay::Restore( class CRestore & ) { return 1; }
 int CBaseDelay::Save( class CSave & ) { return 1; }
 
-// CBaseAnimating Stubs
 int CBaseAnimating::Restore( class CRestore & ) { return 1; }
 int CBaseAnimating::Save( class CSave & ) { return 1; }
 
-// DEBUG Stubs
 edict_t *DBG_EntOfVars( const entvars_t *pev ) { return NULL; }
 void DBG_AssertFunction(BOOL fExpr,	const char*	szExpr,	const char*	szFile,	int szLine,	const char*	szMessage) { }
 
-// UTIL_* Stubs
 void UTIL_PrecacheOther( const char *szClassname ) { }
 void UTIL_BloodDrips( const Vector &origin, const Vector &direction, int color, int amount ) { }
 void UTIL_DecalTrace( TraceResult *pTrace, int decalNumber ) { }
@@ -81,12 +67,10 @@ void UTIL_LogPrintf(char *,...) { }
 void UTIL_ClientPrintAll( int,char const *,char const *,char const *,char const *,char const *) { }
 void ClientPrint( entvars_t *client, int msg_dest, const char *msg_name, const char *param1, const char *param2, const char *param3, const char *param4 ) { }
 
-// CBaseToggle Stubs
 int CBaseToggle::Restore( class CRestore & ) { return 1; }
 int CBaseToggle::Save( class CSave & ) { return 1; }
 void CBaseToggle :: KeyValue( struct KeyValueData_s * ) { }
 
-// CGrenade Stubs
 void CGrenade::BounceSound( void ) { }
 void CGrenade::Explode( Vector, Vector ) { }
 void CGrenade::Explode( TraceResult *, int ) { }
@@ -297,7 +281,7 @@ const char *CBasePlayer::TeamID( void ) { return ""; }
 int CBasePlayer :: GiveAmmo( int iCount, char *szName, int iMax ) { return 0; }
 void CBasePlayer::AddPoints( int score, BOOL bAllowNegativeScore ) { } 
 void CBasePlayer::AddPointsToTeam( int score, BOOL bAllowNegativeScore ) { } 
-float CBasePlayer::GetDamageBoost( void ) { return 0.0f; } // Shepard : Fixes a compile error with the saber
+float CBasePlayer::GetDamageBoost( void ) { return 0.0f; }
 
 void ClearMultiDamage(void) { }
 void ApplyMultiDamage(entvars_t *pevInflictor, entvars_t *pevAttacker ) { }
@@ -344,7 +328,6 @@ void CBasePlayerWeapon::RetireWeapon( void ) { }
 void CSoundEnt::InsertSound ( int iType, const Vector &vecOrigin, int iVolume, float flDuration ) {}
 void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, float flRadius, int iClassIgnore, int bitsDamageType ){}
 
-// LRC
-STATE CBaseToggle::GetState( void ) { return STATE_ON; } // LRC
+STATE CBaseToggle::GetState( void ) { return STATE_ON; }
 
 void CBasePlayer::SetSpeed( float _flSpeed ) {}

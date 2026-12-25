@@ -33,16 +33,11 @@ public:
 	virtual void ApplyForce ( Vector vOrigin, Vector vDirection, float flRadius, float flStrength, float flDuration ) = 0;
 	virtual void AddCustomParticleClassSize ( unsigned long lSize ) = 0;
 
-	//Use this if you want to create a new particle without any overloaded functions, Think, Touch, etc.
-	//Just call this function, set the particle's behavior and let it rip.
 	virtual CBaseParticle *CreateParticle( Vector org, Vector normal, model_s * sprite, float size, float brightness, const char *classname  ) = 0;
-	
-	//Use this to take a block from the mempool for custom particles ( used in new ).
+
 	virtual char *RequestNewMemBlock( int iSize ) = 0; 
 
-	//These ones are used along a custom Create for new particles you want to override their behavior.
-	//You can call these whenever you want, but they are mainly used by CBaseParticle.
-	virtual void CoreInitializeSprite ( CCoreTriangleEffect *pParticle, Vector org, Vector normal, model_s *sprite, float size, float brightness ) = 0; //Only use this for TrianglePlanes
+	virtual void CoreInitializeSprite ( CCoreTriangleEffect *pParticle, Vector org, Vector normal, model_s *sprite, float size, float brightness ) = 0;
 	virtual void CoreThink( CCoreTriangleEffect *pParticle, float time ) = 0;
 	virtual void CoreDraw(  CCoreTriangleEffect *pParticle ) = 0;
 	virtual void CoreAnimate( CCoreTriangleEffect *pParticle, float time ) = 0;
@@ -85,12 +80,12 @@ public:
 		g_pParticleMan->CoreInitializeSprite ( this, org, normal, sprite, size, brightness );
 	}
 
-	void * operator new( size_t size ) //this asks for a new block of memory from the MiniMem class
+	void * operator new( size_t size )
 	{
 	   return( g_pParticleMan->RequestNewMemBlock( size ) );
 	}
 #ifdef POSIX
-	void * operator new( size_t size, const std::nothrow_t&) throw() //this asks for a new block of memory from the MiniMem class
+	void * operator new( size_t size, const std::nothrow_t&) throw()
 	{
 	   return( g_pParticleMan->RequestNewMemBlock( size ) );
 	}
@@ -98,4 +93,4 @@ public:
 };
 
 
-#endif //PARTICLEMAN_H
+#endif

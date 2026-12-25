@@ -35,7 +35,7 @@
 #include "r_studioint.h"
 #include "com_model.h"
 
-#include "hrp_weapons_defines.h" // Shepard
+#include "hrp_weapons_defines.h"
 
 extern engine_studio_api_t IEngineStudio;
 
@@ -53,7 +53,6 @@ extern cvar_t *cl_lw;
 
 extern "C"
 {
-// HR:P
 void EV_ColtFire( struct event_args_s *args );
 void EV_HenryFire( struct event_args_s *args );
 void EV_ShotgunFire( struct event_args_s *args );
@@ -75,12 +74,8 @@ void EV_TrainPitchAdjust( struct event_args_s *args );
 #define VECTOR_CONE_15DEGREES Vector( 0.13053, 0.13053, 0.13053 )
 #define VECTOR_CONE_20DEGREES Vector( 0.17365, 0.17365, 0.17365 )
 
-// play a strike sound based on the texture that was hit by the attack traceline.  VecSrc/VecEnd are the
-// original traceline endpoints used by the attacker, iBulletType is the type of bullet that hit the texture.
-// returns volume of strike instrument (saber) to play
 float EV_HLDM_PlayTextureSound( int idx, pmtrace_t *ptr, float *vecSrc, float *vecEnd, int iBulletType )
 {
-	// hit the world, try to play sound based on texture material type
 	char chTextureType = CHAR_TEX_CONCRETE;
 	float fvol;
 	float fvolbar;
@@ -94,28 +89,21 @@ float EV_HLDM_PlayTextureSound( int idx, pmtrace_t *ptr, float *vecSrc, float *v
 
 	entity = gEngfuncs.pEventAPI->EV_IndexFromTrace( ptr );
 
-	// FIXME check if playtexture sounds movevar is set
-	//
-
 	chTextureType = 0;
 
-	// Player
 	if ( entity >= 1 && entity <= gEngfuncs.GetMaxClients() )
 	{
-		// hit body
 		chTextureType = CHAR_TEX_FLESH;
 	}
 	else if ( entity == 0 )
 	{
-		// get texture from entity or world (world is ent(0))
 		pTextureName = (char *)gEngfuncs.pEventAPI->EV_TraceTexture( ptr->ent, vecSrc, vecEnd );
-		
+
 		if ( pTextureName )
 		{
 			strcpy( texname, pTextureName );
 			pTextureName = texname;
 
-			// strip leading '-0' or '+0~' or '{' or '!'
 			if (*pTextureName == '-' || *pTextureName == '+')
 			{
 				pTextureName += 2;
@@ -125,16 +113,14 @@ float EV_HLDM_PlayTextureSound( int idx, pmtrace_t *ptr, float *vecSrc, float *v
 			{
 				pTextureName++;
 			}
-			
-			// '}}'
+
 			strcpy( szbuffer, pTextureName );
 			szbuffer[ CBTEXTURENAMEMAX - 1 ] = 0;
-				
-			// get texture type
+
 			chTextureType = PM_FindTextureType( szbuffer );	
 		}
 	}
-	
+
 	switch (chTextureType)
 	{
 	default:
@@ -194,7 +180,7 @@ float EV_HLDM_PlayTextureSound( int idx, pmtrace_t *ptr, float *vecSrc, float *v
 		break;
 	case CHAR_TEX_FLESH:
 		if ( iBulletType == BULLET_PLAYER_SABER )
-			return 0.0; // Saber already makes this sound
+			return 0.0;
 		fvol = 1.0;	fvolbar = 0.2;
 		rgsz[0] = "weapons/bullet_hit1.wav";
 		rgsz[1] = "weapons/bullet_hit2.wav";
@@ -203,7 +189,6 @@ float EV_HLDM_PlayTextureSound( int idx, pmtrace_t *ptr, float *vecSrc, float *v
 		break;
 	}
 
-	// play material hit sound
 	gEngfuncs.pEventAPI->EV_PlaySound( 0, ptr->endpos, CHAN_STATIC, rgsz[gEngfuncs.pfnRandomLong(0,cnt-1)], fvol, fattn, 0, 96 + gEngfuncs.pfnRandomLong(0,0xf) );
 	return fvolbar;
 }
@@ -238,7 +223,7 @@ void EV_HLDM_GunshotDecalTrace( pmtrace_t *pTrace, char *decalName )
 	gEngfuncs.pEfxAPI->R_BulletImpactParticles( pTrace->endpos );
 
 	iRand = gEngfuncs.pfnRandomLong(0,0x7FFF);
-	if ( iRand < (0x7fff/2) )// not every bullet makes a sound.
+	if ( iRand < (0x7fff/2) )
 	{
 		switch( iRand % 5)
 		{
@@ -252,7 +237,6 @@ void EV_HLDM_GunshotDecalTrace( pmtrace_t *pTrace, char *decalName )
 
 	pe = gEngfuncs.pEventAPI->EV_GetPhysent( pTrace->ent );
 
-	// Only decal brush models such as the world etc.
 	if (  decalName && decalName[0] && pe && ( pe->solid == SOLID_BSP || pe->movetype == MOVETYPE_PUSHSTEP ) )
 	{
 		if ( CVAR_GET_FLOAT( "r_decals" ) )
@@ -281,7 +265,6 @@ void EV_HLDM_DecalGunshot( pmtrace_t *pTrace, int iBulletType )
 		case BULLET_PLAYER_GATLING:
 		case BULLET_MONSTER_HENRY:
 		default:
-			// smoke and decal
 			EV_HLDM_GunshotDecalTrace( pTrace, EV_HLDM_DamageDecal( pe ) );
 			break;
 		}
@@ -302,7 +285,6 @@ int EV_HLDM_CheckTracer( int idx, float *vecSrc, float *end, float *forward, flo
 		{
 			vec3_t offset( 0, 0, -4 );
 
-			// adjust tracer position for player
 			for ( i = 0; i < 3; i++ )
 			{
 				vecTracerSrc[ i ] = vecSrc[ i ] + offset[ i ] + right[ i ] * 2 + forward[ i ] * 16;
@@ -312,8 +294,8 @@ int EV_HLDM_CheckTracer( int idx, float *vecSrc, float *end, float *forward, flo
 		{
 			VectorCopy( vecSrc, vecTracerSrc );
 		}
-		
-		if ( iTracerFreq != 1 )		// guns that always trace also always decal
+
+		if ( iTracerFreq != 1 )
 			tracer = 1;
 
 		switch( iBulletType )
@@ -332,26 +314,18 @@ int EV_HLDM_CheckTracer( int idx, float *vecSrc, float *end, float *forward, flo
 }
 
 
-/*
-================
-FireBullets
-
-Go to the trouble of combining multiple pellets into a single damage call.
-================
-*/
 void EV_HLDM_FireBullets( int idx, float *forward, float *right, float *up, int cShots, float *vecSrc, float *vecDirShooting, float flDistance, int iBulletType, int iTracerFreq, int *tracerCount, float flSpreadX, float flSpreadY )
 {
 	int i;
 	pmtrace_t tr;
 	int iShot;
 	int tracer;
-	
+
 	for ( iShot = 1; iShot <= cShots; iShot++ )	
 	{
 		vec3_t vecDir, vecEnd;
-			
+
 		float x, y, z;
-		//We randomize for the Shotgun.
 		if ( iBulletType == BULLET_PLAYER_BUCKSHOT )
 		{
 			do {
@@ -365,7 +339,7 @@ void EV_HLDM_FireBullets( int idx, float *forward, float *right, float *up, int 
 				vecDir[i] = vecDirShooting[i] + x * flSpreadX * right[ i ] + y * flSpreadY * up [ i ];
 				vecEnd[i] = vecSrc[ i ] + flDistance * vecDir[ i ];
 			}
-		}//But other guns already have their spread randomized in the synched spread.
+		}
 		else
 		{
 
@@ -377,11 +351,9 @@ void EV_HLDM_FireBullets( int idx, float *forward, float *right, float *up, int 
 		}
 
 		gEngfuncs.pEventAPI->EV_SetUpPlayerPrediction( false, true );
-	
-		// Store off the old count
+
 		gEngfuncs.pEventAPI->EV_PushPMStates();
-	
-		// Now add in all of the players.
+
 		gEngfuncs.pEventAPI->EV_SetSolidPlayers ( idx - 1 );	
 
 		gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
@@ -389,7 +361,6 @@ void EV_HLDM_FireBullets( int idx, float *forward, float *right, float *up, int 
 
 		tracer = EV_HLDM_CheckTracer( idx, vecSrc, tr.endpos, forward, right, iBulletType, iTracerFreq, tracerCount );
 
-		// do damage, paint decals
 		if ( tr.fraction != 1.0 )
 		{
 			switch(iBulletType)
@@ -436,7 +407,7 @@ void EV_ColtFire( event_args_t *args )
 	AngleVectors( vecAngles, vecForward, vecRight, vecUp );
 
 	if ( EV_IsLocal( iIndex ) )
-		EV_MuzzleFlash(); // Add muzzle flash to current weapon model
+		EV_MuzzleFlash();
 
 	EV_GetGunPosition( args, vecSrc, vecOrigin );
 	VectorCopy( vecForward, vecAiming );
@@ -461,7 +432,7 @@ void EV_HenryFire( struct event_args_s *args )
 	AngleVectors( vecAngles, vecForward, vecRight, vecUp );
 
 	if ( EV_IsLocal( iIndex ) )
-		EV_MuzzleFlash(); // Add muzzle flash to current weapon model
+		EV_MuzzleFlash();
 
 	EV_GetGunPosition( args, vecSrc, vecOrigin );
 	VectorCopy( vecForward, vecAiming );
@@ -486,7 +457,7 @@ void EV_ShotgunFire( struct event_args_s *args )
 	AngleVectors( vecAngles, vecForward, vecRight, vecUp );
 
 	if ( EV_IsLocal( iIndex ) )
-		EV_MuzzleFlash(); // Add muzzle flash to current weapon model
+		EV_MuzzleFlash();
 
 	EV_GetGunPosition( args, vecSrc, vecOrigin );
 	VectorCopy( vecForward, vecAiming );
@@ -512,7 +483,7 @@ void EV_GatlingFire( struct event_args_s *args )
 	AngleVectors( vecAngles, vecForward, vecRight, vecUp );
 
 	if ( EV_IsLocal( iIndex ) )
-		EV_MuzzleFlash(); // Add muzzle flash to current weapon model
+		EV_MuzzleFlash();
 
 	EV_GetGunPosition( args, vecSrc, vecOrigin );
 	VectorCopy( vecForward, vecAiming );
@@ -521,7 +492,7 @@ void EV_GatlingFire( struct event_args_s *args )
 	EV_EjectBrass( vecOrigin, vecVelocity, vecAngles[YAW], gEngfuncs.pEventAPI->EV_FindModelIndex( "models/shell.mdl" ), TE_BOUNCE_SHELL );
 }
 
-#define SND_CHANGE_PITCH	(1<<7)		// duplicated in protocol.h change sound pitch
+#define SND_CHANGE_PITCH	(1<<7)
 
 void EV_TrainPitchAdjust( event_args_t *args )
 {
@@ -533,11 +504,11 @@ void EV_TrainPitchAdjust( event_args_t *args )
 	float m_flVolume;
 	int pitch;
 	int stop;
-	
+
 	char sz[ 256 ];
 
 	idx = args->entindex;
-	
+
 	VectorCopy( args->origin, origin );
 
 	us_params = (unsigned short)args->iparam1;
@@ -556,7 +527,6 @@ void EV_TrainPitchAdjust( event_args_t *args )
 	case 5: strcpy( sz, "plats/ttrain6.wav"); break;
 	case 6: strcpy( sz, "plats/ttrain7.wav"); break;
 	default:
-		// no sound
 		strcpy( sz, "" );
 		return;
 	}

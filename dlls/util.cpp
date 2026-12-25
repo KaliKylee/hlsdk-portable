@@ -12,13 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-/*
-
-===== util.cpp ========================================================
-
-  Utility code.  Really not optional after all.
-
-*/
 
 #include "extdll.h"
 #include "hr_log.h"
@@ -67,7 +60,7 @@ unsigned int U_Random( void )
 { 
 	glSeed *= 69069; 
 	glSeed += seed_table[ glSeed & 0xff ];
- 
+
 	return ( ++glSeed & 0x0fffffff ); 
 } 
 
@@ -76,11 +69,6 @@ void U_Srand( unsigned int seed )
 	glSeed = seed_table[ seed & 0xff ];
 }
 
-/*
-=====================
-UTIL_SharedRandomLong
-=====================
-*/
 int UTIL_SharedRandomLong( unsigned int seed, int low, int high )
 {
 	unsigned int range;
@@ -105,14 +93,8 @@ int UTIL_SharedRandomLong( unsigned int seed, int low, int high )
 	}
 }
 
-/*
-=====================
-UTIL_SharedRandomFloat
-=====================
-*/
 float UTIL_SharedRandomFloat( unsigned int seed, float low, float high )
 {
-	//
 	unsigned int range;
 
 	U_Srand( (int)seed + *(int *)&low + *(int *)&high );
@@ -141,13 +123,11 @@ float UTIL_SharedRandomFloat( unsigned int seed, float low, float high )
 void UTIL_ParametricRocket( entvars_t *pev, Vector vecOrigin, Vector vecAngles, edict_t *owner )
 {	
 	pev->startpos = vecOrigin;
-	// Trace out line to end pos
 	TraceResult tr;
 	UTIL_MakeVectors( vecAngles );
 	UTIL_TraceLine( pev->startpos, pev->startpos + gpGlobals->v_forward * 8192, ignore_monsters, owner, &tr);
 	pev->endpos = tr.vecEndPos;
 
-	// Now compute how long it will take based on current velocity
 	Vector vecTravel = pev->endpos - pev->startpos;
 	float travelTime = 0.0;
 	if ( pev->velocity.Length() > 0 )
@@ -161,7 +141,6 @@ void UTIL_ParametricRocket( entvars_t *pev, Vector vecOrigin, Vector vecAngles, 
 int g_groupmask = 0;
 int g_groupop = 0;
 
-// Normal overrides
 void UTIL_SetGroupTrace( int groupmask, int op )
 {
 	g_groupmask		= groupmask;
@@ -178,7 +157,6 @@ void UTIL_UnsetGroupTrace( void )
 	ENGINE_SETGROUPMASK( 0, 0 );
 }
 
-// Smart version, it'll clean itself up when it pops off stack
 UTIL_GroupTrace::UTIL_GroupTrace( int groupmask, int op )
 {
 	m_oldgroupmask	= g_groupmask;
@@ -202,7 +180,7 @@ TYPEDESCRIPTION	gEntvarsDescription[] =
 {
 	DEFINE_ENTITY_FIELD( classname, FIELD_STRING ),
 	DEFINE_ENTITY_GLOBAL_FIELD( globalname, FIELD_STRING ),
-	
+
 	DEFINE_ENTITY_FIELD( origin, FIELD_POSITION_VECTOR ),
 	DEFINE_ENTITY_FIELD( oldorigin, FIELD_POSITION_VECTOR ),
 	DEFINE_ENTITY_FIELD( velocity, FIELD_VECTOR ),
@@ -288,7 +266,6 @@ TYPEDESCRIPTION	gEntvarsDescription[] =
 	DEFINE_ENTITY_FIELD( waterlevel, FIELD_INTEGER ),
 	DEFINE_ENTITY_FIELD( watertype, FIELD_INTEGER ),
 
-	// Having these fields be local to the individual levels makes it easier to test those levels individually.
 	DEFINE_ENTITY_GLOBAL_FIELD( target, FIELD_STRING ),
 	DEFINE_ENTITY_GLOBAL_FIELD( targetname, FIELD_STRING ),
 	DEFINE_ENTITY_FIELD( netname, FIELD_STRING ),
@@ -324,7 +301,7 @@ edict_t *DBG_EntOfVars( const entvars_t *pev )
 	((entvars_t *)pev)->pContainingEntity = pent;
 	return pent;
 }
-#endif //DEBUG
+#endif
 
 
 #ifdef	DEBUG
@@ -345,14 +322,13 @@ DBG_AssertFunction(
 		sprintf(szOut, "ASSERT FAILED:\n %s \n(%s@%d)", szExpr, szFile, szLine);
 	ALERT(at_console, szOut);
 	}
-#endif	// DEBUG
+#endif
 
 BOOL UTIL_GetNextBestWeapon( CBasePlayer *pPlayer, CBasePlayerItem *pCurrentWeapon )
 {
 	return g_pGameRules->GetNextBestWeapon( pPlayer, pCurrentWeapon );
 }
 
-// ripped this out of the engine
 float	UTIL_AngleMod(float a)
 {
 	if (a < 0)
@@ -363,7 +339,6 @@ float	UTIL_AngleMod(float a)
 	{
 		a = a - 360 * ((int)(a / 360));
 	}
-	// a = (360.0/65536) * ((int)(a*(65536/360.0)) & 65535);
 	return a;
 }
 
@@ -391,13 +366,11 @@ Vector UTIL_VecToAngles( const Vector &vec )
 	VEC_TO_ANGLES(vec, rgflVecOut);
 	return Vector(rgflVecOut);
 }
-	
-//	float UTIL_MoveToOrigin( edict_t *pent, const Vector vecGoal, float flDist, int iMoveType )
+
 void UTIL_MoveToOrigin( edict_t *pent, const Vector &vecGoal, float flDist, int iMoveType )
 {
 	float rgfl[3];
 	vecGoal.CopyToArray(rgfl);
-//		return MOVE_TO_ORIGIN ( pent, rgfl, flDist, iMoveType ); 
 	MOVE_TO_ORIGIN ( pent, rgfl, flDist, iMoveType ); 
 }
 
@@ -415,10 +388,10 @@ int UTIL_EntitiesInBox( CBaseEntity **pList, int listMax, const Vector &mins, co
 
 	for ( int i = 1; i < gpGlobals->maxEntities; i++, pEdict++ )
 	{
-		if ( pEdict->free )	// Not in use
+		if ( pEdict->free )
 			continue;
-		
-		if ( flagMask && !(pEdict->v.flags & flagMask) )	// Does it meet the criteria?
+
+		if ( flagMask && !(pEdict->v.flags & flagMask) )
 			continue;
 
 		if ( mins.x > pEdict->v.absmax.x ||
@@ -459,30 +432,26 @@ int UTIL_MonstersInSphere( CBaseEntity **pList, int listMax, const Vector &cente
 
 	for ( int i = 1; i < gpGlobals->maxEntities; i++, pEdict++ )
 	{
-		if ( pEdict->free )	// Not in use
-			continue;
-		
-		if ( !(pEdict->v.flags & (FL_CLIENT|FL_MONSTER)) )	// Not a client/monster ?
+		if ( pEdict->free )
 			continue;
 
-		// Use origin for X & Y since they are centered for all monsters
-		// Now X
-		delta = center.x - pEdict->v.origin.x;//(pEdict->v.absmin.x + pEdict->v.absmax.x)*0.5;
+		if ( !(pEdict->v.flags & (FL_CLIENT|FL_MONSTER)) )
+			continue;
+
+		delta = center.x - pEdict->v.origin.x;
 		delta *= delta;
 
 		if ( delta > radiusSquared )
 			continue;
 		distance = delta;
-		
-		// Now Y
-		delta = center.y - pEdict->v.origin.y;//(pEdict->v.absmin.y + pEdict->v.absmax.y)*0.5;
+
+		delta = center.y - pEdict->v.origin.y;
 		delta *= delta;
 
 		distance += delta;
 		if ( distance > radiusSquared )
 			continue;
 
-		// Now Z
 		delta = center.z - (pEdict->v.absmin.z + pEdict->v.absmax.z)*0.5;
 		delta *= delta;
 
@@ -549,7 +518,7 @@ CBaseEntity *UTIL_FindEntityByTargetname( CBaseEntity *pStartEntity, const char 
 	return UTIL_FindEntityByString( pStartEntity, "targetname", szName );
 }
 
-CBaseEntity *UTIL_FindEntityByTargetname( CBaseEntity *pStartEntity, const char *szName, CBaseEntity *pActivator ) // LRC
+CBaseEntity *UTIL_FindEntityByTargetname( CBaseEntity *pStartEntity, const char *szName, CBaseEntity *pActivator )
 {
 	if ( FStrEq( szName, "*locus" ) )
 	{
@@ -586,9 +555,6 @@ CBaseEntity *UTIL_FindEntityGeneric( const char *szWhatever, Vector &vecSrc, flo
 }
 
 
-// returns a CBaseEntity pointer to a player by index.  Only returns if the player is spawned and connected
-// otherwise returns NULL
-// Index is 1 based
 CBaseEntity	*UTIL_PlayerByIndex( int playerIndex )
 {
 	CBaseEntity *pPlayer = NULL;
@@ -601,7 +567,7 @@ CBaseEntity	*UTIL_PlayerByIndex( int playerIndex )
 			pPlayer = CBaseEntity::Instance( pPlayerEdict );
 		}
 	}
-	
+
 	return pPlayer;
 }
 
@@ -647,7 +613,6 @@ void UTIL_EmitAmbientSound( edict_t *entity, const Vector &vecOrigin, const char
 		if (SENTENCEG_Lookup(samp, name) >= 0)
 			EMIT_AMBIENT_SOUND(entity, rgfl, name, vol, attenuation, fFlags, pitch);
 
-		// Shepard : PARANOIA subtitles system
 		UTIL_ShowMessagePVS( samp, vecOrigin );
 	}
 	else
@@ -682,25 +647,20 @@ static short FixedSigned16( float value, float scale )
 	return (short)output;
 }
 
-// Shake the screen of all clients within radius
-// radius == 0, shake all clients
-// UNDONE: Allow caller to shake clients not ONGROUND?
-// UNDONE: Fix falloff model (disabled)?
-// UNDONE: Affect user controls?
 void UTIL_ScreenShake( const Vector &center, float amplitude, float frequency, float duration, float radius )
 {
 	int			i;
 	float		localAmplitude;
 	ScreenShake	shake;
 
-	shake.duration = FixedUnsigned16( duration, 1<<12 );		// 4.12 fixed
-	shake.frequency = FixedUnsigned16( frequency, 1<<8 );	// 8.8 fixed
+	shake.duration = FixedUnsigned16( duration, 1<<12 );
+	shake.frequency = FixedUnsigned16( frequency, 1<<8 );
 
 	for ( i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBaseEntity *pPlayer = UTIL_PlayerByIndex( i );
 
-		if ( !pPlayer || !(pPlayer->pev->flags & FL_ONGROUND) )	// Don't shake if not onground
+		if ( !pPlayer || !(pPlayer->pev->flags & FL_ONGROUND) )
 			continue;
 
 		localAmplitude = 0;
@@ -711,20 +671,19 @@ void UTIL_ScreenShake( const Vector &center, float amplitude, float frequency, f
 		{
 			Vector delta = center - pPlayer->pev->origin;
 			float distance = delta.Length();
-	
-			// Had to get rid of this falloff - it didn't work well
+
 			if ( distance < radius )
-				localAmplitude = amplitude;//radius - distance;
+				localAmplitude = amplitude;
 		}
 		if ( localAmplitude )
 		{
-			shake.amplitude = FixedUnsigned16( localAmplitude, 1<<12 );		// 4.12 fixed
-			
-			MESSAGE_BEGIN( MSG_ONE, gmsgShake, NULL, pPlayer->edict() );		// use the magic #1 for "one client"
-				
-				WRITE_SHORT( shake.amplitude );				// shake amount
-				WRITE_SHORT( shake.duration );				// shake lasts this long
-				WRITE_SHORT( shake.frequency );				// shake noise frequency
+			shake.amplitude = FixedUnsigned16( localAmplitude, 1<<12 );
+
+			MESSAGE_BEGIN( MSG_ONE, gmsgShake, NULL, pPlayer->edict() );
+
+				WRITE_SHORT( shake.amplitude );
+				WRITE_SHORT( shake.duration );
+				WRITE_SHORT( shake.frequency );
 
 			MESSAGE_END();
 		}
@@ -741,8 +700,8 @@ void UTIL_ScreenShakeAll( const Vector &center, float amplitude, float frequency
 
 void UTIL_ScreenFadeBuild( ScreenFade &fade, const Vector &color, float fadeTime, float fadeHold, int alpha, int flags )
 {
-	fade.duration = FixedUnsigned16( fadeTime, 1<<12 );		// 4.12 fixed
-	fade.holdTime = FixedUnsigned16( fadeHold, 1<<12 );		// 4.12 fixed
+	fade.duration = FixedUnsigned16( fadeTime, 1<<12 );
+	fade.holdTime = FixedUnsigned16( fadeHold, 1<<12 );
 	fade.r = (int)color.x;
 	fade.g = (int)color.y;
 	fade.b = (int)color.z;
@@ -756,15 +715,15 @@ void UTIL_ScreenFadeWrite( const ScreenFade &fade, CBaseEntity *pEntity )
 	if ( !pEntity || !pEntity->IsNetClient() )
 		return;
 
-	MESSAGE_BEGIN( MSG_ONE, gmsgFade, NULL, pEntity->edict() );		// use the magic #1 for "one client"
-		
-		WRITE_SHORT( fade.duration );		// fade lasts this long
-		WRITE_SHORT( fade.holdTime );		// fade lasts this long
-		WRITE_SHORT( fade.fadeFlags );		// fade type (in / out)
-		WRITE_BYTE( fade.r );				// fade red
-		WRITE_BYTE( fade.g );				// fade green
-		WRITE_BYTE( fade.b );				// fade blue
-		WRITE_BYTE( fade.a );				// fade blue
+	MESSAGE_BEGIN( MSG_ONE, gmsgFade, NULL, pEntity->edict() );
+
+		WRITE_SHORT( fade.duration );
+		WRITE_SHORT( fade.holdTime );
+		WRITE_SHORT( fade.fadeFlags );
+		WRITE_BYTE( fade.r );
+		WRITE_BYTE( fade.g );
+		WRITE_BYTE( fade.b );
+		WRITE_BYTE( fade.a );
 
 	MESSAGE_END();
 }
@@ -781,7 +740,7 @@ void UTIL_ScreenFadeAll( const Vector &color, float fadeTime, float fadeHold, in
 	for ( i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBaseEntity *pPlayer = UTIL_PlayerByIndex( i );
-	
+
 		UTIL_ScreenFadeWrite( fade, pPlayer );
 	}
 }
@@ -825,7 +784,7 @@ void UTIL_HudMessage( CBaseEntity *pEntity, const hudtextparms_t &textparms, con
 
 		if ( textparms.effect == 2 )
 			WRITE_SHORT( FixedUnsigned16( textparms.fxTime, 1<<8 ) );
-		
+
 		if ( strlen( pMessage ) < 512 )
 		{
 			WRITE_STRING( pMessage );
@@ -852,7 +811,7 @@ void UTIL_HudMessageAll( const hudtextparms_t &textparms, const char *pMessage )
 	}
 }
 
-					 
+
 extern int gmsgTextMsg, gmsgSayText;
 void UTIL_ClientPrintAll( int msg_dest, const char *msg_name, const char *param1, const char *param2, const char *param3, const char *param4 )
 {
@@ -953,8 +912,6 @@ void UTIL_ShowMessageAll( const char *pString )
 {
 	int		i;
 
-	// loop through all players
-
 	for ( i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBaseEntity *pPlayer = UTIL_PlayerByIndex( i );
@@ -963,7 +920,6 @@ void UTIL_ShowMessageAll( const char *pString )
 	}
 }
 
-// Shepard : PARANOIA subtitles system
 void UTIL_ShowMessagePVS( const char *pString, const Vector &vecOrg )
 {
 	int i;
@@ -983,7 +939,6 @@ void UTIL_ShowMessagePVS( const char *pString, const Vector &vecOrg )
 	}
 }
 
-// Overloaded to add IGNORE_GLASS
 void UTIL_TraceLine( const Vector &vecStart, const Vector &vecEnd, IGNORE_MONSTERS igmon, IGNORE_GLASS ignoreGlass, edict_t *pentIgnore, TraceResult *ptr )
 {
 	TRACE_LINE( vecStart, vecEnd, (igmon == ignore_monsters ? TRUE : FALSE) | (ignoreGlass?0x100:0), pentIgnore, ptr );
@@ -1024,13 +979,13 @@ TraceResult UTIL_GetGlobalTrace( )
 	return tr;
 }
 
-	
+
 void UTIL_SetSize( entvars_t *pev, const Vector &vecMin, const Vector &vecMax )
 {
 	SET_SIZE( ENT(pev), vecMin, vecMax );
 }
-	
-	
+
+
 float UTIL_VecToYaw( const Vector &vec )
 {
 	return VEC_TO_YAW(vec);
@@ -1069,10 +1024,9 @@ float UTIL_ApproachAngle( float target, float value, float speed )
 {
 	target = UTIL_AngleMod( target );
 	value = UTIL_AngleMod( target );
-	
+
 	float delta = target - value;
 
-	// Speed is assumed to be positive
 	if ( speed < 0 )
 		speed = -speed;
 
@@ -1110,7 +1064,6 @@ float UTIL_SplineFraction( float value, float scale )
 	value = scale * value;
 	float valueSquared = value * value;
 
-	// Nice little ease-in, ease-out spline-like curve
 	return 3 * valueSquared - 2 * valueSquared * value;
 }
 
@@ -1119,14 +1072,14 @@ char* UTIL_VarArgs( char *format, ... )
 {
 	va_list		argptr;
 	static char		string[1024];
-	
+
 	va_start (argptr, format);
 	vsprintf (string, format,argptr);
 	va_end (argptr);
 
 	return string;	
 }
-	
+
 Vector UTIL_GetAimVector( edict_t *pent, float flSpeed )
 {
 	Vector tmp;
@@ -1139,7 +1092,7 @@ int UTIL_IsMasterTriggered(string_t sMaster, CBaseEntity *pActivator)
 	if (sMaster)
 	{
 		edict_t *pentTarget = FIND_ENTITY_BY_TARGETNAME(NULL, STRING(sMaster));
-	
+
 		if ( !FNullEnt(pentTarget) )
 		{
 			CBaseEntity *pMaster = CBaseEntity::Instance(pentTarget);
@@ -1150,7 +1103,6 @@ int UTIL_IsMasterTriggered(string_t sMaster, CBaseEntity *pActivator)
 		ALERT(at_console, "Master was null or not a master!\n");
 	}
 
-	// if this isn't a master entity, just say yes.
 	return 1;
 }
 
@@ -1185,7 +1137,7 @@ void UTIL_BloodStream( const Vector &origin, const Vector &direction, int color,
 	if ( g_Language == LANGUAGE_GERMAN && color == BLOOD_COLOR_RED )
 		color = 0;
 
-	
+
 	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, origin );
 		WRITE_BYTE( TE_BLOODSTREAM );
 		WRITE_COORD( origin.x );
@@ -1212,7 +1164,6 @@ void UTIL_BloodDrips( const Vector &origin, const Vector &direction, int color, 
 
 	if ( g_pGameRules->IsMultiplayer() )
 	{
-		// scale up blood effect in multiplayer for better visibility
 		amount *= 2;
 	}
 
@@ -1221,13 +1172,13 @@ void UTIL_BloodDrips( const Vector &origin, const Vector &direction, int color, 
 
 	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, origin );
 		WRITE_BYTE( TE_BLOODSPRITE );
-		WRITE_COORD( origin.x);								// pos
+		WRITE_COORD( origin.x);
 		WRITE_COORD( origin.y);
 		WRITE_COORD( origin.z);
-		WRITE_SHORT( g_sModelIndexBloodSpray );				// initial sprite model
-		WRITE_SHORT( g_sModelIndexBloodDrop );				// droplet sprite models
-		WRITE_BYTE( color );								// color index into host_basepal
-		WRITE_BYTE( V_min( V_max( 3, amount / 10 ), 16 ) );		// size
+		WRITE_SHORT( g_sModelIndexBloodSpray );
+		WRITE_SHORT( g_sModelIndexBloodDrop );
+		WRITE_BYTE( color );
+		WRITE_BYTE( V_min( V_max( 3, amount / 10 ), 16 ) );
 	MESSAGE_END();
 }				
 
@@ -1272,7 +1223,6 @@ void UTIL_DecalTrace( TraceResult *pTrace, int decalNumber )
 	if (pTrace->flFraction == 1.0)
 		return;
 
-	// Only decal BSP models
 	if ( pTrace->pHit )
 	{
 		CBaseEntity *pEntity = CBaseEntity::Instance( pTrace->pHit );
@@ -1301,7 +1251,7 @@ void UTIL_DecalTrace( TraceResult *pTrace, int decalNumber )
 			index -= 256;
 		}
 	}
-	
+
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( message );
 		WRITE_COORD( pTrace->vecEndPos.x );
@@ -1313,19 +1263,10 @@ void UTIL_DecalTrace( TraceResult *pTrace, int decalNumber )
 	MESSAGE_END();
 }
 
-/*
-==============
-UTIL_PlayerDecalTrace
-
-A player is trying to apply his custom decal for the spray can.
-Tell connected clients to display it, or use the default spray can decal
-if the custom can't be loaded.
-==============
-*/
 void UTIL_PlayerDecalTrace( TraceResult *pTrace, int playernum, int decalNumber, BOOL bIsCustom )
 {
 	int index;
-	
+
 	if (!bIsCustom)
 	{
 		if ( decalNumber < 0 )
@@ -1400,14 +1341,12 @@ void UTIL_Ricochet( const Vector &position, float scale )
 
 BOOL UTIL_TeamsMatch( const char *pTeamName1, const char *pTeamName2 )
 {
-	// Everyone matches unless it's teamplay
 	if ( !g_pGameRules->IsTeamplay() )
 		return TRUE;
 
-	// Both on a team?
 	if ( *pTeamName1 != 0 && *pTeamName2 != 0 )
 	{
-		if ( !stricmp( pTeamName1, pTeamName2 ) )	// Same Team?
+		if ( !stricmp( pTeamName1, pTeamName2 ) )
 			return TRUE;
 	}
 
@@ -1423,7 +1362,7 @@ void UTIL_StringToVector( float *pVector, const char *pString )
 	strcpy( tempString, pString );
 	pstr = pfront = tempString;
 
-	for ( j = 0; j < 3; j++ )			// lifted from pr_edict.c
+	for ( j = 0; j < 3; j++ )
 	{
 		pVector[j] = atof( pfront );
 
@@ -1436,10 +1375,6 @@ void UTIL_StringToVector( float *pVector, const char *pString )
 	}
 	if (j < 2)
 	{
-		/*
-		ALERT( at_error, "Bad field in entity!! %s:%s == \"%s\"\n",
-			pkvd->szClassName, pkvd->szKeyName, pkvd->szValue );
-		*/
 		for (j = j+1;j < 3; j++)
 			pVector[j] = 0;
 	}
@@ -1454,7 +1389,7 @@ void UTIL_StringToIntArray( int *pVector, int count, const char *pString )
 	strcpy( tempString, pString );
 	pstr = pfront = tempString;
 
-	for ( j = 0; j < count; j++ )			// lifted from pr_edict.c
+	for ( j = 0; j < count; j++ )
 	{
 		pVector[j] = atoi( pfront );
 
@@ -1489,7 +1424,7 @@ Vector UTIL_ClampVectorToBox( const Vector &input, const Vector &clampSize )
 		sourceVector.y += clampSize.y;
 	else
 		sourceVector.y = 0;
-	
+
 	if ( sourceVector.z > clampSize.z )
 		sourceVector.z -= clampSize.z;
 	else if ( sourceVector.z < -clampSize.z )
@@ -1532,7 +1467,7 @@ float UTIL_WaterLevel( const Vector &position, float minz, float maxz )
 }
 
 
-extern DLL_GLOBAL	short	g_sModelIndexBubbles;// holds the index for the bubbles model
+extern DLL_GLOBAL	short	g_sModelIndexBubbles;
 
 void UTIL_Bubbles( Vector mins, Vector maxs, int count )
 {
@@ -1543,16 +1478,16 @@ void UTIL_Bubbles( Vector mins, Vector maxs, int count )
 
 	MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, mid );
 		WRITE_BYTE( TE_BUBBLES );
-		WRITE_COORD( mins.x );	// mins
+		WRITE_COORD( mins.x );
 		WRITE_COORD( mins.y );
 		WRITE_COORD( mins.z );
-		WRITE_COORD( maxs.x );	// maxz
+		WRITE_COORD( maxs.x );
 		WRITE_COORD( maxs.y );
 		WRITE_COORD( maxs.z );
-		WRITE_COORD( flHeight );			// height
+		WRITE_COORD( flHeight );
 		WRITE_SHORT( g_sModelIndexBubbles );
-		WRITE_BYTE( count ); // count
-		WRITE_COORD( 8 ); // speed
+		WRITE_BYTE( count );
+		WRITE_COORD( 8 );
 	MESSAGE_END();
 }
 
@@ -1568,7 +1503,6 @@ void UTIL_BubbleTrail( Vector from, Vector to, int count )
 		if (flHeight < 8)
 			return;
 
-		// UNDONE: do a ploink sound
 		flHeight = flHeight + to.z - from.z;
 	}
 
@@ -1577,16 +1511,16 @@ void UTIL_BubbleTrail( Vector from, Vector to, int count )
 
 	MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
 		WRITE_BYTE( TE_BUBBLETRAIL );
-		WRITE_COORD( from.x );	// mins
+		WRITE_COORD( from.x );
 		WRITE_COORD( from.y );
 		WRITE_COORD( from.z );
-		WRITE_COORD( to.x );	// maxz
+		WRITE_COORD( to.x );
 		WRITE_COORD( to.y );
 		WRITE_COORD( to.z );
-		WRITE_COORD( flHeight );			// height
+		WRITE_COORD( flHeight );
 		WRITE_SHORT( g_sModelIndexBubbles );
-		WRITE_BYTE( count ); // count
-		WRITE_COORD( 8 ); // speed
+		WRITE_BYTE( count );
+		WRITE_COORD( 8 );
 	MESSAGE_END();
 }
 
@@ -1622,34 +1556,25 @@ void UTIL_PrecacheOther( const char *szClassname )
 		ALERT ( at_console, "NULL Ent in UTIL_PrecacheOther\n" );
 		return;
 	}
-	
+
 	CBaseEntity *pEntity = CBaseEntity::Instance (VARS( pent ));
 	if (pEntity)
 		pEntity->Precache( );
 	REMOVE_ENTITY(pent);
 }
 
-//=========================================================
-// UTIL_LogPrintf - Prints a logged message to console.
-// Preceded by LOG: ( timestamp ) < message >
-//=========================================================
 void UTIL_LogPrintf( char *fmt, ... )
 {
 	va_list			argptr;
 	static char		string[1024];
-	
+
 	va_start ( argptr, fmt );
 	vsprintf ( string, fmt, argptr );
 	va_end   ( argptr );
 
-	// Print to server console
 	ALERT( at_logged, "%s", string );
 }
 
-//=========================================================
-// UTIL_DotPoints - returns the dot product of a line from
-// src to check and vecdir.
-//=========================================================
 float UTIL_DotPoints ( const Vector &vecSrc, const Vector &vecCheck, const Vector &vecDir )
 {
 	Vector2D	vec2LOS;
@@ -1661,9 +1586,6 @@ float UTIL_DotPoints ( const Vector &vecSrc, const Vector &vecCheck, const Vecto
 }
 
 
-//=========================================================
-// UTIL_StripToken - for redundant keynames
-//=========================================================
 void UTIL_StripToken( const char *pKey, char *pDest )
 {
 	int i = 0;
@@ -1677,39 +1599,59 @@ void UTIL_StripToken( const char *pKey, char *pDest )
 }
 
 
-// --------------------------------------------------------------
-//
-// CSave
-//
-// --------------------------------------------------------------
-static int gSizes[FIELD_TYPECOUNT] = 
+static int gSizes[FIELD_TYPECOUNT] =
 {
-	sizeof(float),		// FIELD_FLOAT
-	sizeof(int),		// FIELD_STRING
-	sizeof(int),		// FIELD_ENTITY
-	sizeof(int),		// FIELD_CLASSPTR
-	sizeof(int),		// FIELD_EHANDLE
-	sizeof(int),		// FIELD_entvars_t
-	sizeof(int),		// FIELD_EDICT
-	sizeof(float)*3,	// FIELD_VECTOR
-	sizeof(float)*3,	// FIELD_POSITION_VECTOR
-	sizeof(int *),		// FIELD_POINTER
-	sizeof(int),		// FIELD_INTEGER
+	sizeof(float),
+	sizeof(int),
+	sizeof(EOFFSET),
+	sizeof(CBaseEntity *),
+	sizeof(EHANDLE),
+	sizeof(entvars_t *),
+	sizeof(edict_t *),
+	sizeof(float)*3,
+	sizeof(float)*3,
+	sizeof(int *),
+	sizeof(int),
 #ifdef GNUC
-	sizeof(int *)*2,		// FIELD_FUNCTION
+	sizeof(int *)*2,
 #else
-	sizeof(int *),		// FIELD_FUNCTION	
+	sizeof(int *),
 #endif
-	sizeof(int),		// FIELD_BOOLEAN
-	sizeof(short),		// FIELD_SHORT
-	sizeof(char),		// FIELD_CHARACTER
-	sizeof(float),		// FIELD_TIME
-	sizeof(int),		// FIELD_MODELNAME
-	sizeof(int),		// FIELD_SOUNDNAME
+	sizeof(int),
+	sizeof(short),
+	sizeof(char),
+	sizeof(float),
+	sizeof(int),
+	sizeof(int),
+};
+
+static int gInputSizes[FIELD_TYPECOUNT] =
+{
+	sizeof(float),
+	sizeof(int),
+	sizeof(int),
+	sizeof(int),
+	sizeof(int),
+	sizeof(int),
+	sizeof(int),
+	sizeof(float)*3,
+	sizeof(float)*3,
+	sizeof(int *),
+	sizeof(int),
+#ifdef GNUC
+	sizeof(int *)*2,
+#else
+	sizeof(int *),
+#endif
+	sizeof(int),
+	sizeof(short),
+	sizeof(char),
+	sizeof(float),
+	sizeof(int),
+	sizeof(int),
 };
 
 
-// Base class includes common SAVERESTOREDATA pointer, and manages the entity table
 CSaveRestoreBuffer :: CSaveRestoreBuffer( void )
 {
 	m_pdata = NULL;
@@ -1812,17 +1754,16 @@ void CSaveRestoreBuffer :: BufferRewind( int size )
 extern "C" {
 unsigned _rotr ( unsigned val, int shift)
 {
-        unsigned lobit;        /* non-zero means lo bit set */
-        unsigned num = val;    /* number to rotate */
+        unsigned lobit;
+        unsigned num = val;
 
-        shift &= 0x1f;                  /* modulo 32 -- this will also make
-                                           negative shifts work */
+        shift &= 0x1f;
 
         while (shift--) {
-                lobit = num & 1;        /* get high bit */
-                num >>= 1;              /* shift right one bit */
+                lobit = num & 1;
+                num >>= 1;
                 if (lobit)
-                        num |= 0x80000000;  /* set hi bit if lo bit was set */
+                        num |= 0x80000000;
         }
 
         return num;
@@ -1843,7 +1784,7 @@ unsigned int CSaveRestoreBuffer :: HashString( const char *pszToken )
 unsigned short CSaveRestoreBuffer :: TokenHash( const char *pszToken )
 {
 	unsigned short	hash = (unsigned short)(HashString( pszToken ) % (unsigned)m_pdata->tokenCount );
-	
+
 #if _DEBUG
 	static int tokensparsed = 0;
 	tokensparsed++;
@@ -1872,9 +1813,7 @@ unsigned short CSaveRestoreBuffer :: TokenHash( const char *pszToken )
 			return index;
 		}
 	}
-		
-	// Token hash table full!!! 
-	// [Consider doing overflow table(s) after the main table & limiting linear hash table search]
+
 	ALERT( at_error, "CSaveRestoreBuffer :: TokenHash() is COMPLETELY FULL!" );
 	return 0;
 }
@@ -1913,8 +1852,6 @@ void CSave :: WriteTime( const char *pname, const float *data, int count )
 	{
 		float tmp = data[0];
 
-		// Always encode time as a delta from the current time so it can be re-based if loaded in a new level
-		// Times of 0 are never written to the file, so they will be restored as 0, not a relative time
 		if ( m_pdata )
 			tmp -= m_pdata->time;
 
@@ -2084,7 +2021,6 @@ int CSave :: WriteFields( const char *pname, void *pBaseData, TYPEDESCRIPTION *p
 	TYPEDESCRIPTION	*pTest;
 	int				entityArray[MAX_ENTITYARRAY];
 
-	// Precalculate the number of empty fields
 	emptyCount = 0;
 	for ( i = 0; i < fieldCount; i++ )
 	{
@@ -2094,7 +2030,6 @@ int CSave :: WriteFields( const char *pname, void *pBaseData, TYPEDESCRIPTION *p
 			emptyCount++;
 	}
 
-	// Empty fields will not be written, write out the actual number of fields to be written
 	actualCount = fieldCount - emptyCount;
 	WriteInt( pname, &actualCount, 1 );
 
@@ -2104,7 +2039,6 @@ int CSave :: WriteFields( const char *pname, void *pBaseData, TYPEDESCRIPTION *p
 		pTest = &pFields[ i ];
 		pOutputData = ((char *)pBaseData + pTest->fieldOffset );
 
-		// UNDONE: Must we do this twice?
 		if ( DataEmpty( (const char *)pOutputData, pTest->fieldSize * gSizes[pTest->fieldType] ) )
 			continue;
 
@@ -2171,7 +2105,6 @@ int CSave :: WriteFields( const char *pname, void *pBaseData, TYPEDESCRIPTION *p
 			WriteData( pTest->fieldName, pTest->fieldSize, ((char *)pOutputData) );
 		break;
 
-		// For now, just write the address out, we're not going to change memory while doing this yet!
 		case FIELD_POINTER:
 			WriteInt( pTest->fieldName, (int *)(char *)pOutputData, pTest->fieldSize );
 		break;
@@ -2192,8 +2125,8 @@ void CSave :: BufferString( char *pdata, int len )
 {
 	char c = 0;
 
-	BufferData( pdata, len );		// Write the string
-	BufferData( &c, 1 );			// Write a null terminator
+	BufferData( pdata, len );
+	BufferData( &c, 1 );
 }
 
 
@@ -2244,12 +2177,6 @@ void CSave :: BufferData( const char *pdata, int size )
 
 
 
-// --------------------------------------------------------------
-//
-// CRestore
-//
-// --------------------------------------------------------------
-
 int CRestore::ReadField( void *pBaseData, TYPEDESCRIPTION *pFields, int fieldCount, int startField, int size, char *pName, void *pData )
 {
 	int i, j, stringCount, fieldNumber, entityIndex;
@@ -2280,13 +2207,12 @@ int CRestore::ReadField( void *pBaseData, TYPEDESCRIPTION *pFields, int fieldCou
 				for ( j = 0; j < pTest->fieldSize; j++ )
 				{
 					void *pOutputData = ((char *)pBaseData + pTest->fieldOffset + (j*gSizes[pTest->fieldType]) );
-					void *pInputData = (char *)pData + j * gSizes[pTest->fieldType];
+					void *pInputData = (char *)pData + j * gInputSizes[pTest->fieldType];
 
 					switch( pTest->fieldType )
 					{
 					case FIELD_TIME:
 						timeData = *(float *)pInputData;
-						// Re-base time variables
 						timeData += time;
 						*((float *)pOutputData) = timeData;
 					break;
@@ -2296,7 +2222,6 @@ int CRestore::ReadField( void *pBaseData, TYPEDESCRIPTION *pFields, int fieldCou
 					case FIELD_MODELNAME:
 					case FIELD_SOUNDNAME:
 					case FIELD_STRING:
-						// Skip over j strings
 						pString = (char *)pData;
 						for ( stringCount = 0; stringCount < j; stringCount++ )
 						{
@@ -2312,7 +2237,7 @@ int CRestore::ReadField( void *pBaseData, TYPEDESCRIPTION *pFields, int fieldCou
 							int string;
 
 							string = ALLOC_STRING( (char *)pInputData );
-							
+
 							*((int *)pOutputData) = string;
 
 							if ( !FStringNull( string ) && m_precache )
@@ -2346,8 +2271,6 @@ int CRestore::ReadField( void *pBaseData, TYPEDESCRIPTION *pFields, int fieldCou
 						*((edict_t **)pOutputData) = pent;
 					break;
 					case FIELD_EHANDLE:
-						// Input and Output sizes are different!
-						pOutputData = (char *)pOutputData + j*(sizeof(EHANDLE) - gSizes[pTest->fieldType]);
 						entityIndex = *( int *)pInputData;
 						pent = EntityFromIndex( entityIndex );
 						if ( pent )
@@ -2429,27 +2352,22 @@ int CRestore::ReadFields( const char *pname, void *pBaseData, TYPEDESCRIPTION *p
 	HEADER	header;
 
 	i = ReadShort();
-	ASSERT( i == sizeof(int) );			// First entry should be an int
+	ASSERT( i == sizeof(int) );
 
 	token = ReadShort();
 
-	// Check the struct name
-	if ( token != TokenHash(pname) )			// Field Set marker
+	if ( token != TokenHash(pname) )
 	{
-//		ALERT( at_error, "Expected %s found %s!\n", pname, BufferPointer() );
 		BufferRewind( 2*sizeof(short) );
 		return 0;
 	}
 
-	// Skip over the struct name
-	fileCount = ReadInt();						// Read field count
+	fileCount = ReadInt();
 
-	lastField = 0;								// Make searches faster, most data is read/written in the same order
+	lastField = 0;
 
-	// Clear out base data
 	for ( i = 0; i < fieldCount; i++ )
 	{
-		// Don't clear global fields
 		if ( !m_global || !(pFields[i].flags & FTYPEDESC_GLOBAL) )
 			memset( ((char *)pBaseData + pFields[i].fieldOffset), 0, pFields[i].fieldSize * gSizes[pFields[i].fieldType] );
 	}
@@ -2460,7 +2378,7 @@ int CRestore::ReadFields( const char *pname, void *pBaseData, TYPEDESCRIPTION *p
 		lastField = ReadField( pBaseData, pFields, fieldCount, lastField, header.size, m_pdata->pTokens[header.token], header.pData );
 		lastField++;
 	}
-	
+
 	return 1;
 }
 
@@ -2468,10 +2386,10 @@ int CRestore::ReadFields( const char *pname, void *pBaseData, TYPEDESCRIPTION *p
 void CRestore::BufferReadHeader( HEADER *pheader )
 {
 	ASSERT( pheader!=NULL );
-	pheader->size = ReadShort();				// Read field size
-	pheader->token = ReadShort();				// Read field name token
-	pheader->pData = BufferPointer();			// Field Data is next
-	BufferSkipBytes( pheader->size );			// Advance to next field
+	pheader->size = ReadShort();
+	pheader->token = ReadShort();
+	pheader->pData = BufferPointer();
+	BufferSkipBytes( pheader->size );
 }
 
 
@@ -2585,7 +2503,6 @@ int	CRestore::BufferCheckZString( const char *string )
 	return 0;
 }
 
-// Shepard : Moved from barney.cpp (and removed static)
 BOOL IsFacing( entvars_t *pevTest, const Vector &reference )
 {
 	Vector vecDir = (reference - pevTest->origin);
@@ -2595,8 +2512,7 @@ BOOL IsFacing( entvars_t *pevTest, const Vector &reference )
 	angle = pevTest->v_angle;
 	angle.x = 0;
 	UTIL_MakeVectorsPrivate( angle, forward, NULL, NULL );
-	// He's facing me, he meant it
-	if ( DotProduct( forward, vecDir ) > 0.96 )	// +/- 15 degrees or so
+	if ( DotProduct( forward, vecDir ) > 0.96 )
 	{
 		return TRUE;
 	}

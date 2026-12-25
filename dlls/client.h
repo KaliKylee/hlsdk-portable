@@ -62,4 +62,4 @@ extern int	InconsistentFile( const edict_t *player, const char *filename, char *
 
 extern int AllowLagCompensation( void );
 
-#endif		// CLIENT_H
+#endif

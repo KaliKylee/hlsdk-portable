@@ -11,8 +11,6 @@
 #include<VGUI.h>
 #include<VGUI_Panel.h>
 
-//NOTE: You need to call validate anytime you change a scrollbar
-
 namespace vgui
 {
 
@@ -41,7 +39,7 @@ public:
 	virtual ScrollBar* getHorizontalScrollBar();
 	virtual ScrollBar* getVerticalScrollBar();
 	virtual void       validate();
-public: //bullshit public
+public:
 	virtual void recomputeScroll();
 };
 

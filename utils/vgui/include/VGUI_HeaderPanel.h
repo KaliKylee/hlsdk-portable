@@ -50,7 +50,7 @@ public:
 	virtual void getSectionExtents(int sectionIndex,int& x0,int& x1);
 	virtual void addChangeSignal(ChangeSignal* s);
 
-public: //bullshit public
+public:
 
 	virtual void fireChangeSignal();
 	virtual void privateCursorMoved(int x,int y,Panel* panel);

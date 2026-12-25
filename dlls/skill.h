@@ -12,16 +12,12 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// skill.h - skill level concerns
-//=========================================================
 
 struct skilldata_t
 {
 
-	int iSkillLevel; // game skill level
+	int iSkillLevel;
 
-// Player Weapons
 	float plrDmgSaber;
 	float plrDmgColt;
 	float plrDmgHenry;
@@ -32,29 +28,24 @@ struct skilldata_t
 	float plrDmgGatling;
 	float plrDmgDynamite;
 
-// weapons shared by monsters
 	float monDmgColt;
 	float monDmgHenry;
 	float monDmg12MM;
 
-// health/suit charge
 	float whaleOilCapacity;
 
-// monster damage adj
 	float monHead;
 	float monChest;
 	float monStomach;
 	float monLeg;
 	float monArm;
 
-// player damage adj
 	float plrHead;
 	float plrChest;
 	float plrStomach;
 	float plrLeg;
 	float plrArm;
 
-// HR:P Monsters
 	float armormanHealth;
 	float baphDmgSlash;
 	float baphHealth;

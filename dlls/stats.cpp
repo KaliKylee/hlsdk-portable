@@ -62,15 +62,15 @@ void UpdateStatsFile( float dataTime, char *pMapname, float health, float ammo, 
 }
 
 
-#define AMMO_THRESHOLD		10			// This much ammo goes by before it is "interesting"
-#define HEALTH_THRESHOLD	10			// Same for health
-#define OUTPUT_LATENCY		3			// This many seconds for ammo/health to settle
+#define AMMO_THRESHOLD		10
+#define HEALTH_THRESHOLD	10
+#define OUTPUT_LATENCY		3
 
 typedef struct
 {
 	int		lastAmmo;
 	float	lastHealth;
-	float	lastOutputTime; // NOTE: These times are in "game" time -- a running total of elapsed time since the game started
+	float	lastOutputTime;
 	float	nextOutputTime;
 	float	dataTime;
 	float	gameTime;
@@ -86,9 +86,7 @@ void UpdateStats( CBasePlayer *pPlayer )
 	int ammoCount[ MAX_AMMO_SLOTS ];
 	memcpy( ammoCount, pPlayer->m_rgAmmo, MAX_AMMO_SLOTS * sizeof(int) );
 
-	// Keep a running time, so the graph doesn't overlap
-	
-	if ( gpGlobals->time < gStats.lastGameTime )	// Changed level or died, don't b0rk
+	if ( gpGlobals->time < gStats.lastGameTime )
 	{
 		gStats.lastGameTime = gpGlobals->time;
 		gStats.dataTime = gStats.gameTime;
@@ -103,14 +101,14 @@ void UpdateStats( CBasePlayer *pPlayer )
 		while (p)
 		{
 			ItemInfo II;
-			
+
 			memset(&II, 0, sizeof(II));
 			p->GetItemInfo(&II);
 
 			int index = pPlayer->GetAmmoIndex(II.pszAmmo1);
 			if ( index >= 0 )
 				ammoCount[ index ] += ((CBasePlayerWeapon *)p)->m_iClip;
-			
+
 			p = p->m_pNext;
 		}
 	}
@@ -121,7 +119,7 @@ void UpdateStats( CBasePlayer *pPlayer )
 		ammo += ammoCount[i] * AmmoDamage( CBasePlayerItem::AmmoInfoArray[i].pszName );
 	}
 
-	float health = pPlayer->pev->health + pPlayer->pev->armorvalue * 2;	// Armor is 2X health
+	float health = pPlayer->pev->health + pPlayer->pev->armorvalue * 2;
 	float ammoDelta = fabs( ammo - gStats.lastAmmo );
 	float healthDelta = fabs( health - gStats.lastHealth );
 	int forceWrite = 0;
@@ -151,6 +149,6 @@ void UpdateStats( CBasePlayer *pPlayer )
 
 void InitStats( CBasePlayer *pPlayer )
 {
-	gStats.lastGameTime = gpGlobals->time;	// Fixup stats time
+	gStats.lastGameTime = gpGlobals->time;
 }
 

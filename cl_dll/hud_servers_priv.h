@@ -69,10 +69,9 @@ public:
 	void	RulesResponse( struct net_response_s *response );
 	void	PlayersResponse( struct net_response_s *response );
 private:
-	
+
 	server_t *GetServer( int server );
 
-	//
 	char		m_szToken[1024];
 	int		m_nRequesting;
 	int		m_nDone;
@@ -81,7 +80,7 @@ private:
 
 	request_t	*m_pServerList;
 	request_t	*m_pActiveList;
-	
+
 	server_t	*m_pServers;
 
 	int		m_nServerCount;
@@ -94,4 +93,4 @@ private:
 	request_t	*m_pRulesRequest;
 	request_t	*m_pPlayersRequest;
 };
-#endif // HUD_SERVERS_PRIVH
+#endif

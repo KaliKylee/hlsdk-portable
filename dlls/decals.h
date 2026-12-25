@@ -15,9 +15,6 @@
 #ifndef DECALS_H
 #define DECALS_H
 
-//
-// Dynamic Decals
-//
 enum decal_e 
 {	
 	DECAL_GUNSHOT1 = 0, 
@@ -55,12 +52,12 @@ enum decal_e
 	DECAL_BIGSHOT5,
 	DECAL_SPIT1,
 	DECAL_SPIT2,
-	DECAL_BPROOF1,		// Bulletproof glass decal
-	DECAL_GARGSTOMP1,	// Gargantua stomp crack
-	DECAL_SMALLSCORCH1,	// Small scorch mark
-	DECAL_SMALLSCORCH2,	// Small scorch mark
-	DECAL_SMALLSCORCH3,	// Small scorch mark
-	DECAL_MOMMABIRTH,	// Big momma birth splatter
+	DECAL_BPROOF1,
+	DECAL_GARGSTOMP1,
+	DECAL_SMALLSCORCH1,
+	DECAL_SMALLSCORCH2,
+	DECAL_SMALLSCORCH3,
+	DECAL_MOMMABIRTH,
 	DECAL_MOMMASPLAT,
 };
 
@@ -72,4 +69,4 @@ typedef struct
 
 extern DLL_DECALLIST gDecals[];
 
-#endif	// DECALS_H
+#endif

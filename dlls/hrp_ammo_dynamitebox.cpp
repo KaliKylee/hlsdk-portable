@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Dynamite ammo box
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"

@@ -53,7 +53,7 @@ public:
 private:
 	virtual void recomputeNobPosFromValue();
 	virtual void recomputeValueFromNobPos();
-public: //bullshit public
+public:
 	virtual void privateCursorMoved(int x,int y,Panel* panel);
 	virtual void privateMousePressed(MouseCode code,Panel* panel);
 	virtual void privateMouseReleased(MouseCode code,Panel* panel);
@@ -64,4 +64,4 @@ protected:
 
 }
 
-#endif // VGUI_SLIDER2_H
+#endif

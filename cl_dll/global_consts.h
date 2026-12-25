@@ -27,4 +27,4 @@ enum
 #define MAX_SERVERNAME_LENGTH	64
 #define MAX_TEAMNAME_SIZE 32
 
-#endif // GLOBALCONSTS_H
+#endif

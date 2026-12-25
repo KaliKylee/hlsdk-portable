@@ -12,11 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-// battery.cpp
-//
-// implementation of CHudBattery class
-//
 
 #include "hud.h"
 #include "cl_util.h"
@@ -46,7 +41,7 @@ int CHudBattery::VidInit(void)
 	int HUD_suit_empty = gHUD.GetSpriteIndex( "suit_empty" );
 	int HUD_suit_full = gHUD.GetSpriteIndex( "suit_full" );
 
-	m_hSprite1 = m_hSprite2 = 0;  // delaying get sprite handles until we know the sprites are loaded
+	m_hSprite1 = m_hSprite2 = 0;
 	m_prc1 = &gHUD.GetSpriteRect( HUD_suit_empty );
 	m_prc2 = &gHUD.GetSpriteRect( HUD_suit_full );
 	m_iHeight = m_prc2->bottom - m_prc1->top;
@@ -57,7 +52,7 @@ int CHudBattery::VidInit(void)
 int CHudBattery:: MsgFunc_Battery(const char *pszName,  int iSize, void *pbuf )
 {
 	m_iFlags |= HUD_ACTIVE;
-	
+
 	BEGIN_READ( pbuf, iSize );
 	int x = READ_SHORT();
 
@@ -94,13 +89,13 @@ int CHudBattery::Draw(float flTime)
 
 #if defined( _TFC )
 	float fScale = 0.0;
-	
+
 	if ( m_iBatMax > 0 )
 		fScale = 1.0 / (float)m_iBatMax;
 
-	rc.top  += m_iHeight * ((float)(m_iBatMax-(min(m_iBatMax,m_iBat))) * fScale); // battery can go from 0 to m_iBatMax so * fScale goes from 0 to 1
+	rc.top  += m_iHeight * ((float)(m_iBatMax-(min(m_iBatMax,m_iBat))) * fScale);
 #else
-	rc.top  += m_iHeight * ((float)(100-(V_min(100,m_iBat))) * 0.01);	// battery can go from 0 to 100 so * 0.01 goes from 0 to 1
+	rc.top  += m_iHeight * ((float)(100-(V_min(100,m_iBat))) * 0.01);
 #endif
 
 	UnpackRGB(r,g,b, RGB_YELLOWISH);
@@ -108,7 +103,6 @@ int CHudBattery::Draw(float flTime)
 	if (!(gHUD.m_iWeaponBits & (1<<(WEAPON_SUIT)) ))
 		return 1;
 
-	// Has health changed? Flash the health #
 	if (m_fFade)
 	{
 		if (m_fFade > FADE_TIME)
@@ -121,8 +115,6 @@ int CHudBattery::Draw(float flTime)
 			m_fFade = 0;
 		}
 
-		// Fade the health number back to dim
-
 		a = MIN_ALPHA +  (m_fFade/FADE_TIME) * 128;
 
 	}
@@ -130,13 +122,12 @@ int CHudBattery::Draw(float flTime)
 		a = MIN_ALPHA;
 
 	ScaleColors(r, g, b, a );
-	
+
 	int iOffset = (m_prc1->bottom - m_prc1->top)/6;
 
-	y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2 - 8.0f; // Shepard : Added -8 for offset correction.
+	y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2 - 8.0f;
 	x = ScreenWidth/5;
 
-	// make sure we have the right sprite handles
 	if ( !m_hSprite1 )
 		m_hSprite1 = gHUD.GetSprite( gHUD.GetSpriteIndex( "suit_empty" ) );
 	if ( !m_hSprite2 )
@@ -151,8 +142,8 @@ int CHudBattery::Draw(float flTime)
 		SPR_DrawAdditive( 0, x, y - iOffset + (rc.top - m_prc2->top), &rc);
 	}
 
-	x += (m_prc1->right - m_prc1->left) - 16.0f; // Shepard : Added -16 for offset correction.
-	x = gHUD.DrawHudNumber(x, y + 8.0f, DHN_3DIGITS | DHN_DRAWZERO, m_iBat, r, g, b); // Shepard : Added +8 for offset correction.
+	x += (m_prc1->right - m_prc1->left) - 16.0f;
+	x = gHUD.DrawHudNumber(x, y + 8.0f, DHN_3DIGITS | DHN_DRAWZERO, m_iBat, r, g, b);
 
 	return 1;
 }

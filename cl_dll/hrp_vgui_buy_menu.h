@@ -14,9 +14,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P VGUI buy menu
-//=========================================================
 
 #define BUYMENU_MAX_BUTTONS	8
 #define BUYMENU_MAX_IMAGES	7
@@ -41,4 +38,4 @@ public:
 	virtual void Reset( void );
 };
 
-#endif // HRP_VGUI_BUY_MENU_INCLUDED
+#endif

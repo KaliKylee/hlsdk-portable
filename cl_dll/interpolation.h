@@ -20,7 +20,6 @@
 #endif
 
 
-//  interpolation class
 class CInterpolation  
 {
 public:
@@ -32,10 +31,9 @@ public:
 	void SetViewAngles( vec3_t start, vec3_t end );
 	void SetFOVs(float start, float end);
 	void SetSmoothing(bool start, bool end);
-	
-	// get interpolated point 0 =< t =< 1, 0 = start, 1 = end
+
 	void Interpolate(float t, vec3_t &point, vec3_t &angle, float * fov);
-	
+
 protected:
 
 	void BezierInterpolatePoint( float t, vec3_t &point );
@@ -48,9 +46,9 @@ protected:
 	vec3_t	m_Center;
 	float	m_StartFov;
 	float	m_EndFov;
-		
+
 	bool	m_SmoothStart;
 	bool	m_SmoothEnd;
 };
 
-#endif // INTERPOLATION_H
+#endif

@@ -17,12 +17,10 @@
 #include "cl_util.h"
 #include "interpolation.h"
 
-// = determinant of matrix a,b,c
 #define Determinant(a,b,c)		( (a)[2] * ( (b)[0]*(c)[1] - (b)[1]*(c)[0] ) + \
 								  (a)[1] * ( (b)[2]*(c)[0] - (b)[0]*(c)[2] ) + \
 								  (a)[0] * ( (b)[1]*(c)[2] - (b)[2]*(c)[1] ) )
 
-// slove 3 vector linear system of equations v0 = x*v1 + y*v2 + z*v3 (if possible)
 bool SolveLSE (vec3_t v0, vec3_t v1, vec3_t v2, vec3_t v3, float * x, float * y, float * z)
 {
 	float d = Determinant(v1,v2,v3);
@@ -38,15 +36,14 @@ bool SolveLSE (vec3_t v0, vec3_t v1, vec3_t v2, vec3_t v3, float * x, float * y,
 
     if ( z )
 		*z= Determinant(v1,v2,v0) / d;
-      
+
 	return true;
 }
 
-// p = closest point between vector lines a1+x*m1 and a2+x*m2
 bool GetPointBetweenLines(vec3_t &p, vec3_t a1, vec3_t m1, vec3_t a2, vec3_t m2 )
 {
 	float x,z;
-	
+
 	vec3_t t1 = CrossProduct(m1, m2);
 	vec3_t t2 = a2 - a1;
 
@@ -61,7 +58,6 @@ bool GetPointBetweenLines(vec3_t &p, vec3_t a1, vec3_t m1, vec3_t a2, vec3_t m2 
 	return true;
 }
 
-// Bernstein Poynom B(u) with n = 2, i = 0
 #define BernsteinPolynom20(u)	((1.0f-u)*(1.0f-u))
 #define BernsteinPolynom21(u)	(2.0f*u*(1.0f-u))
 #define BernsteinPolynom22(u)	(u*u)
@@ -93,13 +89,12 @@ void CInterpolation::SetWaypoints( vec3_t * prev, vec3_t start, vec3_t end, vec3
 {
 	m_StartPoint = start;
 	m_EndPoint = end;
-	
+
 
 	vec3_t a,b,c,d;
 
 	if ( !prev && !next )
 	{
-		// no direction given, straight linear interpolation
 		m_Center = (m_StartPoint + m_EndPoint) / 2.0f;
 	}
 	else if ( !prev )
@@ -127,7 +122,6 @@ void CInterpolation::SetWaypoints( vec3_t * prev, vec3_t start, vec3_t end, vec3
 	}
 	else
 	{
-		// we have a previous and a next point, great!
 		a = *prev - start;
 		a = a.Normalize();
 		b = end - start;
@@ -146,7 +140,7 @@ void CInterpolation::SetWaypoints( vec3_t * prev, vec3_t start, vec3_t end, vec3
 
 void CInterpolation::Interpolate( float t, vec3_t &point, vec3_t &angle, float * fov)
 {
-	
+
 	if ( m_SmoothStart && m_SmoothEnd )
 	{
 		t = (1.0f-t)*(t*t)+t*(1.0f-((t-1.0f)*(t-1.0f)));
@@ -160,7 +154,7 @@ void CInterpolation::Interpolate( float t, vec3_t &point, vec3_t &angle, float *
 		t = t - 1.0f;
 		t = -(t*t)+1;
 	}
-	
+
 	if ( point )
 	{
 		BezierInterpolatePoint(t, point);
@@ -188,7 +182,7 @@ void CInterpolation::SetSmoothing(bool start, bool end)
 {
 	m_SmoothStart = start;
 	m_SmoothEnd = end;
-	
+
 }
 
 void CInterpolation::InterpolateAngle( float t, vec3_t &angle )
@@ -196,7 +190,7 @@ void CInterpolation::InterpolateAngle( float t, vec3_t &angle )
 	int i;
 	float ang1, ang2;
 	float d;
-	
+
 	for ( i = 0 ; i < 3 ; i++ )
 	{
 		ang1 = m_StartAngle[i];

@@ -12,16 +12,14 @@
 *   without written permission from Valve LLC.
 *
 ****/
-/* crc.h */
 #ifndef CRC_H
 #define CRC_H
 #ifdef _WIN32
 #pragma once
 #endif
 
-#include "archtypes.h"     // DAL
+#include "archtypes.h"
 
-// MD5 Hash
 typedef struct
 {
 	unsigned int buf[4];

@@ -14,17 +14,6 @@
 namespace vgui
 {
 
-/*
-class VGUIAPI GridLayout : public Layout
-{
-public:
-	GridLayout(int rows,int cols,int hgap,int vgap);
-protected:
-	int _rows;
-	int _cols;
-};
-*/
-
 }
 
 #endif

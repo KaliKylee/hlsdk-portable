@@ -12,19 +12,13 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Common stuff related to HR:P NPCs that fire a weapon
-//=========================================================
 
 #ifndef HRP_MONSTER_BASE_SHOOTER_HEADER
 #define HRP_MONSTER_BASE_SHOOTER_HEADER
 
-//=========================================================
-// Common Anim Events Go Here
-//=========================================================
 #define AE_DRAW		2
 #define AE_SHOOT	3
 #define AE_HOLSTER	4
 #define AE_RELOAD	5
 
-#endif // HRP_MONSTER_BASE_SHOOTER_HEADER
+#endif

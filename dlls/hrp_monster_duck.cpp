@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Duck
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -22,24 +19,17 @@
 #include "monsters.h"
 #include "zombie.h"
 
-//=========================================================
-// Monster's Class Declaration Go Here
-//=========================================================
 class CDuck : public CZombie
 {
 public:
-	// Spawn and precache
 	void Spawn( void );
 	void Precache( void );
 
-	// Relationship and yaw speed
 	int Classify( void ) { return CLASS_ALIEN_MONSTER; }
 
-	// Animation and damage stuff
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 
-	// Sound stuff
 	void AlertSound( void ) {};
 	void DeathSound( void );
 	void IdleSound( void ) {};
@@ -51,7 +41,7 @@ void CDuck::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/duck.mdl" );
 
@@ -73,7 +63,7 @@ void CDuck::Spawn( void )
 void CDuck::Precache( void )
 {
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/duck.mdl" );
 

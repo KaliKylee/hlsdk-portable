@@ -14,9 +14,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P VGUI new game
-//=========================================================
 
 #define BUYMENU_MAX_BUTTONS	8
 #define BUYMENU_MAX_IMAGES	7
@@ -50,4 +47,4 @@ public:
 	void UpdatePositions( void );
 };
 
-#endif // HRP_VGUI_NEW_GAME_INCLUDED
+#endif

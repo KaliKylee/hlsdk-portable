@@ -12,9 +12,6 @@
 #include "VGUI_InputStream.h"
 
 
-// ---------------------------------------------------------------------- //
-// Helper class for loading tga files.
-// ---------------------------------------------------------------------- //
 class MemoryInputStream : public vgui::InputStream
 {
 public:
@@ -23,12 +20,12 @@ public:
 					m_pData = NULL;
 					m_DataLen = m_ReadPos = 0;
 				}
-		
+
 	virtual void  seekStart(bool& success)					{m_ReadPos=0; success=true;}
 	virtual void  seekRelative(int count,bool& success)		{m_ReadPos+=count; success=true;}
 	virtual void  seekEnd(bool& success)					{m_ReadPos=m_DataLen; success=true;}
-	virtual int   getAvailable(bool& success)				{success=false; return 0;} // This is what vgui does for files...
-	
+	virtual int   getAvailable(bool& success)				{success=false; return 0;}
+
 	virtual uchar readUChar(bool& success)					
 	{
 		if(m_ReadPos>=0 && m_ReadPos<m_DataLen)
@@ -65,29 +62,29 @@ public:
 vgui::BitmapTGA* vgui_LoadTGA(char const *pFilename)
 {
 	MemoryInputStream stream;
-	
+
 	stream.m_pData = gEngfuncs.COM_LoadFile((char*)pFilename, 5, &stream.m_DataLen);
 	if(!stream.m_pData)
 		return NULL;
-	
+
 	stream.m_ReadPos = 0;
 	vgui::BitmapTGA *pRet = new vgui::BitmapTGA(&stream, true);
 	gEngfuncs.COM_FreeFile(stream.m_pData);
-	
+
 	return pRet;
 }
 
 vgui::BitmapTGA* vgui_LoadTGANoInvertAlpha(char const *pFilename)
 {
 	MemoryInputStream stream;
-	
+
 	stream.m_pData = gEngfuncs.COM_LoadFile((char*)pFilename, 5, &stream.m_DataLen);
 	if(!stream.m_pData)
 		return NULL;
-	
+
 	stream.m_ReadPos = 0;
 	vgui::BitmapTGA *pRet = new vgui::BitmapTGA(&stream, false);
 	gEngfuncs.COM_FreeFile(stream.m_pData);
-	
+
 	return pRet;
 }

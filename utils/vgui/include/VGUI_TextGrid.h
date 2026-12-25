@@ -23,8 +23,6 @@ public:
 	virtual void setGridSize(int wide,int tall);
 	virtual void newLine();
 	virtual void setXY(int x,int y);
-	//virtual void setBgColor(int r,int g,int b);
-	//virtual void setFgColor(int r,int g,int b);
 	virtual int  vprintf(const char* format,va_list argList);
 	virtual int  printf(const char* format,...);
 protected:
@@ -33,7 +31,7 @@ protected:
 	int   _xy[2];
 	int   _bgColor[3];
 	int   _fgColor[3];
-	char* _grid; //[_gridSize[0]*_gridSize[1]*7] ch,br,bg,bb,fr,fg,fb
+	char* _grid;
 	int	  _gridSize[2];
 };
 

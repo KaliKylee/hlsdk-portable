@@ -43,7 +43,6 @@ typedef struct event_api_s
 	void	( *EV_StopAllSounds )( int entnum, int entchannel );
 	void	( *EV_KillEvents )( int entnum, const char *eventname );
 
-	// Xash3D extension
 	unsigned short (*EV_IndexForEvent)( const char *name );
 	const char *(*EV_EventForIndex)( unsigned short index );
 	void	( *EV_PlayerTraceExt )( float *start, float *end, int traceFlags, int (*pfnIgnore)( struct physent_s *pe ), struct pmtrace_s *tr );
@@ -51,4 +50,4 @@ typedef struct event_api_s
 	struct msurface_s *( *EV_TraceSurface )( int ground, float *vstart, float *vend );
 } event_api_t;
 
-#endif//EVENT_API_H
+#endif

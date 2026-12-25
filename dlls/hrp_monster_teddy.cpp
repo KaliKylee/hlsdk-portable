@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Teddy
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -23,33 +20,24 @@
 #include "player.h"
 #include "zombie.h"
 
-//=========================================================
-// Monster's Class Declaration Go Here
-//=========================================================
 class CTeddy : public CZombie
 {
 public:
-	// Spawn and precache
 	void Spawn( void );
 	void Precache( void );
 
-	// Relationship and yaw speed
 	int Classify( void ) { return CLASS_ALIEN_MONSTER; }
 
-	// Animation and damage stuff
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 
-	// Sound stuff
 	void AlertSound( void );
 	void AttackSound( void );
 	void IdleSound( void );
 	void PainSound( void );
 
-	// Special stuff
 	void PrescheduleThink( void );
 
-	// Sounds arrays
 	static const char *pAlertSounds[];
 	static const char *pAttackHitSounds[];
 	static const char *pAttackSounds[];
@@ -58,9 +46,6 @@ public:
 };
 LINK_ENTITY_TO_CLASS( monster_teddy, CTeddy );
 
-//=========================================================
-// Monster's Sounds Arrays Go Here
-//=========================================================
 const char *CTeddy::pAlertSounds[] =
 {
 	"teddy/ted_alert1.wav",
@@ -99,7 +84,7 @@ void CTeddy::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/teddy.mdl" );
 
@@ -123,7 +108,7 @@ void CTeddy::Precache( void )
 	int i;
 
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/teddy.mdl" );
 
@@ -203,7 +188,6 @@ void CTeddy::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 int CTeddy::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	// HACK HACK --- until we fix this.
 	if ( IsAlive() )
 		PainSound();
 

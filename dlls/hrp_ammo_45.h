@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// .45 ammo box
-//=========================================================
 
 #ifndef CAMMO45_H
 #define CAMMO45_H
@@ -29,4 +26,4 @@ public:
 	BOOL AddAmmo( CBaseEntity *pOther );
 };
 
-#endif // CAMMO45_H
+#endif

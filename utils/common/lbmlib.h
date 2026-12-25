@@ -8,8 +8,6 @@
 *
 ****/
 
-// lbmlib.h
-
 typedef unsigned char	UBYTE;
 
 #ifndef _WINDOWS_
@@ -46,7 +44,7 @@ typedef struct
 	WORD		pageWidth,pageHeight;
 } bmhd_t;
 
-extern	bmhd_t	bmhd;						// will be in native byte order
+extern	bmhd_t	bmhd;
 
 
 void LoadLBM (char *filename, byte **picture, byte **palette);

@@ -12,83 +12,53 @@
 *   without written permission from Valve LLC.
 *
 ****/
-/*
-
-===== lights.cpp ========================================================
-
-  spawn and think functions for editor-placed lights
-
-*/
 
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
 
-//LRC
 int GetStdLightStyle( int iStyle )
 {
 	switch ( iStyle )
 	{
-		// 0 normal
 	case 0: return MAKE_STRING( "m" );
 
-		// 1 FLICKER (first variety)
 	case 1: return MAKE_STRING( "mmnmmommommnonmmonqnmmo" );
 
-		// 2 SLOW STRONG PULSE
 	case 2: return MAKE_STRING( "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba" );
 
-		// 3 CANDLE (first variety)
 	case 3: return MAKE_STRING( "mmmmmaaaaammmmmaaaaaabcdefgabcdefg" );
 
-		// 4 FAST STROBE
 	case 4: return MAKE_STRING( "mamamamamama" );
 
-		// 5 GENTLE PULSE 1
 	case 5: return MAKE_STRING( "jklmnopqrstuvwxyzyxwvutsrqponmlkj" );
 
-		// 6 FLICKER (second variety)
 	case 6: return MAKE_STRING( "nmonqnmomnmomomno" );
 
-		// 7 CANDLE (second variety)
 	case 7: return MAKE_STRING( "mmmaaaabcdefgmmmmaaaammmaamm" );
 
-		// 8 CANDLE (third variety)
 	case 8: return MAKE_STRING( "mmmaaammmaaammmabcdefaaaammmmabcdefmmmaaaa" );
 
-		// 9 SLOW STROBE (fourth variety)
 	case 9: return MAKE_STRING( "aaaaaaaazzzzzzzz" );
 
-		// 10 FLUORESCENT FLICKER
 	case 10: return MAKE_STRING( "mmamammmmammamamaaamammma" );
 
-		// 11 SLOW PULSE NOT FADE TO BLACK
 	case 11: return MAKE_STRING( "abcdefghijklmnopqrrqponmlkjihgfedcba" );
 
-		// 12 UNDERWATER LIGHT MUTATION
-		// this light only distorts the lightmap - no contribution
-		// is made to the brightness of affected surfaces
 	case 12: return MAKE_STRING( "mmnnmmnnnmmnn" );
 
-		// 13 OFF (LRC)
 	case 13: return MAKE_STRING( "a" );
 
-		// 14 SLOW FADE IN (LRC)
 	case 14: return MAKE_STRING( "aabbccddeeffgghhiijjkkllmmmmmmmmmmmmmm" );
 
-		// 15 MED FADE IN (LRC)
 	case 15: return MAKE_STRING( "abcdefghijklmmmmmmmmmmmmmmmmmmmmmmmmmm" );
 
-		// 16 FAST FADE IN (LRC)
 	case 16: return MAKE_STRING( "acegikmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm" );
 
-		// 17 SLOW FADE OUT (LRC)
 	case 17: return MAKE_STRING( "llkkjjiihhggffeeddccbbaaaaaaaaaaaaaaaa" );
 
-		// 18 MED FADE OUT (LRC)
 	case 18: return MAKE_STRING( "lkjihgfedcbaaaaaaaaaaaaaaaaaaaaaaaaaaa" );
 
-		// 19 FAST FADE OUT (LRC)
 	case 19: return MAKE_STRING( "kigecaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" );
 
 	default: return MAKE_STRING( "m" );
@@ -104,23 +74,23 @@ public:
 
 	virtual int		Save( CSave &save );
 	virtual int		Restore( CRestore &restore );
-	
+
 	static	TYPEDESCRIPTION m_SaveData[];
 
-	virtual STATE GetState( void ) { return m_iState; } // LRC
-	void SetCorrectStyle( void ); // LRC
-	void SetStyle( int iszPattern ); // LRC
-	void Think( void ); // LRC
-	BOOL ShouldToggle( USE_TYPE useType ); // LRC
+	virtual STATE GetState( void ) { return m_iState; }
+	void SetCorrectStyle( void );
+	void SetStyle( int iszPattern );
+	void Think( void );
+	BOOL ShouldToggle( USE_TYPE useType );
 private:
-	STATE	m_iState; // LRC
-	int		m_iszCurrentStyle; // LRC
-	int		m_iOnStyle; // LRC
-	int		m_iOffStyle; // LRC
-	int		m_iTurnOnStyle; // LRC
-	int		m_iTurnOffStyle; // LRC
-	float	m_flTurnOnTime; // LRC
-	float	m_flTurnOffTime; // LRC
+	STATE	m_iState;
+	int		m_iszCurrentStyle;
+	int		m_iOnStyle;
+	int		m_iOffStyle;
+	int		m_iTurnOnStyle;
+	int		m_iTurnOffStyle;
+	float	m_flTurnOnTime;
+	float	m_flTurnOffTime;
 
 	int		m_iszPattern;
 	int		m_iStyle;
@@ -132,23 +102,19 @@ TYPEDESCRIPTION	CLight::m_SaveData[] =
 	DEFINE_FIELD( CLight, m_iszPattern, FIELD_STRING ),
 	DEFINE_FIELD( CLight, m_iStyle, FIELD_INTEGER ),
 
-	DEFINE_FIELD( CLight, m_iState, FIELD_INTEGER ), // LRC
-	DEFINE_FIELD( CLight, m_iOnStyle, FIELD_INTEGER ), // LRC
-	DEFINE_FIELD( CLight, m_iOffStyle, FIELD_INTEGER ), // LRC
-	DEFINE_FIELD( CLight, m_iTurnOnStyle, FIELD_INTEGER ), // LRC
-	DEFINE_FIELD( CLight, m_iTurnOffStyle, FIELD_INTEGER ), // LRC
-	DEFINE_FIELD( CLight, m_flTurnOnTime, FIELD_TIME ), // LRC
-	DEFINE_FIELD( CLight, m_flTurnOffTime, FIELD_TIME ), // LRC
-	DEFINE_FIELD( CLight, m_iszCurrentStyle, FIELD_STRING ) // LRC
+	DEFINE_FIELD( CLight, m_iState, FIELD_INTEGER ),
+	DEFINE_FIELD( CLight, m_iOnStyle, FIELD_INTEGER ),
+	DEFINE_FIELD( CLight, m_iOffStyle, FIELD_INTEGER ),
+	DEFINE_FIELD( CLight, m_iTurnOnStyle, FIELD_INTEGER ),
+	DEFINE_FIELD( CLight, m_iTurnOffStyle, FIELD_INTEGER ),
+	DEFINE_FIELD( CLight, m_flTurnOnTime, FIELD_TIME ),
+	DEFINE_FIELD( CLight, m_flTurnOffTime, FIELD_TIME ),
+	DEFINE_FIELD( CLight, m_iszCurrentStyle, FIELD_STRING )
 };
 
 IMPLEMENT_SAVERESTORE( CLight, CPointEntity );
 
 
-//
-// Cache user-entity-field values until spawn is called.
-//
-// LRC
 void CLight :: KeyValue( KeyValueData* pkvd )
 {
 	if ( FStrEq( pkvd->szKeyName, "m_iOnStyle" ) )
@@ -205,22 +171,14 @@ void CLight :: KeyValue( KeyValueData* pkvd )
 		CPointEntity::KeyValue( pkvd );
 }
 
-/*QUAKED light (0 1 0) (-8 -8 -8) (8 8 8) LIGHT_START_OFF
-Non-displayed light.
-Default light value is 300
-Default style is 0
-If targeted, it will toggle between on or off.
-*/
-
 void CLight :: Spawn( void )
 {
 	if (FStringNull(pev->targetname))
-	{       // inert light
+	{
 		REMOVE_ENTITY(ENT(pev));
 		return;
 	}
 
-	// LRC
 	if ( FBitSet( pev->spawnflags, SF_LIGHT_START_OFF ) )
 		m_iState = STATE_OFF;
 	else
@@ -285,7 +243,6 @@ void CLight :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useT
 	SetCorrectStyle();
 }
 
-// LRC
 void CLight::SetCorrectStyle( void )
 {
 	if ( m_iStyle >= 32 )
@@ -324,7 +281,6 @@ void CLight::SetCorrectStyle( void )
 		m_iszCurrentStyle = GetStdLightStyle( m_iStyle );
 }
 
-// LRC
 void CLight::Think( void )
 {
 	switch ( GetState() )
@@ -341,7 +297,6 @@ void CLight::Think( void )
 	SetCorrectStyle();
 }
 
-// LRC
 void CLight::SetStyle( int iszPattern )
 {
 	if ( m_iStyle < 32 )
@@ -351,9 +306,6 @@ void CLight::SetStyle( int iszPattern )
 	LIGHT_STYLE( m_iStyle, (char *)STRING( iszPattern ) );
 }
 
-//
-// shut up spawn functions for new spotlights
-//
 LINK_ENTITY_TO_CLASS( light_spot, CLight );
 
 
@@ -384,7 +336,6 @@ void CEnvLight::KeyValue( KeyValueData* pkvd )
 			b = b * (v / 255.0);
 		}
 
-		// simulate qrad direct, ambient,and gamma adjustments, as well as engine scaling
 		r = pow( r / 114.0, 0.6 ) * 264;
 		g = pow( g / 114.0, 0.6 ) * 264;
 		b = pow( b / 114.0, 0.6 ) * 264;

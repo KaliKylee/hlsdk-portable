@@ -12,11 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-// hud.cpp
-//
-// implementation of CHud class
-//
 
 #include "hud.h"
 #include "cl_util.h"
@@ -32,8 +27,8 @@
 
 #include "am_music_engine.h"
 
-hud_player_info_t	 g_PlayerInfoList[MAX_PLAYERS+1];	   // player info from the engine
-extra_player_info_t  g_PlayerExtraInfo[MAX_PLAYERS+1];   // additional player info sent directly to the client dll
+hud_player_info_t	 g_PlayerInfoList[MAX_PLAYERS+1];
+extra_player_info_t  g_PlayerExtraInfo[MAX_PLAYERS+1];
 
 class CHLVoiceStatusHelper : public IVoiceStatusHelper
 {
@@ -87,13 +82,11 @@ cvar_t *cl_lw = NULL;
 
 void ShutdownInput (void);
 
-//DECLARE_MESSAGE(m_Logo, Logo)
 int __MsgFunc_Logo(const char *pszName, int iSize, void *pbuf)
 {
 	return gHUD.MsgFunc_Logo(pszName, iSize, pbuf );
 }
 
-//DECLARE_MESSAGE(m_Logo, Logo)
 int __MsgFunc_ResetHUD(const char *pszName, int iSize, void *pbuf)
 {
 	return gHUD.MsgFunc_ResetHUD(pszName, iSize, pbuf );
@@ -126,7 +119,6 @@ int __MsgFunc_GameMode(const char *pszName, int iSize, void *pbuf )
 	return gHUD.MsgFunc_GameMode( pszName, iSize, pbuf );
 }
 
-// TFFree Command Menu
 void __CmdFunc_OpenCommandMenu(void)
 {
 	if ( gViewPort )
@@ -135,7 +127,6 @@ void __CmdFunc_OpenCommandMenu(void)
 	}
 }
 
-// TFC "special" command
 void __CmdFunc_InputPlayerSpecial(void)
 {
 	if ( gViewPort )
@@ -160,7 +151,6 @@ void __CmdFunc_ForceCloseCommandMenu( void )
 	}
 }
 
-// TFFree Command Menu Message Handlers
 int __MsgFunc_ValClass(const char *pszName, int iSize, void *pbuf)
 {
 	if (gViewPort)
@@ -216,7 +206,7 @@ int __MsgFunc_RandomPC(const char *pszName, int iSize, void *pbuf)
 		return gViewPort->MsgFunc_RandomPC( pszName, iSize, pbuf );
 	return 0;
 }
- 
+
 int __MsgFunc_ServerName(const char *pszName, int iSize, void *pbuf)
 {
 	if (gViewPort)
@@ -273,7 +263,6 @@ int __MsgFunc_AllowSpec(const char *pszName, int iSize, void *pbuf)
 	return 0;
 }
 
-// Shepard : Copy/pasted from ARRANGEMENT
 int __MsgFunc_SetBody( const char *pszName, int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
@@ -297,7 +286,6 @@ int __MsgFunc_HenSight( const char *pszName, int iSize, void *pbuf )
 	return 1;
 }
 
-// Shepard : End game state
 int __MsgFunc_GameEnd( const char *pszName, int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
@@ -310,7 +298,6 @@ int __MsgFunc_GameEnd( const char *pszName, int iSize, void *pbuf )
 	return 1;
 }
 
-// This is called every time the DLL is loaded
 void CHud :: Init( void )
 {
 	HOOK_MESSAGE( Logo );
@@ -321,7 +308,6 @@ void CHud :: Init( void )
 	HOOK_MESSAGE( SetFOV );
 	HOOK_MESSAGE( Concuss );
 
-	// TFFree CommandMenu
 	HOOK_COMMAND( "+commandmenu", OpenCommandMenu );
 	HOOK_COMMAND( "-commandmenu", CloseCommandMenu );
 	HOOK_COMMAND( "ForceCloseCommandMenu", ForceCloseCommandMenu );
@@ -341,32 +327,27 @@ void CHud :: Init( void )
 
 	HOOK_MESSAGE( Spectator );
 	HOOK_MESSAGE( AllowSpec );
-	
+
 	HOOK_MESSAGE( SpecFade );
 	HOOK_MESSAGE( ResetFade );
 
-	// VGUI Menus
 	HOOK_MESSAGE( VGUIMenu );
 
-	// Shepard : Copied/pasted from ARRANGEMENT
 	HOOK_MESSAGE( SetBody );
 	HOOK_MESSAGE( HenSight );
 
-	// Shepard : End game state
 	HOOK_MESSAGE( GameEnd );
 
-	// Shepard : PARANOIA subtitles system
 	SubtitlesInit();
 
-	// Shepard : Debugging overlay
 	CVAR_CREATE( "cl_hrp_debug_overlay", "0", FCVAR_ARCHIVE );
 
-	CVAR_CREATE( "hud_classautokill", "1", FCVAR_ARCHIVE | FCVAR_USERINFO );		// controls whether or not to suicide immediately on TF class switch
-	CVAR_CREATE( "hud_takesshots", "0", FCVAR_ARCHIVE );		// controls whether or not to automatically take screenshots at the end of a round
+	CVAR_CREATE( "hud_classautokill", "1", FCVAR_ARCHIVE | FCVAR_USERINFO );
+	CVAR_CREATE( "hud_takesshots", "0", FCVAR_ARCHIVE );
 
-	CVAR_CREATE( "cl_hrp_buy_menu_use_key", "0", FCVAR_ARCHIVE ); // Shepard
-	CVAR_CREATE( "cl_hrp_show_shotgun_indicators", "1", FCVAR_ARCHIVE ); // Shepard
-	CVAR_CREATE( "cl_hrp_use_vgui_buy_menu", "1", FCVAR_ARCHIVE ); // Shepard
+	CVAR_CREATE( "cl_hrp_buy_menu_use_key", "0", FCVAR_ARCHIVE );
+	CVAR_CREATE( "cl_hrp_show_shotgun_indicators", "1", FCVAR_ARCHIVE );
+	CVAR_CREATE( "cl_hrp_use_vgui_buy_menu", "1", FCVAR_ARCHIVE );
 
 	m_iLogo = 0;
 	m_iFOV = 0;
@@ -379,10 +360,8 @@ void CHud :: Init( void )
 
 	m_pSpriteList = NULL;
 
-	// Shepard : Initialize everything HUD related for the music engine
 	gFMOD.InitializeHUD();
 
-	// Clear any old HUD list
 	if ( m_pHudList )
 	{
 		HUDLIST *pList;
@@ -395,7 +374,6 @@ void CHud :: Init( void )
 		m_pHudList = NULL;
 	}
 
-	// In case we get messages before the first update -- time will be valid
 	m_flTime = 1.0;
 
 	m_Ammo.Init();
@@ -415,7 +393,6 @@ void CHud :: Init( void )
 
 	m_Menu.Init();
 
-	// HR:P items
 	m_BuyZone.Init();
 	m_ItemCocaine.Init();
 	m_ItemDrymeat.Init();
@@ -431,8 +408,6 @@ void CHud :: Init( void )
 	m_iHenryIronsight = 0;
 }
 
-// CHud destructor
-// cleans up memory allocated for m_rg* arrays
 CHud :: ~CHud()
 {
 	delete [] m_rghSprites;
@@ -452,20 +427,15 @@ CHud :: ~CHud()
 	}
 }
 
-// GetSpriteIndex()
-// searches through the sprite list loaded from hud.txt for a name matching SpriteName
-// returns an index into the gHUD.m_rghSprites[] array
-// returns 0 if sprite not found
 int CHud :: GetSpriteIndex( const char *SpriteName )
 {
-	// look through the loaded sprite name list for SpriteName
 	for ( int i = 0; i < m_iSpriteCount; i++ )
 	{
 		if ( strncmp( SpriteName, m_rgszSpriteNames + (i * MAX_SPRITE_NAME_LENGTH), MAX_SPRITE_NAME_LENGTH ) == 0 )
 			return i;
 	}
 
-	return -1; // invalid sprite
+	return -1;
 }
 
 void CHud :: VidInit( void )
@@ -473,11 +443,6 @@ void CHud :: VidInit( void )
 	m_scrinfo.iSize = sizeof(m_scrinfo);
 	GetScreenInfo(&m_scrinfo);
 
-	// ----------
-	// Load Sprites
-	// ---------
-//	m_hsprFont = LoadSprite("sprites/%d_font.spr");
-	
 	m_hsprLogo = 0;	
 	m_hsprCursor = 0;
 
@@ -486,15 +451,12 @@ void CHud :: VidInit( void )
 	else
 		m_iRes = 640;
 
-	// Only load this once
 	if ( !m_pSpriteList )
 	{
-		// we need to load the hud.txt, and all sprites within
 		m_pSpriteList = SPR_GetList("sprites/hud.txt", &m_iSpriteCountAllRes);
 
 		if (m_pSpriteList)
 		{
-			// count the number of sprites of the appropriate res
 			m_iSpriteCount = 0;
 			client_sprite_t *p = m_pSpriteList;
 			int j;
@@ -505,7 +467,6 @@ void CHud :: VidInit( void )
 				p++;
 			}
 
-			// allocated memory for sprite handle arrays
  			m_rghSprites = new HLSPRITE[m_iSpriteCount];
 			m_rgrcRects = new wrect_t[m_iSpriteCount];
 			m_rgszSpriteNames = new char[m_iSpriteCount * MAX_SPRITE_NAME_LENGTH];
@@ -531,8 +492,6 @@ void CHud :: VidInit( void )
 	}
 	else
 	{
-		// we have already have loaded the sprite reference from hud.txt, but
-		// we need to make sure all the sprites have been loaded (we've gone through a transition, or loaded a save game)
 		client_sprite_t *p = m_pSpriteList;
 		int index = 0;
 		for ( int j = 0; j < m_iSpriteCountAllRes; j++ )
@@ -549,7 +508,6 @@ void CHud :: VidInit( void )
 		}
 	}
 
-	// assumption: number_1, number_2, etc, are all listed and loaded sequentially
 	m_HUD_number_0 = GetSpriteIndex( "number_0" );
 
 	m_iFontHeight = m_rgrcRects[m_HUD_number_0].bottom - m_rgrcRects[m_HUD_number_0].top;
@@ -569,7 +527,6 @@ void CHud :: VidInit( void )
 	m_TextMessage.VidInit();
 	m_StatusIcons.VidInit();
 
-	// HR:P items
 	m_BuyZone.VidInit();
 	m_ItemCocaine.VidInit();
 	m_ItemDrymeat.VidInit();
@@ -587,7 +544,6 @@ int CHud::MsgFunc_Logo(const char *pszName,  int iSize, void *pbuf)
 {
 	BEGIN_READ( pbuf, iSize );
 
-	// update Train data
 	m_iLogo = READ_BYTE();
 
 	return 1;
@@ -595,30 +551,22 @@ int CHud::MsgFunc_Logo(const char *pszName,  int iSize, void *pbuf)
 
 float g_lastFOV = 0.0;
 
-/*
-============
-COM_FileBase
-============
-*/
-// Extracts the base name of a file (no path, no extension, assumes '/' as path separator)
 void COM_FileBase ( const char *in, char *out)
 {
 	int len, start, end;
 
 	len = strlen( in );
-	
-	// scan backward for '.'
+
 	end = len - 1;
 	while ( end && in[end] != '.' && in[end] != '/' && in[end] != '\\' )
 		end--;
-	
-	if ( in[end] != '.' )		// no '.', copy to end
+
+	if ( in[end] != '.' )
 		end = len-1;
 	else 
-		end--;					// Found ',', copy to left of '.'
+		end--;
 
 
-	// Scan backward for '/'
 	start = len-1;
 	while ( start >= 0 && in[start] != '/' && in[start] != '\\' )
 		start--;
@@ -628,21 +576,12 @@ void COM_FileBase ( const char *in, char *out)
 	else 
 		start++;
 
-	// Length of new sting
 	len = end - start + 1;
 
-	// Copy partial string
 	strncpy( out, &in[start], len );
-	// Terminate it
 	out[len] = 0;
 }
 
-/*
-=================
-HUD_IsGame
-
-=================
-*/
 int HUD_IsGame( const char *game )
 {
 	const char *gamedir;
@@ -658,22 +597,13 @@ int HUD_IsGame( const char *game )
 	return 0;
 }
 
-/*
-=====================
-HUD_GetFOV
-
-Returns last FOV
-=====================
-*/
 float HUD_GetFOV( void )
 {
 	if ( gEngfuncs.pDemoAPI->IsRecording() )
 	{
-		// Write it
 		int i = 0;
 		unsigned char buf[ 100 ];
 
-		// Active
 		*( float * )&buf[ i ] = g_lastFOV;
 		i += sizeof( float );
 
@@ -694,7 +624,6 @@ int CHud::MsgFunc_SetFOV(const char *pszName,  int iSize, void *pbuf)
 	int newfov = READ_BYTE();
 	int def_fov = CVAR_GET_FLOAT( "default_fov" );
 
-	//Weapon prediction already takes care of changing the fog. ( g_lastFOV ).
 	if ( cl_lw && cl_lw->value )
 		return 1;
 
@@ -709,17 +638,12 @@ int CHud::MsgFunc_SetFOV(const char *pszName,  int iSize, void *pbuf)
 		m_iFOV = newfov;
 	}
 
-	// the clients fov is actually set in the client data update section of the hud
-
-	// Set a new sensitivity
 	if ( m_iFOV == def_fov )
 	{  
-		// reset to saved sensitivity
 		m_flMouseSensitivity = 0;
 	}
 	else
 	{  
-		// set a new sensitivity that is proportional to the change from the FOV default
 		m_flMouseSensitivity = sensitivity->value * ((float)newfov / (float)def_fov) * CVAR_GET_FLOAT("zoom_sensitivity_ratio");
 	}
 
@@ -730,8 +654,6 @@ int CHud::MsgFunc_SetFOV(const char *pszName,  int iSize, void *pbuf)
 void CHud::AddHudElem(CHudBase *phudelem)
 {
 	HUDLIST *pdl, *ptemp;
-
-//phudelem->Think();
 
 	if (!phudelem)
 		return;

@@ -21,7 +21,6 @@
 #define MAX_SCORES					10
 #define MAX_SCOREBOARD_TEAMS		5
 
-// Scoreboard cells
 #define COLUMN_TRACKER	0
 #define COLUMN_NAME		1
 #define COLUMN_CLASS	2
@@ -75,7 +74,7 @@ public:
 	void setPos(int x, int y)
 	{
 		_image[0]->setPos(x, y);
-		
+
 		int swide, stall;
 		_image[0]->getSize(swide, stall);
 
@@ -99,9 +98,6 @@ private:
 
 };
 
-//-----------------------------------------------------------------------------
-// Purpose: Custom label for cells in the Scoreboard's Table Header
-//-----------------------------------------------------------------------------
 class CLabelHeader : public Label
 {
 public:
@@ -134,7 +130,6 @@ public:
 	{
 		_dualImage->GetImage(0)->setText(text);
 
-		// calculate the text size
 		Font *font = _dualImage->GetImage(0)->getFont();
 		_gap = 0;
 		for (const char *ch = text; *ch != 0; ch++)
@@ -149,7 +144,6 @@ public:
 
 	virtual void setText(const char* text)
 	{
-		// strip any non-alnum characters from the end
 		char buf[512];
 		strcpy(buf, text);
 
@@ -187,7 +181,6 @@ public:
 		Label::setFgColor(sc);
 		Label::getFgColor( r, g, b, a );
 
-		// Call the r,g,b,a version so it sets the color in the dualImage..
 		setFgColor( r, g, b, a );
 	}
 
@@ -201,7 +194,6 @@ public:
 		_dualImage->GetImage(1)->setFont(font);
 	}
 
-	// this adjust the absolute position of the text after alignment is calculated
 	void setTextOffset(int x, int y)
 	{
 		_offset[0] = x;
@@ -225,13 +217,9 @@ class ScoreTablePanel;
 #include "../game_shared/vgui_grid.h"
 #include "../game_shared/vgui_defaultinputsignal.h"
 
-//-----------------------------------------------------------------------------
-// Purpose: Scoreboard back panel
-//-----------------------------------------------------------------------------
 class ScorePanel : public Panel, public vgui::CDefaultInputSignal
 {
 private:
-	// Default panel implementation doesn't forward mouse messages when there is no cursor and we need them.
 	class HitTestPanel : public Panel
 	{
 	public:
@@ -242,30 +230,22 @@ private:
 private:
 
 	Label			m_TitleLabel;
-	
-	// Here is how these controls are arranged hierarchically.
-	// m_HeaderGrid
-	//     m_HeaderLabels
-
-	// m_PlayerGridScroll
-	//     m_PlayerGrid
-	//         m_PlayerEntries 
 
 	CGrid			m_HeaderGrid;
-	CLabelHeader	m_HeaderLabels[NUM_COLUMNS];			// Labels above the 
+	CLabelHeader	m_HeaderLabels[NUM_COLUMNS];
 	CLabelHeader	*m_pCurrentHighlightLabel;
 	int				m_iHighlightRow;
-	
+
 	vgui::CListBox	m_PlayerList;
-	CGrid			m_PlayerGrids[NUM_ROWS];				// The grid with player and team info. 
-	CLabelHeader	m_PlayerEntries[NUM_COLUMNS][NUM_ROWS];	// Labels for the grid entries.
+	CGrid			m_PlayerGrids[NUM_ROWS];
+	CLabelHeader	m_PlayerEntries[NUM_COLUMNS][NUM_ROWS];
 
 	ScorePanel::HitTestPanel	m_HitTestPanel;
 	CommandButton				*m_pCloseButton;
 	CLabelHeader*	GetPlayerEntry(int x, int y)	{return &m_PlayerEntries[x][y];}
 
 public:
-	
+
 	int				m_iNumTeams;
 	int				m_iPlayerNum;
 	int				m_iShowscoresHeld;
@@ -298,7 +278,6 @@ public:
 
 	void MouseOverCell(int row, int col);
 
-// InputSignal overrides.
 public:
 
 	virtual void mousePressed(MouseCode code, Panel* panel);

@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Doktor dart
-//=========================================================
 
 class CDoktorDart : public CBaseEntity
 {

@@ -28,10 +28,10 @@ set (CLDLL_LIBRARY client)
 add_definitions(-DCLIENT_DLL)
 
 if(NOT MSVC)
-	add_compile_options(-fno-exceptions) # GCC/Clang flag
-	add_compile_options(-fno-rtti) # GCC/Clang flag
-	add_compile_options(-fvisibility=hidden) # GCC/Clang flag
-	add_definitions(-D_LINUX -DLINUX) # It seems enough for all non-Win32 systems
+	add_compile_options(-fno-exceptions)
+	add_compile_options(-fno-rtti)
+	add_compile_options(-fvisibility=hidden)
+	add_definitions(-D_LINUX -DLINUX)
 	add_definitions(-Dstricmp=strcasecmp -Dstrnicmp=strncasecmp)
 	if(NOT MINGW)
 		add_definitions(-D_snprintf=snprintf -D_vsnprintf=vsnprintf)
@@ -39,10 +39,10 @@ if(NOT MSVC)
 	if(CMAKE_BUILD_TYPE MATCHES "Release"
 		OR (CMAKE_BUILD_TYPE MATCHES "RelWithDebInfo"
 		AND CMAKE_SYSTEM_NAME STREQUAL "Android"))
-		add_compile_options(-fno-unwind-tables -fno-asynchronous-unwind-tables) # GCC/Clang flag
-		add_compile_options(-fomit-frame-pointer) # GCC/Clang flag
-		add_compile_options(-ftree-vectorize) # GCC/Clang flag
-		add_compile_options(-funsafe-math-optimizations) # GCC/Clang flag
+		add_compile_options(-fno-unwind-tables -fno-asynchronous-unwind-tables)
+		add_compile_options(-fomit-frame-pointer)
+		add_compile_options(-ftree-vectorize)
+		add_compile_options(-funsafe-math-optimizations)
 	endif()
 else()
 	add_definitions(-D_CRT_SECURE_NO_WARNINGS -D_CRT_NONSTDC_NO_DEPRECATE)
@@ -207,7 +207,6 @@ if(HAVE_LTO)
 endif()
 
 if(XASH_PS4)
-	# signed module and names of its functions, see cmake/PS4.cmake
 	ps4_add_module(${CLDLL_LIBRARY} "${GAMEDIR}/${CLIENT_INSTALL_DIR}/")
 else()
 	install(TARGETS ${CLDLL_LIBRARY}
@@ -220,7 +219,6 @@ endif()
 
 if(CMAKE_BUILD_TYPE MATCHES "Release" AND NOT WIN32 AND NOT XASH_PS4)
 	if(APPLE)
-		# Apple strip treats -s as a symbol list file, -x keeps exported symbols
 		set(STRIP_FLAGS -x)
 	else()
 		set(STRIP_FLAGS -s)

@@ -15,7 +15,6 @@
 #ifndef ITEMS_H
 #define ITEMS_H
 
-// Shepard
 #define ITEM_MONEY_GIVE_AMOUNT_NORMAL 50
 #define ITEM_MONEY_GIVE_AMOUNT_GOLD 150
 #define MAX_ITEM_CARRY 9
@@ -31,4 +30,4 @@ public:
 	virtual BOOL MyTouch( CBasePlayer *pPlayer ) { return FALSE; };
 };
 
-#endif // ITEMS_H
+#endif

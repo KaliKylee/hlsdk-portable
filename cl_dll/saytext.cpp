@@ -12,11 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//
-// saytext.cpp
-//
-// implementation of CHudSayText class
-//
 
 #include "hud.h"
 #include "cl_util.h"
@@ -24,16 +19,15 @@
 
 #include <string.h>
 #include <stdio.h>
-#include <malloc.h> // _alloca
+#include <malloc.h>
 
 #include "vgui_TeamFortressViewport.h"
 
 extern float *GetClientColor( int clientIndex );
 
 #define MAX_LINES	5
-#define MAX_CHARS_PER_LINE	256  /* it can be less than this, depending on char size */
+#define MAX_CHARS_PER_LINE	256
 
-// allow 20 pixels on either side of the text
 #define MAX_LINE_WIDTH  ( ScreenWidth - 40 )
 #define LINE_START  10
 static float SCROLL_SPEED = 5;
@@ -41,7 +35,7 @@ static float SCROLL_SPEED = 5;
 static char g_szLineBuffer[ MAX_LINES + 1 ][ MAX_CHARS_PER_LINE ];
 static float *g_pflNameColors[ MAX_LINES + 1 ];
 static int g_iNameLengths[ MAX_LINES + 1 ];
-static float flScrollTime = 0;  // the time at which the lines next scroll up
+static float flScrollTime = 0;
 
 static int Y_START = 0;
 static int line_height = 0;
@@ -59,7 +53,7 @@ int CHudSayText :: Init( void )
 	m_HUD_saytext =			gEngfuncs.pfnRegisterVariable( "hud_saytext", "1", 0 );
 	m_HUD_saytext_time =	gEngfuncs.pfnRegisterVariable( "hud_saytext_time", "5", 0 );
 
-	m_iFlags |= HUD_INTERMISSION; // is always drawn during an intermission
+	m_iFlags |= HUD_INTERMISSION;
 
 	return 1;
 }
@@ -80,14 +74,14 @@ int CHudSayText :: VidInit( void )
 
 int ScrollTextUp( void )
 {
-	ConsolePrint( g_szLineBuffer[0] ); // move the first line into the console buffer
+	ConsolePrint( g_szLineBuffer[0] );
 	g_szLineBuffer[MAX_LINES][0] = 0;
-	memmove( g_szLineBuffer[0], g_szLineBuffer[1], sizeof(g_szLineBuffer) - sizeof(g_szLineBuffer[0]) ); // overwrite the first line
+	memmove( g_szLineBuffer[0], g_szLineBuffer[1], sizeof(g_szLineBuffer) - sizeof(g_szLineBuffer[0]) );
 	memmove( &g_pflNameColors[0], &g_pflNameColors[1], sizeof(g_pflNameColors) - sizeof(g_pflNameColors[0]) );
 	memmove( &g_iNameLengths[0], &g_iNameLengths[1], sizeof(g_iNameLengths) - sizeof(g_iNameLengths[0]) );
 	g_szLineBuffer[MAX_LINES-1][0] = 0;
 
-	if ( g_szLineBuffer[0][0] == ' ' ) // also scroll up following lines
+	if ( g_szLineBuffer[0][0] == ' ' )
 	{
 		g_szLineBuffer[0][0] = 2;
 		return 1 + ScrollTextUp();
@@ -103,10 +97,8 @@ int CHudSayText :: Draw( float flTime )
 	if ( ( gViewPort && gViewPort->AllowedToPrintText() == FALSE) || !m_HUD_saytext->value )
 		return 1;
 
-	// make sure the scrolltime is within reasonable bounds,  to guard against the clock being reset
 	flScrollTime = V_min( flScrollTime, flTime + m_HUD_saytext_time->value );
 
-	// make sure the scrolltime is within reasonable bounds,  to guard against the clock being reset
 	flScrollTime = V_min( flScrollTime, flTime + m_HUD_saytext_time->value );
 
 	if ( flScrollTime <= flTime )
@@ -114,11 +106,10 @@ int CHudSayText :: Draw( float flTime )
 		if ( *g_szLineBuffer[0] )
 		{
 			flScrollTime = flTime + m_HUD_saytext_time->value;
-			// push the console up
 			ScrollTextUp();
 		}
 		else
-		{ // buffer is empty,  just disable drawing of this section
+		{
 			m_iFlags &= ~HUD_ACTIVE;
 		}
 	}
@@ -129,20 +120,16 @@ int CHudSayText :: Draw( float flTime )
 		{
 			if ( *g_szLineBuffer[i] == 2 && g_pflNameColors[i] )
 			{
-				// it's a saytext string
 				char *buf = static_cast<char *>( _alloca( strlen( g_szLineBuffer[i] ) ) );
 				if ( buf )
 				{
-					//char buf[MAX_PLAYER_NAME_LENGTH+32];
 
-					// draw the first x characters in the player color
 					strncpy( buf, g_szLineBuffer[i], V_min(g_iNameLengths[i], MAX_PLAYER_NAME_LENGTH+32) );
 					buf[ V_min(g_iNameLengths[i], MAX_PLAYER_NAME_LENGTH+31) ] = 0;
 					gEngfuncs.pfnDrawSetTextColor( g_pflNameColors[i][0], g_pflNameColors[i][1], g_pflNameColors[i][2] );
-					int x = DrawConsoleString( LINE_START, y, buf + 1 ); // don't draw the control code at the start
+					int x = DrawConsoleString( LINE_START, y, buf + 1 );
 					strncpy( buf, g_szLineBuffer[i] + g_iNameLengths[i], strlen( g_szLineBuffer[i] ));
 					buf[ strlen( g_szLineBuffer[i] + g_iNameLengths[i] ) - 1 ] = '\0';
-					// color is reset after each string draw
 					DrawConsoleString( x, y, buf ); 
 				}
 				else
@@ -152,7 +139,6 @@ int CHudSayText :: Draw( float flTime )
 			}
 			else
 			{
-				// normal draw
 				DrawConsoleString( LINE_START, y, g_szLineBuffer[i] );
 			}
 		}
@@ -167,9 +153,9 @@ int CHudSayText :: MsgFunc_SayText( const char *pszName, int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
 
-	int client_index = READ_BYTE();		// the client who spoke the message
+	int client_index = READ_BYTE();
 	SayTextPrint( READ_STRING(), iSize - 1,  client_index );
-	
+
 	return 1;
 }
 
@@ -177,13 +163,11 @@ void CHudSayText :: SayTextPrint( const char *pszBuf, int iBufSize, int clientIn
 {
 	if ( gViewPort && gViewPort->AllowedToPrintText() == FALSE )
 	{
-		// Print it straight to the console
 		ConsolePrint( pszBuf );
 		return;
 	}
 
 	int i;
-	// find an empty string slot
 	for ( i = 0; i < MAX_LINES; i++ )
 	{
 		if ( ! *g_szLineBuffer[i] )
@@ -191,7 +175,6 @@ void CHudSayText :: SayTextPrint( const char *pszBuf, int iBufSize, int clientIn
 	}
 	if ( i == MAX_LINES )
 	{
-		// force scroll buffer up
 		ScrollTextUp();
 		i = MAX_LINES - 1;
 	}
@@ -199,7 +182,6 @@ void CHudSayText :: SayTextPrint( const char *pszBuf, int iBufSize, int clientIn
 	g_iNameLengths[i] = 0;
 	g_pflNameColors[i] = NULL;
 
-	// if it's a say message, search for the players name in the string
 	if ( *pszBuf == 2 && clientIndex > 0 )
 	{
 		gEngfuncs.pfnGetPlayerInfo( clientIndex, &g_PlayerInfoList[clientIndex] );
@@ -219,10 +201,8 @@ void CHudSayText :: SayTextPrint( const char *pszBuf, int iBufSize, int clientIn
 
 	strncpy( g_szLineBuffer[i], pszBuf, V_max(iBufSize , MAX_CHARS_PER_LINE) );
 
-	// make sure the text fits in one line
 	EnsureTextFitsInOneLineAndWrapIfHaveTo( i );
 
-	// Set scroll time
 	if ( i == 0 )
 	{
 		flScrollTime = gHUD.m_flTime + m_HUD_saytext_time->value;
@@ -240,18 +220,15 @@ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
 	GetConsoleStringSize( g_szLineBuffer[line], &line_width, &line_height );
 
 	if ( (line_width + LINE_START) > MAX_LINE_WIDTH )
-	{ // string is too long to fit on line
-		// scan the string until we find what word is too long,  and wrap the end of the sentence after the word
+	{
 		int length = LINE_START;
 		int tmp_len = 0;
 		char *last_break = NULL;
 		for ( char *x = g_szLineBuffer[line]; *x != 0; x++ )
 		{
-			// check for a color change, if so skip past it
 			if ( x[0] == '/' && x[1] == '(' )
 			{
 				x += 2;
-				// skip forward until past mode specifier
 				while ( *x != 0 && *x != ')' )
 					x++;
 
@@ -265,21 +242,20 @@ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
 			char buf[2];
 			buf[1] = 0;
 
-			if ( *x == ' ' && x != g_szLineBuffer[line] )  // store each line break,  except for the very first character
+			if ( *x == ' ' && x != g_szLineBuffer[line] )
 				last_break = x;
 
-			buf[0] = *x;  // get the length of the current character
+			buf[0] = *x;
 			GetConsoleStringSize( buf, &tmp_len, &line_height );
 			length += tmp_len;
 
 			if ( length > MAX_LINE_WIDTH )
-			{  // needs to be broken up
+			{
 				if ( !last_break )
 					last_break = x-1;
 
 				x = last_break;
 
-				// find an empty string slot
 				int j;
 				do 
 				{
@@ -290,7 +266,6 @@ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
 					}
 					if ( j == MAX_LINES )
 					{
-						// need to make more room to display text, scroll stuff up then fix the pointers
 						int linesmoved = ScrollTextUp();
 						line -= linesmoved;
 						last_break = last_break - (sizeof(g_szLineBuffer[0]) * linesmoved);
@@ -298,7 +273,6 @@ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
 				}
 				while ( j == MAX_LINES );
 
-				// copy remaining string into next buffer,  making sure it starts with a space character
 				if ( (char)*last_break == (char)' ' )
 				{
 					int linelen = strlen(g_szLineBuffer[j]);
@@ -316,7 +290,7 @@ void CHudSayText :: EnsureTextFitsInOneLineAndWrapIfHaveTo( int line )
 					}
 				}
 
-				*last_break = 0; // cut off the last string
+				*last_break = 0;
 
 				EnsureTextFitsInOneLineAndWrapIfHaveTo( j );
 				break;

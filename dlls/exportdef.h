@@ -5,7 +5,7 @@
 	#if __GNUC__
 		#define EXPORT __attribute__ ((dllexport))
 	#else
-		#define EXPORT __declspec(dllexport) // Note: actually gcc seems to also supports this syntax.
+		#define EXPORT __declspec(dllexport)
 	#endif
 #else
 	#if __GNUC__ >= 4
@@ -16,4 +16,4 @@
 #endif
 #define DLLEXPORT EXPORT
 #define _DLLEXPORT EXPORT
-#endif // EXPORTDEF_H
+#endif

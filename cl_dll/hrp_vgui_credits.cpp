@@ -12,11 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P VGUI credits
-//=========================================================
-
-// TODO : Instead of hardcoding the credits here, use a file
 
 #include "vgui_int.h"
 #include "hud.h"
@@ -43,7 +38,6 @@ const static char *gcCreditsData[NUMBER_OF_LINES] = {
 	"Rigging.",
 	"*Devan Miller",
 	"Heath Games\' Resident VA.",
-	// Shepard - Volvo plz T_T
 #ifdef WIN32
 	"*Joël \"Shepard62FR\" Troch",
 #else
@@ -201,31 +195,26 @@ const static char *gcCreditsData[NUMBER_OF_LINES] = {
 
 CHRPCreditsPanel::CHRPCreditsPanel( int iTrans, int iRemoveMe, int x, int y, int wide, int tall ) : CMenuPanel( iTrans, iRemoveMe, x, y, wide, tall )
 {
-	// Create the base window
 	m_pWindow = new CTransparentPanel( iTrans, CREDITS_WINDOW_X, CREDITS_WINDOW_Y, CREDITS_WINDOW_SIZE_X, CREDITS_WINDOW_SIZE_Y );
 	m_pWindow->setParent( this );
 	m_bFileHasBeenCreated = false;
 	m_bInitialized = false;
 
-	// Finalize
 	Initialize();
 }
 
 void CHRPCreditsPanel::Initialize( void )
 {
-	// Get the scheme
 	CSchemeManager *pSchemes = gViewPort->GetSchemeManager();
 	SchemeHandle_t hTitleScheme = pSchemes->getSchemeHandle( "Title Font" );
 	SchemeHandle_t hPersonScheme = pSchemes->getSchemeHandle( "Scoreboard Title Text" );
 	SchemeHandle_t hTextScheme = pSchemes->getSchemeHandle( "Scoreboard Small Text" );
 
-	// Get the fonts
 	Font *pTitleFont = pSchemes->getFont( hTitleScheme );
 	Font *pPersonFont = pSchemes->getFont( hPersonScheme );
 	Font *pTextFont = pSchemes->getFont( hTextScheme );
 	int iRed, iGreen, iBlue, iAlpha;
 
-	// Create the texts
 	int i;
 	for ( i = 1; i <= NUMBER_OF_LINES; i++ )
 	{
@@ -297,17 +286,14 @@ void CHRPCreditsPanel::Scroll( void )
 
 	m_flLastTime = gHUD.m_flTime;
 
-	// Just scroll the window
 	int iX;
 	int iY;
 	m_pWindow->getPos( iX, iY );
 	m_pWindow->setPos( iX, --iY );
 
-	//gEngfuncs.Con_Printf( "m_pWindow - iY = %d\n", iY );
 	if ( iY < -5500 )
 	{
 		Close();
-		// The code below is different from the WON/Xash3D build due to differences with the input code
 		App::getInstance()->setCursorOveride( App::getInstance()->getScheme()->getCursor( Scheme::scu_none ) );
 		IN_SetVisibleMouse( false );
 		IN_ResetMouse();

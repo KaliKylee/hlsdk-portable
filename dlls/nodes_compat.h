@@ -3,8 +3,6 @@
 #if !defined(NODES_32BIT_COMPAT)
 #define NODES_32BIT_COMPAT
 
-//#include "nodes.h"
-
 #if _GRAPH_VERSION != _GRAPH_VERSION_RETAIL
 
 #include "stdint.h"
@@ -20,15 +18,15 @@ public:
 	BOOL        m_fGraphPointersSet;
 	BOOL        m_fRoutingComplete;
 
-	PTR32       m_pNodes; // CNode*
-	PTR32       m_pLinkPool; // CLink*
-	PTR32       m_pRouteInfo; // signed char*
+	PTR32       m_pNodes;
+	PTR32       m_pLinkPool;
+	PTR32       m_pRouteInfo;
 
 	int         m_cNodes;
 	int         m_cLinks;
 	int         m_nRouteInfo;
 
-	PTR32       m_di; // DIST_INFO*
+	PTR32       m_di;
 	int         m_RangeStart[3][NUM_RANGES];
 	int         m_RangeEnd[3][NUM_RANGES];
 	float       m_flShortest;
@@ -41,7 +39,7 @@ public:
 
 
 	int         m_HashPrimes[16];
-	PTR32       m_pHashLinks; // short*
+	PTR32       m_pHashLinks;
 	int         m_nHashLinks;
 
 	int         m_iLastActiveIdleSearch;
@@ -74,7 +72,7 @@ public:
 				LittleToHostSW( other->m_RangeStart[i][j] );
 				LittleToHostSW( other->m_RangeEnd[i][j] );
 			}
-			
+
 			LittleToHostSW( other->m_RegionMin[i] );
 			LittleToHostSW( other->m_RegionMax[i] );
 		}
@@ -84,15 +82,13 @@ public:
 			LittleToHostSW( other->m_HashPrimes[i] );
 		}
 
-#if 0	          // replacement routine in case a change in CGraph breaks the above memcpy
+#if 0
 		for (int i = 0; i < 3; ++i)
 			for (int j = 0; j < NUM_RANGES; ++j)
 				other->m_RangeStart[i][j] = m_RangeStart[i][j];
-//		m_RangeStart[3][NUM_RANGES]
 		for (int i = 0; i < 3; ++i)
 			for (int j = 0; j < NUM_RANGES; ++j)
 				other->m_RangeEnd[i][j] = m_RangeEnd[i][j];
-//		m_RangeEnd[3][NUM_RANGES]
 		other->m_flShortest	= m_flShortest;
 		other->m_iNearest	= m_iNearest;
 		other->m_minX	= m_minX;
@@ -110,16 +106,12 @@ public:
 		other->m_CheckedCounter	= m_CheckedCounter;
 		for (int i = 0; i < 3; ++i)
 			other->m_RegionMin[i]	= m_RegionMin[i];
-//		m_RegionMin[3]
 		for (int i = 0; i < 3; ++i)
 			other->m_RegionMax[i]	= m_RegionMax[i];
-//		m_RegionMax[3]
 		for (int i = 0; i < CACHE_SIZE; ++i)
 			other->m_Cache[i]	= m_Cache[i];
-//		m_Cache[CACHE_SIZE]
 		for (int i = 0; i < 16; ++i)
 			other->m_HashPrimes[i]	= m_HashPrimes[i];
-//		m_HashPrimes[16]
 #endif
 
 		other->m_pHashLinks = NULL;
@@ -140,7 +132,7 @@ class CLink_Retail
 public:
 	int		m_iSrcNode;
 	int		m_iDestNode;
-	PTR32	m_pLinkEnt; // entvars_t*
+	PTR32	m_pLinkEnt;
 	char	m_szLinkEntModelname[ 4 ];
 	int		m_afLinkInfo;
 	float	m_flWeight;
@@ -151,7 +143,6 @@ public:
 		other->m_pLinkEnt	= NULL;
 		for (int i = 0; i < 4; ++i)
 			other->m_szLinkEntModelname[i]	= m_szLinkEntModelname[i];
-//		m_szLinkEntModelname[ 4 ]
 		other->m_afLinkInfo	= LittleToHost( m_afLinkInfo );
 		other->m_flWeight	= LittleToHost( m_flWeight );
 	}

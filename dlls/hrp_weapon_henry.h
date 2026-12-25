@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Henry rifle
-//=========================================================
 
 #ifndef CHENRY_H
 #define CHENRY_H
@@ -58,4 +55,4 @@ private:
 	unsigned short m_usEvent;
 };
 
-#endif // CHENRY_H
+#endif

@@ -25,15 +25,6 @@ float g_demosniperorg[3];
 float g_demosniperangles[3];
 float g_demozoom;
 
-// FIXME:  There should be buffer helper functions to avoid all of the *(int *)& crap.
-
-/*
-=====================
-Demo_WriteBuffer
-
-Write some data to the demo stream
-=====================
-*/
 void Demo_WriteBuffer( int type, int size, unsigned char *buffer )
 {
 	int pos = 0;
@@ -43,20 +34,11 @@ void Demo_WriteBuffer( int type, int size, unsigned char *buffer )
 
 	memcpy( &buf[pos], buffer, size );
 
-	// Write full buffer out
 	gEngfuncs.pDemoAPI->WriteBuffer( size + sizeof( int ), buf );
 }
 
-/*
-=====================
-Demo_ReadBuffer
-
-Engine wants us to parse some data from the demo stream
-=====================
-*/
 void CL_DLLEXPORT Demo_ReadBuffer( int size, unsigned char *buffer )
 {
-//	RecClReadDemoBuffer(size, buffer);
 
 	int type;
 	int i = 0;
@@ -68,7 +50,7 @@ void CL_DLLEXPORT Demo_ReadBuffer( int size, unsigned char *buffer )
 	case TYPE_SNIPERDOT:
 		g_demosniper = *(int * )&buffer[ i ];
 		i += sizeof( int );
-		
+
 		if ( g_demosniper )
 		{
 			g_demosniperdamage = *( int * )&buffer[ i ];

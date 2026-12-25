@@ -16,9 +16,9 @@
 #define PM_MATERIALSH
 #pragma once
 
-#define CBTEXTURENAMEMAX	13			// only load first n chars of name
+#define CBTEXTURENAMEMAX	13
 
-#define CHAR_TEX_CONCRETE	'C'			// texture types
+#define CHAR_TEX_CONCRETE	'C'
 #define CHAR_TEX_METAL		'M'
 #define CHAR_TEX_DIRT		'D'
 #define CHAR_TEX_VENT		'V'
@@ -31,4 +31,4 @@
 #define CHAR_TEX_FLESH		'F'
 #define CHAR_TEX_SNOW		'N'
 
-#endif // !PM_MATERIALSH
+#endif

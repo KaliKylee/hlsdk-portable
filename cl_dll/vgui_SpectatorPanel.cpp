@@ -1,7 +1,3 @@
-// vgui_SpectatorPanel.cpp: implementation of the SpectatorPanel class.
-//
-//////////////////////////////////////////////////////////////////////
-
 #include "hud.h"
 #include "cl_util.h"
 #include "const.h"
@@ -14,17 +10,8 @@
 
 #include "Exports.h"
 
-/*
-==========================
-HUD_ChatInputPosition
-
-Sets the location of the input for chat text
-==========================
-*/
-
 void CL_DLLEXPORT HUD_ChatInputPosition( int *x, int *y )
 {
-//	RecClChatInputPosition( x, y );
 
 	if ( g_iUser1 != 0 || gEngfuncs.IsSpectateOnly() )
 	{
@@ -38,10 +25,6 @@ void CL_DLLEXPORT HUD_ChatInputPosition( int *x, int *y )
 		}
 	}
 }
-
-//////////////////////////////////////////////////////////////////////
-// Construction/Destruction
-//////////////////////////////////////////////////////////////////////
 
 SpectatorPanel::SpectatorPanel(int x,int y,int wide,int tall) : Panel(x,y,wide,tall)
 {
@@ -75,11 +58,11 @@ void SpectatorPanel::ActionSignal(int cmd)
 
 		case SPECTATOR_PANEL_CMD_CAMERA :		gViewPort->ShowCommandMenu( gViewPort->m_SpectatorCameraMenu );
 												break;
-		
+
 		case SPECTATOR_PANEL_CMD_TOGGLE_INSET : gHUD.m_Spectator.SetModes( -1, 
 													gHUD.m_Spectator.ToggleInset(false) );
 												break;
-		
+
 
 		default : 	gEngfuncs.Con_DPrintf("Unknown SpectatorPanel ActionSingal %i.\n",cmd); break;
 	}
@@ -90,13 +73,13 @@ void SpectatorPanel::ActionSignal(int cmd)
 void SpectatorPanel::Initialize()
 {
 	int x,y,wide,tall;
-	
+
 	getBounds(x,y,wide,tall);
 
 	CSchemeManager * pSchemes = gViewPort->GetSchemeManager();
 
 	SchemeHandle_t hSmallScheme = pSchemes->getSchemeHandle( "Team Info Text" );
-	
+
 	m_TopBorder = new CTransparentPanel(64, 0, 0, ScreenWidth, PANEL_HEIGHT);
 	m_TopBorder->setParent(this);
 
@@ -113,7 +96,7 @@ void SpectatorPanel::Initialize()
 	m_ExtraInfo->setFgColor( 143, 143, 54, 0 );
 	m_ExtraInfo->setContentAlignment( vgui::Label::a_west );
 
-	
+
 
 	m_TimerImage = new CImageLabel( "timer", 0, 0, 14, 14 );
 	m_TimerImage->setParent(m_TopBorder);
@@ -132,7 +115,7 @@ void SpectatorPanel::Initialize()
 	m_Separator->setParent( m_TopBorder );
 	m_Separator->setFgColor( 59, 58, 34, 48 );
 	m_Separator->setBgColor( 59, 58, 34, 48 );
-	
+
 	for ( int j= 0; j < TEAM_NUMBER; j++ )
 	{
 		m_TeamScores[j] = new Label( "   ", 0, 0, wide, PANEL_HEIGHT );
@@ -143,14 +126,12 @@ void SpectatorPanel::Initialize()
 		m_TeamScores[j]->setContentAlignment( vgui::Label::a_west );
 		m_TeamScores[j]->setVisible ( false );
 	}
-	
-	
-	// Initialize command buttons.
-//	m_OptionButton = new ColorButton( CHudTextMessage::BufferedLocaliseTextString( "#SPECT_OPTIONS" ), XRES(15), YRES(6), XRES(OPTIONS_BUTTON_X), YRES(20), false, false );
+
+
 	m_OptionButton = new DropDownButton( CHudTextMessage::BufferedLocaliseTextString( "#SPECT_OPTIONS" ), XRES(15), YRES(6), XRES(OPTIONS_BUTTON_X), YRES(20), false, false );
 	m_OptionButton->setParent( m_BottomBorder );
 	m_OptionButton->setContentAlignment( vgui::Label::a_center );
-	m_OptionButton->setBoundKey( (char)255 );	// special no bound to avoid leading spaces in name 
+	m_OptionButton->setBoundKey( (char)255 );
 	m_OptionButton->addActionSignal( new CSpectatorHandler_Command(this,SPECTATOR_PANEL_CMD_OPTIONS) );
 	m_OptionButton->setUnArmedBorderColor ( 59, 58, 34, 48 );
 	m_OptionButton->setArmedBorderColor ( 194, 202, 54, 0 );
@@ -160,36 +141,32 @@ void SpectatorPanel::Initialize()
 	m_CamButton = new DropDownButton( CHudTextMessage::BufferedLocaliseTextString( "#CAM_OPTIONS" ),  ScreenWidth - ( XRES ( CAMOPTIONS_BUTTON_X ) + 15 ), YRES(6), XRES ( CAMOPTIONS_BUTTON_X ), YRES(20), false, false );
 	m_CamButton->setParent( m_BottomBorder );
 	m_CamButton->setContentAlignment( vgui::Label::a_center );
-	m_CamButton->setBoundKey( (char)255 );	// special no bound to avoid leading spaces in name 
+	m_CamButton->setBoundKey( (char)255 );
 	m_CamButton->addActionSignal( new CSpectatorHandler_Command( this, SPECTATOR_PANEL_CMD_CAMERA ) );
 	m_CamButton->setUnArmedBorderColor ( 59, 58, 34, 48 );
 	m_CamButton->setArmedBorderColor ( 194, 202, 54, 0 );
 	m_CamButton->setUnArmedColor ( 143, 143, 54, 0 );
 	m_CamButton->setArmedColor ( 194, 202, 54, 0 );
 
-//	m_PrevPlayerButton= new ColorButton("<", XRES( 15 + OPTIONS_BUTTON_X + 15 ), YRES(6), XRES(24), YRES(20), false, false );
 	m_PrevPlayerButton= new CImageButton("arrowleft", XRES( 15 + OPTIONS_BUTTON_X + 15 ), YRES(6), XRES(24), YRES(20), false, false );
 	m_PrevPlayerButton->setParent( m_BottomBorder );
 	m_PrevPlayerButton->setContentAlignment( vgui::Label::a_center );
-	m_PrevPlayerButton->setBoundKey( (char)255 );	// special no bound to avoid leading spaces in name 
+	m_PrevPlayerButton->setBoundKey( (char)255 );
 	m_PrevPlayerButton->addActionSignal( new CSpectatorHandler_Command(this,SPECTATOR_PANEL_CMD_PREVPLAYER) );
 	m_PrevPlayerButton->setUnArmedBorderColor ( 59, 58, 34, 48 );
 	m_PrevPlayerButton->setArmedBorderColor ( 194, 202, 54, 0 );
 	m_PrevPlayerButton->setUnArmedColor ( 143, 143, 54, 0 );
 	m_PrevPlayerButton->setArmedColor ( 194, 202, 54, 0 );
 
-//	m_NextPlayerButton= new ColorButton(">", (ScreenWidth - (XRES ( CAMOPTIONS_BUTTON_X ) + 15)) - XRES ( 24 + 15 ), YRES(6), XRES(24), YRES(20),false, false );
 	m_NextPlayerButton= new CImageButton("arrowright", (ScreenWidth - (XRES ( CAMOPTIONS_BUTTON_X ) + 15)) - XRES ( 24 + 15 ), YRES(6), XRES(24), YRES(20),false, false );
 	m_NextPlayerButton->setParent( m_BottomBorder );
 	m_NextPlayerButton->setContentAlignment( vgui::Label::a_center );
-	m_NextPlayerButton->setBoundKey( (char)255 );	// special no bound to avoid leading spaces in name 
+	m_NextPlayerButton->setBoundKey( (char)255 );
 	m_NextPlayerButton->addActionSignal( new CSpectatorHandler_Command(this,SPECTATOR_PANEL_CMD_NEXTPLAYER) );
 	m_NextPlayerButton->setUnArmedBorderColor ( 59, 58, 34, 48 );
 	m_NextPlayerButton->setArmedBorderColor ( 194, 202, 54, 0 );
 	m_NextPlayerButton->setUnArmedColor ( 143, 143, 54, 0 );
 	m_NextPlayerButton->setArmedColor ( 194, 202, 54, 0 );
-	
-	// Initialize the bottom title.
 
 	float flLabelSize = ( (ScreenWidth - (XRES ( CAMOPTIONS_BUTTON_X ) + 15)) - XRES ( 24 + 15 ) ) - XRES( (15 + OPTIONS_BUTTON_X + 15) + 38 );
 
@@ -202,7 +179,7 @@ void SpectatorPanel::Initialize()
 	m_BottomMainButton->setFgColor( Scheme::sc_primary1 );
 	m_BottomMainButton->setContentAlignment( vgui::Label::a_center );
 	m_BottomMainButton->setBorder( new LineBorder( Color( 59, 58, 34, 48 ) ) );
-	m_BottomMainButton->setBoundKey( (char)255 );	// special no bound to avoid leading spaces in name 
+	m_BottomMainButton->setBoundKey( (char)255 );
 	m_BottomMainButton->addActionSignal( new CSpectatorHandler_Command(this,SPECTATOR_PANEL_CMD_PLAYERS) );
 	m_BottomMainButton->setUnArmedBorderColor ( 59, 58, 34, 48 );
 	m_BottomMainButton->setArmedBorderColor ( 194, 202, 54, 0 );
@@ -219,7 +196,7 @@ void SpectatorPanel::Initialize()
 	m_BottomMainLabel->setContentAlignment( vgui::Label::a_center );
 	m_BottomMainLabel->setBorder( NULL );
 	m_BottomMainLabel->setVisible(false);
-	
+
 	m_InsetViewButton = new ColorButton("", XRES(2), YRES(2), XRES(240), YRES(180), false, false );
 	m_InsetViewButton->setParent( this );
 	m_InsetViewButton->setBoundKey( (char)255 );
@@ -232,7 +209,6 @@ void SpectatorPanel::Initialize()
 
 	m_menuVisible = false;
 	m_insetVisible = false;
-//	m_HideButton->setVisible(false);
 	m_CamButton->setVisible(false);
 	m_OptionButton->setVisible(false);
 	m_NextPlayerButton->setVisible(false);
@@ -241,12 +217,11 @@ void SpectatorPanel::Initialize()
 	m_ExtraInfo->setVisible( false );
 	m_Separator->setVisible( false );
 	m_TimerImage->setVisible( false );
-		
+
 }
 
 void SpectatorPanel::ShowMenu(bool isVisible)
 {
-//	m_HideButton->setVisible(isVisible);	m_HideButton->setArmed( false );
 	m_OptionButton->setVisible(isVisible);		m_OptionButton->setArmed( false );
 	m_CamButton->setVisible(isVisible);			m_CamButton->setArmed( false );
 	m_NextPlayerButton->setVisible(isVisible);	m_NextPlayerButton->setArmed( false );
@@ -272,7 +247,6 @@ void SpectatorPanel::ShowMenu(bool isVisible)
 	{
 		gViewPort->HideCommandMenu();
 
-		// if switching from visible menu to invisible menu, show help text
 		if ( m_menuVisible && this->isVisible() )
 		{
 			char string[ 64 ];
@@ -302,7 +276,7 @@ const char *GetSpectatorLabel ( int iMode )
 
 		case OBS_ROAMING:
 			return "#OBS_ROAMING";
-		
+
 		case OBS_IN_EYE:
 			return "#OBS_IN_EYE";
 
@@ -327,10 +301,9 @@ void SpectatorPanel::EnableInsetView(bool isEnabled)
 	int wide = gHUD.m_Spectator.m_OverviewData.insetWindowWidth;
 	int tall = gHUD.m_Spectator.m_OverviewData.insetWindowHeight;
 	int offset = x + wide + 2;
-	
+
 	if ( isEnabled )
 	{
-		// short black bar to see full inset
 		m_TopBorder->setBounds(	XRES(offset), 0, XRES(640 - offset ), PANEL_HEIGHT );
 
 		if ( gEngfuncs.IsSpectateOnly() )
@@ -340,15 +313,13 @@ void SpectatorPanel::EnableInsetView(bool isEnabled)
 		}
 		else
 			m_TopBanner->setVisible( false );
-		
+
 		m_InsetViewButton->setBounds(	XRES( x -1 ), YRES( y ), 
 										XRES( wide +2), YRES( tall ) );
 		m_InsetViewButton->setVisible(true);
 	}
 	else
 	{	
-		// full black bar, no inset border
-		// show banner only in real HLTV mode
 		if ( gEngfuncs.IsSpectateOnly() )
 		{
 			m_TopBanner->setVisible( true );
@@ -358,7 +329,7 @@ void SpectatorPanel::EnableInsetView(bool isEnabled)
 			m_TopBanner->setVisible( false );
 
 		m_TopBorder->setBounds( 0, 0, ScreenWidth, PANEL_HEIGHT );
-						
+
 		m_InsetViewButton->setVisible(false);
 	}
 
@@ -384,7 +355,7 @@ void SpectatorPanel::Update()
 		offset = 0;
 
 	bool visible = gHUD.m_Spectator.m_drawstatus->value != 0;
-	
+
 	m_ExtraInfo->setVisible( visible );
 	m_TimerImage->setVisible( visible );
 	m_CurrentTime->setVisible( visible );
@@ -395,11 +366,11 @@ void SpectatorPanel::Update()
 
 	if ( !visible )
 		return;
-		
+
 	m_ExtraInfo->getTextSize( iTextWidth, iTextHeight );
 	m_CurrentTime->getTextSize( iTimeWidth, iTimeHeight );
 
-	iTimeWidth += XRES ( SEPERATOR_WIDTH*2 + 1 ); // +timer icon
+	iTimeWidth += XRES ( SEPERATOR_WIDTH*2 + 1 );
 	iTimeWidth += ( SEPERATOR_WIDTH-(iTimeWidth%SEPERATOR_WIDTH) );
 
 	if ( iTimeWidth > iTextWidth )
@@ -410,7 +381,7 @@ void SpectatorPanel::Update()
 	m_ExtraInfo->setBounds( xPos, YRES( SEPERATOR_HEIGHT ), iTextWidth, iTextHeight );
 
 	m_TimerImage->setBounds( xPos, YRES( SEPERATOR_HEIGHT ) + iTextHeight , XRES(SEPERATOR_WIDTH*2 + 1), YRES(SEPERATOR_HEIGHT + 1) );
-	
+
 	m_CurrentTime->setBounds( xPos + XRES ( SEPERATOR_WIDTH*2 + 1 ), YRES( SEPERATOR_HEIGHT ) + iTextHeight , iTimeWidth, iTimeHeight );
 
 	m_Separator->setPos( ScreenWidth - ( iTextWidth + XRES ( 2*SEPERATOR_WIDTH+SEPERATOR_WIDTH/2+offset ) ) , YRES( 5 ) );
@@ -419,7 +390,7 @@ void SpectatorPanel::Update()
 	for ( j= 0; j < TEAM_NUMBER; j++ )
 	{
 		int iwidth, iheight;
-			
+
 		m_TeamScores[j]->getTextSize( iwidth, iheight );
 		m_TeamScores[j]->setBounds( ScreenWidth - ( iTextWidth + XRES ( 2*SEPERATOR_WIDTH+2*SEPERATOR_WIDTH/2+offset ) + iwidth ), YRES( SEPERATOR_HEIGHT ) + ( iheight * j ), iwidth, iheight );
 	}

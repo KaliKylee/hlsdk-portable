@@ -26,18 +26,18 @@ project (SVDLL)
 set (SVDLL_LIBRARY server)
 
 if(NOT MSVC)
-	add_compile_options(-fno-exceptions) # GCC/Clang flag
-	add_compile_options(-Wno-invalid-offsetof) # GCC/Clang flag
-	add_compile_options(-fvisibility=hidden) # GCC/Clang flag
-	add_definitions(-D_LINUX) # It seems enough for all non-Win32 systems
+	add_compile_options(-fno-exceptions)
+	add_compile_options(-Wno-invalid-offsetof)
+	add_compile_options(-fvisibility=hidden)
+	add_definitions(-D_LINUX)
 	add_definitions(-Dstricmp=strcasecmp -Dstrnicmp=strncasecmp -D_snprintf=snprintf -D_vsnprintf=vsnprintf )
 	if(CMAKE_BUILD_TYPE MATCHES "Release"
 		OR (CMAKE_BUILD_TYPE MATCHES "RelWithDebInfo"
 		AND CMAKE_SYSTEM_NAME STREQUAL "Android"))
-		add_compile_options(-fno-unwind-tables -fno-asynchronous-unwind-tables) # GCC/Clang flag
-		add_compile_options(-fomit-frame-pointer) # GCC/Clang flag
-		add_compile_options(-ftree-vectorize) # GCC/Clang flag
-		add_compile_options(-funsafe-math-optimizations) # GCC/Clang flag
+		add_compile_options(-fno-unwind-tables -fno-asynchronous-unwind-tables)
+		add_compile_options(-fomit-frame-pointer)
+		add_compile_options(-ftree-vectorize)
+		add_compile_options(-funsafe-math-optimizations)
 	endif()
 else()
 	add_definitions(-D_CRT_SECURE_NO_WARNINGS -D_CRT_NONSTDC_NO_DEPRECATE)
@@ -183,13 +183,10 @@ endif()
 set_target_properties (${SVDLL_LIBRARY} PROPERTIES POSITION_INDEPENDENT_CODE 1)
 
 if(APPLE AND NOT "${SERVER_LIBRARY_NAME_OSX}" STREQUAL "")
-	# on Apple platforms we always use gamedll_osx liblist/gameinfo key, if it's set
 	set(SVDLL_NAME "${SERVER_LIBRARY_NAME_OSX}")
 elseif(NOT WIN32 AND NOT "${SERVER_LIBRARY_NAME_LINUX}" STREQUAL "")
-	# on non-Windows platforms we use gamedll_linux liblist/gameinfo key, if it's set
 	set(SVDLL_NAME "${SERVER_LIBRARY_NAME_LINUX}")
 else()
-	# on Windows or if no gamedll_osx or gamedll_linux is set, use default gamedll key
 	set(SVDLL_NAME "${SERVER_LIBRARY_NAME}")
 endif()
 
@@ -200,7 +197,6 @@ if(HAVE_LTO)
 endif()
 
 if(XASH_PS4)
-	# signed module and names of its functions, see cmake/PS4.cmake
 	ps4_add_module(${SVDLL_LIBRARY} "${GAMEDIR}/${SERVER_INSTALL_DIR}/")
 else()
 	install(TARGETS ${SVDLL_LIBRARY}
@@ -213,7 +209,6 @@ endif()
 
 if(CMAKE_BUILD_TYPE MATCHES "Release" AND NOT WIN32 AND NOT XASH_PS4)
 	if(APPLE)
-		# Apple strip treats -s as a symbol list file, -x keeps exported symbols
 		set(STRIP_FLAGS -x)
 	else()
 		set(STRIP_FLAGS -s)

@@ -16,51 +16,25 @@
 #if !defined(R_EFX_H)
 #define R_EFX_H
 
-// particle_t
 #if !defined( PARTICLEDEFH )  
 #include "particledef.h"
 #endif
 
-// BEAM
 #if !defined( BEAMDEFH )
 #include "beamdef.h"
 #endif
 
-// dlight_t
 #if !defined ( DLIGHTH )
 #include "dlight.h"
 #endif
 
-// cl_entity_t
 #if !defined( CL_ENTITYH )
 #include "cl_entity.h"
 #endif
 
-/*
-// FOR REFERENCE, These are the built-in tracer colors.  Note, color 4 is the one
-// that uses the tracerred/tracergreen/tracerblue and traceralpha cvar settings
-color24 gTracerColors[] =
-{
-	{ 255, 255, 255 },		// White
-	{ 255, 0, 0 },		// Red
-	{ 0, 255, 0 },		// Green
-	{ 0, 0, 255 },		// Blue
-	{ 0, 0, 0 },		// Tracer default, filled in from cvars, etc.
-	{ 255, 167, 17 },		// Yellow-orange sparks
-	{ 255, 130, 90 },		// Yellowish streaks (garg)
-	{ 55, 60, 144 },		// Blue egon streak
-	{ 255, 130, 90 },		// More Yellowish streaks (garg)
-	{ 255, 140, 90 },		// More Yellowish streaks (garg)
-	{ 200, 130, 90 },		// More red streaks (garg)
-	{ 255, 120, 70 },		// Darker red streaks (garg)
-};
-*/
-
-// Temporary entity array
 #define TENTPRIORITY_LOW	0
 #define TENTPRIORITY_HIGH	1
 
-// TEMPENTITY flags
 #define FTENT_NONE			0x00000000
 #define FTENT_SINEWAVE		0x00000001
 #define FTENT_GRAVITY		0x00000002
@@ -74,15 +48,15 @@ color24 gTracerColors[] =
 #define FTENT_HITSOUND		0x00000200
 #define FTENT_SPIRAL		0x00000400
 #define FTENT_SPRCYCLE		0x00000800
-#define FTENT_COLLIDEALL		0x00001000 // will collide with world and slideboxes
-#define FTENT_PERSIST		0x00002000 // tent is not removed when unable to draw 
-#define FTENT_COLLIDEKILL		0x00004000 // tent is removed upon collision with anything
-#define FTENT_PLYRATTACHMENT		0x00008000 // tent is attached to a player (owner)
-#define FTENT_SPRANIMATELOOP		0x00010000 // animating sprite doesn't die when last frame is displayed
+#define FTENT_COLLIDEALL		0x00001000
+#define FTENT_PERSIST		0x00002000
+#define FTENT_COLLIDEKILL		0x00004000
+#define FTENT_PLYRATTACHMENT		0x00008000
+#define FTENT_SPRANIMATELOOP		0x00010000
 #define FTENT_SPARKSHOWER		0x00020000
-#define FTENT_NOMODEL		0x00040000 // Doesn't have a model, never try to draw ( it just triggers other things )
-#define FTENT_CLIENTCUSTOM		0x00080000 // Must specify callback.  Callback function is responsible for killing tempent and updating fields ( unless other flags specify how to do things )
-#define FTENT_SCALE			0x00100000 // An experiment
+#define FTENT_NOMODEL		0x00040000
+#define FTENT_CLIENTCUSTOM		0x00080000
+#define FTENT_SCALE			0x00100000
 
 typedef struct tempent_s	TEMPENTITY;
 typedef struct tempent_s
@@ -100,16 +74,11 @@ typedef struct tempent_s
 	void		(*callback)( struct tempent_s *ent, float frametime, float currenttime );
 	TEMPENTITY	*next;
 	int		priority;
-	short		clientIndex;	// if attached, this is the index of the client to stick to
-					// if COLLIDEALL, this is the index of the client to ignore
-					// TENTS with FTENT_PLYRATTACHMENT MUST set the clientindex! 
+	short		clientIndex;
 
-	vec3_t		tentOffset;	// if attached, client origin + tentOffset = tent origin.
+	vec3_t		tentOffset;
 	cl_entity_t	entity;
 
-	// baseline.origin		- velocity
-	// baseline.renderamt	- starting fadeout intensity
-	// baseline.angles		- angle velocity
 } TEMPENTITY;
 
 typedef struct efx_api_s efx_api_t;
@@ -188,8 +157,8 @@ struct efx_api_s
 	TEMPENTITY	*(*CL_TentEntAllocCustom)( float *origin, struct model_s *model, int high, void (*callback)( struct tempent_s *ent, float frametime, float currenttime ));
 	void		(*R_GetPackedColor)( short *packed, short color );
 	short		(*R_LookupColor)( unsigned char r, unsigned char g, unsigned char b );
-	void		(*R_DecalRemoveAll)( int textureIndex ); // textureIndex points to the decal index in the array, not the actual texture index.
+	void		(*R_DecalRemoveAll)( int textureIndex );
 	void		(*R_FireCustomDecal)( int textureIndex, int entity, int modelIndex, float *position, int flags, float scale );
 };
 
-#endif//R_EFX_H
+#endif

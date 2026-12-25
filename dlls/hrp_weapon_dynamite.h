@@ -12,9 +12,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// Dynamite
-//=========================================================
 
 #ifndef CDYNAMITE_H
 #define CDYNAMITE_H
@@ -52,4 +49,4 @@ private:
 	bool m_bToss;
 };
 
-#endif // CDYNAMITE_H
+#endif

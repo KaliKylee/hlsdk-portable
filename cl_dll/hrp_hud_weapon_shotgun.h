@@ -14,9 +14,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P HUD weapon shotgun
-//=========================================================
 
 class CHudWeaponShotgun : public CHudBase
 {
@@ -37,4 +34,4 @@ private:
 	HLSPRITE m_hRightShellIcon;
 };
 
-#endif // HRP_HUD_WEAPON_SHOTGUN_INCLUDED
+#endif

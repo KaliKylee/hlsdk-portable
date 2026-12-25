@@ -17,7 +17,6 @@
 
 namespace vgui
 {
-	// This class derives from vgui::InputSignal and implements empty defaults for all of its functions.
 	class CDefaultInputSignal : public vgui::InputSignal
 	{
 	public:
@@ -36,4 +35,4 @@ namespace vgui
 }
 
 
-#endif // VGUI_DEFAULTINPUTSIGNAL_H
+#endif

@@ -12,15 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Traskboss
-//=========================================================
-
-// Shepard : A little bit of story here: if you think Traskboss
-// is hardcoded, then yes it is. We were 2 weeks from release
-// to finish all the programming and level design tasks. Traskboss
-// didn't existed and those 2 weekends were busy, so don't expect
-// clean code or clean methods of doing stuff.
 
 #include "extdll.h"
 #include "util.h"
@@ -32,45 +23,34 @@
 #include "soundent.h"
 #include "weapons.h"
 
-//=========================================================
-// Monster's Class Declaration Go Here
-//=========================================================
 class CTraskboss : public CBaseMonster
 {
 public:
-	// Spawn and precache
 	void Spawn( void );
 	void Precache( void );
 
-	// Relationship and yaw speed
 	int Classify( void ) { return CLASS_ALIEN_MONSTER; }
 	void SetYawSpeed( void );
 
-	// Attack stuff
 	BOOL CheckMeleeAttack1( float flDot, float flDist );
 	BOOL CheckMeleeAttack2( float flDot, float flDist ) { return FALSE; }
 	BOOL CheckRangeAttack1( float flDot, float flDist );
 	BOOL CheckRangeAttack2( float flDot, float flDist ) { return FALSE; }
 
-	// Animation and damage stuff
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 	void Killed( entvars_t *pevAttacker, int iGib );
-	void EXPORT RealKill( void ); // This is needed to actually kill Traskboss
-	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value ); // Because trigger_hurt failed us
+	void EXPORT RealKill( void );
+	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
-	// Sound stuff
 	void DeathSound( void );
 
-	// Schedule stuff
 	Schedule_t *GetSchedule( void );
 	Schedule_t *GetScheduleOfType( int Type );
 
-	// AI stuff
 	void RunTask( Task_t *pTask );
 	void StartTask( Task_t *pTask );
 
-	// Save/restore stuff
 	int Save( CSave &save );
 	int Restore( CRestore &restore );
 	static TYPEDESCRIPTION m_SaveData[];
@@ -82,9 +62,6 @@ private:
 };
 LINK_ENTITY_TO_CLASS( monster_traskboss, CTraskboss );
 
-//=========================================================
-// Monster's Save Data Go Here
-//=========================================================
 TYPEDESCRIPTION CTraskboss::m_SaveData[] = 
 {
 	DEFINE_FIELD( CTraskboss, m_bLastAttackCheck, FIELD_BOOLEAN ),
@@ -92,9 +69,6 @@ TYPEDESCRIPTION CTraskboss::m_SaveData[] =
 };
 IMPLEMENT_SAVERESTORE( CTraskboss, CBaseMonster );
 
-//=========================================================
-// Monster's Schedules And Tasks Go Here
-//=========================================================
 Task_t tlTraskbossHurt[] =
 {
 	{ TASK_STOP_MOVING,					(float)0 },
@@ -123,11 +97,10 @@ void CTraskboss::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/traskboss.mdl" );
 
-	//UTIL_SetSize( pev, Vector( -200.0f, -400.0f, -352.0f ), Vector( 200.0f, 400.0f, 352.0f ) );
 	UTIL_SetSize( pev, VEC_HUMAN_HULL_MIN, VEC_HUMAN_HULL_MAX );
 	pev->solid			= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_FLY;
@@ -146,7 +119,7 @@ void CTraskboss::Spawn( void )
 void CTraskboss::Precache( void )
 {
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/traskboss.mdl" );
 
@@ -162,7 +135,6 @@ void CTraskboss::SetYawSpeed( void )
 	pev->yaw_speed = 512;
 }
 
-// BUG: This doesn't works
 BOOL CTraskboss::CheckMeleeAttack1( float flDot, float flDist )
 {
 	if ( flDist <= 192.0f && flDot >= 0.7f && m_hEnemy != NULL )
@@ -173,10 +145,8 @@ BOOL CTraskboss::CheckMeleeAttack1( float flDot, float flDist )
 
 BOOL CTraskboss::CheckRangeAttack1( float flDot, float flDist )
 {
-	// Looking at the enemy
 	if ( flDot >= 0.5f )
 	{
-		// Too soon to check
 		if ( gpGlobals->time > m_flCheckAttackTime )
 		{
 			TraceResult pTr;
@@ -200,8 +170,7 @@ void CTraskboss::HandleAnimEvent( MonsterEvent_t *pEvent )
 {
 	switch ( pEvent->event )
 	{
-		// BUG: Doesn't work
-		case 2: // Melee attack
+		case 2:
 		{
 			CBaseEntity *pHurt = CheckTraceHullAttack( 192.0f, gSkillData.zombieDmgBothSlash, DMG_CLUB );
 			if ( pHurt )
@@ -211,33 +180,21 @@ void CTraskboss::HandleAnimEvent( MonsterEvent_t *pEvent )
 					pHurt->pev->punchangle.x = 10.0f;
 					pHurt->pev->velocity = pHurt->pev->velocity + gpGlobals->v_forward * -100;
 				}
-				// Insert melee hit sound here
 			}
-			/*else
-				// Insert melee miss sound here */
 
-			//AttackSound();
 		}
 		break;
-		// Ranged attack, just a modified version of Bernard's puke
 		case AE_SHOOT:
 		{
 			Vector vecPukeOrg;
 			Vector vecUseless;
 
-			// Where the puke should start from ?
 			GetAttachment( 0, vecPukeOrg, vecUseless );
 			vecPukeOrg = vecPukeOrg + gpGlobals->v_forward * 32.0f;
 
-			// Where should the puke hit to ?
 			Vector vecPukeDir = ((m_hEnemy->pev->origin + m_hEnemy->pev->view_ofs) - vecPukeOrg).Normalize();
-			vecPukeDir = vecPukeDir + Vector( 0.0f, 0.0f, 0.075f ); // Without this offset, Traskboss would always miss his target
+			vecPukeDir = vecPukeDir + Vector( 0.0f, 0.0f, 0.075f );
 
-			// Taken from HGrunt's throw grenade code, predict enemy movement
-			// This works perfectly on the test map but never worked on "para13"
-			//vecPukeDir = vecPukeDir + ((vecPukeDir - pev->origin).Length() / 2048.0f) * m_hEnemy->pev->velocity;
-
-			// Shoot it
 			CBernardPuke::Shoot( pev, vecPukeOrg, vecPukeDir * 2048.0f );
 			EMIT_SOUND_DYN( ENT( pev ), CHAN_WEAPON, "bernard/bern_puke.wav", 1.0f, ATTN_NORM, 0, 100 + RANDOM_LONG( -5, 5 ) );
 		}
@@ -261,7 +218,6 @@ int CTraskboss::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, flo
 
 void CTraskboss::Killed( entvars_t *pevAttacker, int iGib )
 {
-	// Taken from Barnacle's code, "Killed" doesn't really kill Traskboss, this is why "RealKill" is here
 	SetActivity( ACT_DIESIMPLE );
 	SetThink( &CTraskboss::RealKill );
 	pev->nextthink = gpGlobals->time + 0.1f;
@@ -269,7 +225,6 @@ void CTraskboss::Killed( entvars_t *pevAttacker, int iGib )
 
 void CTraskboss::RealKill( void )
 {
-	// Kill Traskboss when he finishes his death animation
 	if ( m_fSequenceFinished )
 		UTIL_Remove( this );
 
@@ -278,10 +233,6 @@ void CTraskboss::RealKill( void )
 
 void CTraskboss::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	// A little bit of explanation here, our original plan was to use a "trigger_hurt" with DMG_POISON 
-	// that would be toggled on/off, for an unknown reason, it never worked, when mapping techniques
-	// fails, this is where code intervene. This could cause bugs if Traskboss is used by "scripted_sequence"
-	// but we don't have time to test this.
 	TakeDamage( pCaller->pev, pActivator->pev, 1.0f, DMG_POISON );
 }
 
@@ -316,7 +267,6 @@ void CTraskboss::StartTask( Task_t *pTask )
 	switch ( pTask->iTask )
 	{
 	case TASK_EAT:
-		// Just do nothing
 		break;
 	default:
 		CBaseMonster::StartTask( pTask );

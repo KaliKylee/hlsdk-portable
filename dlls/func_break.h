@@ -18,12 +18,11 @@
 typedef enum { expRandom, expDirected} Explosions;
 typedef enum { matGlass = 0, matWood, matMetal, matFlesh, matCinderBlock, matCeilingTile, matComputer, matUnbreakableGlass, matRocks, matNone, matLastMaterial } Materials;
 
-#define	NUM_SHARDS 6 // this many shards spawned when breakable objects break;
+#define	NUM_SHARDS 6
 
 class CBreakable : public CBaseDelay
 {
 public:
-	// basic functions
 	void Spawn( void );
 	void Precache( void );
 	void KeyValue( KeyValueData* pkvd);
@@ -31,9 +30,7 @@ public:
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	void DamageSound( void );
 
-	// breakables use an overridden takedamage
 	virtual int TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType );
-	// To spark when hit
 	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType );
 
 	BOOL IsBreakable( void );
@@ -69,8 +66,8 @@ public:
 	float		m_angle;
 	int			m_iszGibModel;
 	int			m_iszSpawnObject;
-	int			m_iObjectAmount; // Shepard - Requested by Half-Rats, how many copies to spawn?
-	int			m_iObjectBody; // Shepard - Requested by Half-Rats, which MDL body to use?
+	int			m_iObjectAmount;
+	int			m_iObjectBody;
 };
 
-#endif	// FUNC_BREAK_H
+#endif

@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Pig
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -24,46 +21,35 @@
 #include "saverestore.h"
 #include "squadmonster.h"
 
-//=========================================================
-// Monster's Class Declaration Go Here
-//=========================================================
 class CPig : public CSquadMonster
 {
 public:
-	// Spawn and precache
 	void Spawn( void );
 	void Precache( void );
 
-	// Relationship and yaw speed
 	int Classify( void ) { return CLASS_ALIEN_MONSTER; }
 	void SetYawSpeed( void );
 
-	// Attack stuff
 	BOOL CheckRangeAttack1( float flDot, float flDist );
 
-	// Animation and damage stuff
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 
-	// Sound stuff
 	void AlertSound( void );
 	void AttackSound( void );
 	void DeathSound( void );
 	void IdleSound( void );
 	void PainSound( void );
 
-	// AI stuff
 	int IgnoreConditions( void );
 	void PrescheduleThink( void );
 
-	// Sounds arrays
 	static const char *pAlertSounds[];
 	static const char *pAttackSounds[];
 	static const char *pDeathSounds[];
 	static const char *pIdleSounds[];
 	static const char *pPainSounds[];
 
-	// Save/restore stuff
 	int Save( CSave &save );
 	int Restore( CRestore &restore );
 	static TYPEDESCRIPTION m_SaveData[];
@@ -72,18 +58,12 @@ private:
 };
 LINK_ENTITY_TO_CLASS( monster_pig, CPig );
 
-//=========================================================
-// Monster's Save Data Go Here
-//=========================================================
 TYPEDESCRIPTION CPig::m_SaveData[] = 
 {
 	DEFINE_FIELD( CPig, m_flNextFlinch, FIELD_TIME )
 };
 IMPLEMENT_SAVERESTORE( CPig, CSquadMonster );
 
-//=========================================================
-// Monster's Sounds Arrays Go Here
-//=========================================================
 const char *CPig::pAlertSounds[] =
 {
 	"pig/pig_alert1.wav",
@@ -120,7 +100,7 @@ void CPig::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/pig.mdl" );
 
@@ -147,7 +127,7 @@ void CPig::Precache( void )
 	int i;
 
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/pig.mdl" );
 
@@ -216,7 +196,6 @@ void CPig::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 int CPig::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	// HACK HACK --- until we fix this.
 	if ( IsAlive() )
 		PainSound();
 
@@ -270,11 +249,11 @@ void CPig::PrescheduleThink( void )
 	if ( InSquad() && m_hEnemy != NULL )
 	{
 		if ( HasConditions( bits_COND_SEE_ENEMY ) )
-			MySquadLeader()->m_flLastEnemySightTime = gpGlobals->time; // Update the squad's last enemy sighting time.
+			MySquadLeader()->m_flLastEnemySightTime = gpGlobals->time;
 		else
 		{
 			if ( gpGlobals->time - MySquadLeader()->m_flLastEnemySightTime > 5.0f )
-				MySquadLeader()->m_fEnemyEluded = TRUE; // Been a while since we've seen the enemy
+				MySquadLeader()->m_fEnemyEluded = TRUE;
 		}
 	}
 }

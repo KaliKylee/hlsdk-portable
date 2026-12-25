@@ -58,10 +58,10 @@ protected:
 	virtual void paintBackground()
 	{
 			Panel::paintBackground();
-			
+
 			int wide,tall;
 			getPaintSize(wide,tall);
-		
+
 			drawSetColor(0,0,255,0);
 			drawSetTexture(_bindIndex);
 			drawTexturedRect(0,19,257,257);
@@ -93,20 +93,11 @@ void VGui_Startup()
 		return;
 	}
 	root->setBgColor(128,128,0,0);
-	//root->setNonPainted(false);
-	//root->setBorder(new LineBorder());
 	root->setLayout(new BorderLayout(0));
 
-	
-	//root->getSurfaceBase()->setEmulatedCursorVisible(true);
 
 	if (gViewPort != NULL)
 	{
-//		root->removeChild(gViewPort);
-
-		// free the memory
-//		delete gViewPort;
-//		gViewPort = NULL;
 
 		gViewPort->Initialize();
 	}
@@ -116,11 +107,6 @@ void VGui_Startup()
 		gViewPort->setParent(root);
 		HR_Log( "cliente: TeamFortressViewport criado" );
 	}
-
-	/*
-	TexturePanel* texturePanel=new TexturePanel();
-	texturePanel->setParent(gViewPort);
-	*/
 
 }
 

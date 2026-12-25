@@ -12,9 +12,6 @@
 *   without written permission from Valve LLC.
 *
 ****/
-//=========================================================
-// Armored Fucker
-//=========================================================
 
 #include "extdll.h"
 #include "util.h"
@@ -26,67 +23,50 @@
 #include "squadmonster.h"
 #include "weapons.h"
 
-//=========================================================
-// Monster's Body Group Go Here
-//=========================================================
 #define BODY_GUN_HAND	0
 #define BODY_GUN_NONE	1
 
-//=========================================================
-// Monster's Class Declaration Go Here
-//=========================================================
 class CArmorMan : public CSquadMonster
 {
 public:
-	// Spawn and precache
 	void KeyValue(  KeyValueData *pkvd );
 	void Spawn( void );
 	void Precache( void );
 
-	// Relationship and yaw speed
 	int Classify( void ) { return CLASS_ALIEN_MONSTER; }
 	void SetYawSpeed( void );
 
-	// Attack stuff
 	BOOL CheckRangeAttack1( float flDot, float flDist );
 
-	// Animation and damage stuff
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
 	void Killed( entvars_t *pevAttacker, int iGib );
 	int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType );
 
-	// Sound stuff
 	void AlertSound( void );
 	void DeathSound( void );
 	void IdleSound( void );
 	void PainSound( void );
 
-	// Schedule stuff
 	Schedule_t *GetSchedule( void );
 	Schedule_t *GetScheduleOfType( int Type );
 
-	// Shooter stuff
 	void CheckAmmo( void );
 	void PrescheduleThink( void );
 
-	// AI stuff
 	void RunTask( Task_t *pTask );
 	void StartTask( Task_t *pTask );
 
-	// Sounds arrays
 	static const char *pAlertSounds[];
 	static const char *pDeathSounds[];
 	static const char *pIdleSounds[];
 	static const char *pPainSounds[];
 	static const char *pStepSounds[];
 
-	// Save/restore stuff
 	int Save( CSave &save );
 	int Restore( CRestore &restore );
 	static TYPEDESCRIPTION m_SaveData[];
 
-	// Define custom schedule
 	CUSTOM_SCHEDULES;
 private:
 	BOOL m_bGunDrawn;
@@ -97,9 +77,6 @@ private:
 };
 LINK_ENTITY_TO_CLASS( monster_armorman, CArmorMan );
 
-//=========================================================
-// Monster's Save Data Go Here
-//=========================================================
 TYPEDESCRIPTION CArmorMan::m_SaveData[] = 
 {
 	DEFINE_FIELD( CArmorMan, m_bGunDrawn, FIELD_BOOLEAN ),
@@ -110,9 +87,6 @@ TYPEDESCRIPTION CArmorMan::m_SaveData[] =
 };
 IMPLEMENT_SAVERESTORE( CArmorMan, CSquadMonster );
 
-//=========================================================
-// Monster's Schedules And Tasks Go Here
-//=========================================================
 Task_t tlArmorManEnemyDraw[] =
 {
 	{ TASK_STOP_MOVING,					0				},
@@ -178,9 +152,6 @@ DEFINE_CUSTOM_SCHEDULES( CArmorMan )
 };
 IMPLEMENT_CUSTOM_SCHEDULES( CArmorMan, CSquadMonster );
 
-//=========================================================
-// Monster's Sounds Arrays Go Here
-//=========================================================
 const char *CArmorMan::pAlertSounds[] =
 {
 	"armorman/am_alert1.wav",
@@ -230,7 +201,7 @@ void CArmorMan::Spawn( void )
 {
 	Precache();
 	if ( pev->model )
-		SET_MODEL( ENT( pev ), STRING( pev->model ) ); // LRC
+		SET_MODEL( ENT( pev ), STRING( pev->model ) );
 	else
 		SET_MODEL( ENT( pev ), "models/armorman.mdl" );
 
@@ -261,7 +232,7 @@ void CArmorMan::Precache( void )
 	int i;
 
 	if ( pev->model )
-		PRECACHE_MODEL( (char *)STRING( pev->model ) ); // LRC
+		PRECACHE_MODEL( (char *)STRING( pev->model ) );
 	else
 		PRECACHE_MODEL( "models/armorman.mdl" );
 
@@ -298,10 +269,8 @@ void CArmorMan::SetYawSpeed( void )
 
 BOOL CArmorMan::CheckRangeAttack1( float flDot, float flDist )
 {
-	// Close to my enemy and looking at it
 	if ( flDist <= 1024.0f && flDot >= 0.5f )
 	{
-		// Too soon to check
 		if ( gpGlobals->time > m_flCheckAttackTime )
 		{
 			TraceResult pTr;
@@ -325,10 +294,10 @@ void CArmorMan::HandleAnimEvent( MonsterEvent_t *pEvent )
 {
 	switch ( pEvent->event )
 	{
-		case AE_DRAW: // Draw the gun
+		case AE_DRAW:
 			m_bGunDrawn = TRUE;
 			break;
-		case AE_SHOOT: // Shoot the gun
+		case AE_SHOOT:
 		{
 			Vector vecShootOrigin;
 
@@ -358,10 +327,10 @@ void CArmorMan::HandleAnimEvent( MonsterEvent_t *pEvent )
 			CSoundEnt::InsertSound( bits_SOUND_COMBAT, pev->origin, 384.0f, 0.3f );
 		}
 		break;
-		case AE_HOLSTER: // Holster the gun
+		case AE_HOLSTER:
 			m_bGunDrawn = FALSE;
 			break;
-		case AE_RELOAD: // Reload the gun
+		case AE_RELOAD:
 			m_cAmmoLoaded = 2;
 			ClearConditions( bits_COND_NO_AMMO_LOADED );
 			break;
@@ -371,7 +340,7 @@ void CArmorMan::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 void CArmorMan::Killed( entvars_t *pevAttacker, int iGib )
 {
-	if ( pev->body < BODY_GUN_NONE ) // Drop some ammo
+	if ( pev->body < BODY_GUN_NONE )
 	{
 		Vector vecGunPos, vecGunAng;
 		pev->body = BODY_GUN_NONE;
@@ -384,7 +353,6 @@ void CArmorMan::Killed( entvars_t *pevAttacker, int iGib )
 
 int CArmorMan::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
 {
-	// HACK HACK -- until we fix this.
 	if ( IsAlive() )
 		PainSound();
 
@@ -476,11 +444,11 @@ void CArmorMan::PrescheduleThink( void )
 	if ( InSquad() && m_hEnemy != NULL )
 	{
 		if ( HasConditions( bits_COND_SEE_ENEMY ) )
-			MySquadLeader()->m_flLastEnemySightTime = gpGlobals->time; // Update the squad's last enemy sighting time.
+			MySquadLeader()->m_flLastEnemySightTime = gpGlobals->time;
 		else
 		{
 			if ( gpGlobals->time - MySquadLeader()->m_flLastEnemySightTime > 5.0f )
-				MySquadLeader()->m_fEnemyEluded = TRUE; // Been a while since we've seen the enemy
+				MySquadLeader()->m_fEnemyEluded = TRUE;
 		}
 	}
 }

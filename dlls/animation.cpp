@@ -22,7 +22,6 @@ typedef int BOOL;
 #define TRUE	 1	
 #define FALSE	0
 
-// hack into header files that we can ship
 typedef int qboolean;
 typedef unsigned char byte;
 #include "../utils/common/mathlib.h"
@@ -60,7 +59,7 @@ extern globalvars_t				*gpGlobals;
 int ExtractBbox( void *pmodel, int sequence, float *mins, float *maxs )
 {
 	studiohdr_t *pstudiohdr;
-	
+
 	pstudiohdr = (studiohdr_t *)pmodel;
 	if (! pstudiohdr)
 		return 0;
@@ -68,7 +67,7 @@ int ExtractBbox( void *pmodel, int sequence, float *mins, float *maxs )
 	mstudioseqdesc_t	*pseqdesc;
 
 	pseqdesc = (mstudioseqdesc_t *)((byte *)pstudiohdr + pstudiohdr->seqindex);
-	
+
 	mins[0] = pseqdesc[ sequence ].bbmin[0];
 	mins[1] = pseqdesc[ sequence ].bbmin[1];
 	mins[2] = pseqdesc[ sequence ].bbmin[2];
@@ -84,7 +83,7 @@ int ExtractBbox( void *pmodel, int sequence, float *mins, float *maxs )
 int LookupActivity( void *pmodel, entvars_t *pev, int activity )
 {
 	studiohdr_t *pstudiohdr;
-	
+
 	pstudiohdr = (studiohdr_t *)pmodel;
 	if (! pstudiohdr)
 		return 0;
@@ -112,7 +111,7 @@ int LookupActivity( void *pmodel, entvars_t *pev, int activity )
 int LookupActivityHeaviest( void *pmodel, entvars_t *pev, int activity )
 {
 	studiohdr_t *pstudiohdr;
-	
+
 	pstudiohdr = (studiohdr_t *)pmodel;
 	if ( !pstudiohdr )
 		return 0;
@@ -141,7 +140,7 @@ int LookupActivityHeaviest( void *pmodel, entvars_t *pev, int activity )
 void GetEyePosition ( void *pmodel, float *vecEyePosition )
 {
 	studiohdr_t *pstudiohdr;
-	
+
 	pstudiohdr = (studiohdr_t *)pmodel;
 
 	if ( !pstudiohdr )
@@ -156,7 +155,7 @@ void GetEyePosition ( void *pmodel, float *vecEyePosition )
 int LookupSequence( void *pmodel, const char *label )
 {
 	studiohdr_t *pstudiohdr;
-	
+
 	pstudiohdr = (studiohdr_t *)pmodel;
 	if (! pstudiohdr)
 		return 0;
@@ -189,7 +188,7 @@ void SequencePrecache( void *pmodel, const char *pSequenceName )
 	if ( index >= 0 )
 	{
 		studiohdr_t *pstudiohdr;
-	
+
 		pstudiohdr = (studiohdr_t *)pmodel;
 		if ( !pstudiohdr || index >= pstudiohdr->numseq )
 			return;
@@ -202,12 +201,9 @@ void SequencePrecache( void *pmodel, const char *pSequenceName )
 
 		for (int i = 0; i < pseqdesc->numevents; i++)
 		{
-			// Don't send client-side events to the server AI
 			if ( pevent[i].event >= EVENT_CLIENT )
 				continue;
 
-			// UNDONE: Add a callback to check to see if a sound is precached yet and don't allocate a copy
-			// of it's name if it is.
 			if ( IsSoundEvent( pevent[i].event ) )
 			{
 				if ( !strlen(pevent[i].options) )
@@ -226,7 +222,7 @@ void SequencePrecache( void *pmodel, const char *pSequenceName )
 void GetSequenceInfo( void *pmodel, entvars_t *pev, float *pflFrameRate, float *pflGroundSpeed )
 {
 	studiohdr_t *pstudiohdr;
-	
+
 	pstudiohdr = (studiohdr_t *)pmodel;
 	if (! pstudiohdr)
 		return;
@@ -259,7 +255,7 @@ void GetSequenceInfo( void *pmodel, entvars_t *pev, float *pflFrameRate, float *
 int GetSequenceFlags( void *pmodel, entvars_t *pev )
 {
 	studiohdr_t *pstudiohdr;
-	
+
 	pstudiohdr = (studiohdr_t *)pmodel;
 	if ( !pstudiohdr || pev->sequence >= pstudiohdr->numseq )
 		return 0;
@@ -274,7 +270,7 @@ int GetSequenceFlags( void *pmodel, entvars_t *pev )
 int GetAnimationEvent( void *pmodel, entvars_t *pev, MonsterEvent_t *pMonsterEvent, float flStart, float flEnd, int index )
 {
 	studiohdr_t *pstudiohdr;
-	
+
 	pstudiohdr = (studiohdr_t *)pmodel;
 	if ( !pstudiohdr || pev->sequence >= pstudiohdr->numseq || !pMonsterEvent )
 		return 0;
@@ -303,7 +299,6 @@ int GetAnimationEvent( void *pmodel, entvars_t *pev, MonsterEvent_t *pMonsterEve
 
 	for (; index < pseqdesc->numevents; index++)
 	{
-		// Don't send client-side events to the server AI
 		if ( pevent[index].event >= EVENT_CLIENT )
 			continue;
 
@@ -322,14 +317,13 @@ float SetController( void *pmodel, entvars_t *pev, int iController, float flValu
 {
 	studiohdr_t *pstudiohdr;
 	int i;
-	
+
 	pstudiohdr = (studiohdr_t *)pmodel;
 	if (! pstudiohdr)
 		return flValue;
 
 	mstudiobonecontroller_t	*pbonecontroller = (mstudiobonecontroller_t *)((byte *)pstudiohdr + pstudiohdr->bonecontrollerindex);
 
-	// find first controller that matches the index
 	for ( i = 0; i < pstudiohdr->numbonecontrollers; i++, pbonecontroller++)
 	{
 		if (pbonecontroller->index == iController)
@@ -338,15 +332,11 @@ float SetController( void *pmodel, entvars_t *pev, int iController, float flValu
 	if (i >= pstudiohdr->numbonecontrollers)
 		return flValue;
 
-	// wrap 0..360 if it's a rotational controller
-
 	if (pbonecontroller->type & (STUDIO_XR | STUDIO_YR | STUDIO_ZR))
 	{
-		// ugly hack, invert value if end < start
 		if (pbonecontroller->end < pbonecontroller->start)
 			flValue = -flValue;
 
-		// does the controller not wrap?
 		if (pbonecontroller->start + 359.0 >= pbonecontroller->end)
 		{
 			if (flValue > ((pbonecontroller->start + pbonecontroller->end) / 2.0) + 180)
@@ -376,7 +366,7 @@ float SetController( void *pmodel, entvars_t *pev, int iController, float flValu
 float SetBlending( void *pmodel, entvars_t *pev, int iBlender, float flValue )
 {
 	studiohdr_t *pstudiohdr;
-	
+
 	pstudiohdr = (studiohdr_t *)pmodel;
 	if (! pstudiohdr)
 		return flValue;
@@ -390,11 +380,9 @@ float SetBlending( void *pmodel, entvars_t *pev, int iBlender, float flValue )
 
 	if (pseqdesc->blendtype[iBlender] & (STUDIO_XR | STUDIO_YR | STUDIO_ZR))
 	{
-		// ugly hack, invert value if end < start
 		if (pseqdesc->blendend[iBlender] < pseqdesc->blendstart[iBlender])
 			flValue = -flValue;
 
-		// does the controller not wrap?
 		if (pseqdesc->blendstart[iBlender] + 359.0 >= pseqdesc->blendend[iBlender])
 		{
 			if (flValue > ((pseqdesc->blendstart[iBlender] + pseqdesc->blendend[iBlender]) / 2.0) + 180)
@@ -420,7 +408,7 @@ float SetBlending( void *pmodel, entvars_t *pev, int iBlender, float flValue )
 int FindTransition( void *pmodel, int iEndingAnim, int iGoalAnim, int *piDir )
 {
 	studiohdr_t *pstudiohdr;
-	
+
 	pstudiohdr = (studiohdr_t *)pmodel;
 	if (! pstudiohdr)
 		return iGoalAnim;
@@ -428,15 +416,12 @@ int FindTransition( void *pmodel, int iEndingAnim, int iGoalAnim, int *piDir )
 	mstudioseqdesc_t	*pseqdesc;
 	pseqdesc = (mstudioseqdesc_t *)((byte *)pstudiohdr + pstudiohdr->seqindex);
 
-	// bail if we're going to or from a node 0
 	if (pseqdesc[iEndingAnim].entrynode == 0 || pseqdesc[iGoalAnim].entrynode == 0)
 	{
 		return iGoalAnim;
 	}
 
 	int	iEndNode;
-
-	// ALERT( at_console, "from %d to %d: ", pEndNode->iEndNode, pGoalNode->iStartNode );
 
 	if (*piDir > 0)
 	{
@@ -462,7 +447,6 @@ int FindTransition( void *pmodel, int iEndingAnim, int iGoalAnim, int *piDir )
 
 	int i;
 
-	// look for someone going
 	for (i = 0; i < pstudiohdr->numseq; i++)
 	{
 		if (pseqdesc[i].entrynode == iEndNode && pseqdesc[i].exitnode == iInternNode)
@@ -487,7 +471,7 @@ int FindTransition( void *pmodel, int iEndingAnim, int iGoalAnim, int *piDir )
 void SetBodygroup( void *pmodel, entvars_t *pev, int iGroup, int iValue )
 {
 	studiohdr_t *pstudiohdr;
-	
+
 	pstudiohdr = (studiohdr_t *)pmodel;
 	if (! pstudiohdr)
 		return;
@@ -509,7 +493,7 @@ void SetBodygroup( void *pmodel, entvars_t *pev, int iGroup, int iValue )
 int GetBodygroup( void *pmodel, entvars_t *pev, int iGroup )
 {
 	studiohdr_t *pstudiohdr;
-	
+
 	pstudiohdr = (studiohdr_t *)pmodel;
 	if (! pstudiohdr)
 		return 0;

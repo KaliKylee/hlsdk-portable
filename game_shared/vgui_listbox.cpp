@@ -21,7 +21,7 @@ CListBox::CListBox() : Panel(0, 0, 0, 0),
 
 	m_ItemsPanel.setParent(this);
 	m_ItemsPanel.setBgColor(0,0,0,255);
- 
+
 	m_Slider.setRangeWindow(50);
 	m_Slider.setRangeWindowEnabled(true);
 
@@ -49,11 +49,10 @@ void CListBox::Term()
 {
 	m_ItemOffset = 0;
 
-	// Free the LBItems.
 	LBItem *pNext;
 	for(LBItem *pItem=m_Items.m_pNext; pItem != &m_Items; pItem=pNext)
 	{
-		pItem->m_pPanel->setParent(NULL);	// detach the panel from us
+		pItem->m_pPanel->setParent(NULL);
 		pNext = pItem->m_pNext;
 		delete pItem;
 	}
@@ -62,7 +61,6 @@ void CListBox::Term()
 
 void CListBox::AddItem(Panel* panel)
 {
-	// Add the item.
 	LBItem *pItem = new LBItem;
 	if(!pItem)
 		return;
@@ -135,13 +133,11 @@ void CListBox::InternalLayout()
 	int x, y, wide, tall;
 	getBounds(x, y, wide, tall);
 
-	// Reposition the main panel and the scrollbar.
 	m_ItemsPanel.setBounds(0, 0, wide-15, tall);
 	m_ScrollBar.setBounds(wide-15, 0, 15, tall);
 
 	bool bNeedScrollbar = false;
 
-	// Reposition the items.
 	int curItem = 0;
 	int curY = 0;
 	int maxItem = GetScrollMax();
@@ -154,7 +150,6 @@ void CListBox::InternalLayout()
 		}
 		else if (curItem >= maxItem)
 		{
-			// item is past the end of the items we care about
 			pItem->m_pPanel->setVisible(false);
 		}
 		else
@@ -164,7 +159,6 @@ void CListBox::InternalLayout()
 			int itemWidth, itemHeight;
 			pItem->m_pPanel->getSize(itemWidth, itemHeight);
 
-			// Don't change the item's height but change its width to fit the listbox.
 			pItem->m_pPanel->setBounds(0, curY, wide, itemHeight);
 
 			curY += itemHeight;

@@ -14,9 +14,6 @@
 *   use or distribution of this code by or to any unlicensed person is illegal.
 *
 ****/
-//=========================================================
-// HR:P HUD item selected
-//=========================================================
 
 class CHudItemSelected : public CHudBase
 {
@@ -36,4 +33,4 @@ private:
 	int m_iItemID;
 };
 
-#endif // HRP_HUD_ITEM_SELECTED_INCLUDED
+#endif
